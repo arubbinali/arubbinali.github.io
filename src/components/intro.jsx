@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ThemeParticleRain } from "./ThemeParticleRain";
 import "./intro.css";
 
-const WORD = "doaorel";
+const WORD = "doaor";
 
 const IntroAnimation = ({ onFinish, presentation = "default", force = false, letterStagger = 0.3, holdDuration = 3500, tagline = "" }) => {
   const [fadeOut, setFadeOut] = useState(false);

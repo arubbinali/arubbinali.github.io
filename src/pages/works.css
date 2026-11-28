@@ -245,3 +245,6 @@
   color:#090806!important;
   filter:brightness(.62) contrast(1.45) drop-shadow(0 0 10px rgba(35,28,16,.16));
 }
+
+/* IBM certificate: align the document to the top of its frame so the Coursera seal and header are not cropped. */
+.works-cert-list article#ibm img { object-position: center top; }
