@@ -51,6 +51,21 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
+    "hash": "195cf5b",
+    "date": "2026-11-28T10:48:09+03:00",
+    "message": "feat: add Linux Unhatched certification and shorten the intro wordmark"
+  },
+  {
+    "hash": "e990c49",
+    "date": "2026-11-14T00:45:05+08:00",
+    "message": "deploy: publish performance and navigation fixes"
+  },
+  {
+    "hash": "ece64b4",
+    "date": "2026-11-14T00:44:32+08:00",
+    "message": "fix: optimize primary pages and card navigation"
+  },
+  {
     "hash": "2e022ee",
     "date": "2026-11-12T21:45:57+08:00",
     "message": "deploy: publish refreshed website"
@@ -94,20 +109,5 @@ export const SITE_COMMITS = [
     "hash": "9fa5ecb",
     "date": "2026-09-26T22:00:31+08:00",
     "message": "update site"
-  },
-  {
-    "hash": "8252364",
-    "date": "2026-09-26T21:38:45+08:00",
-    "message": "Fix stale SPA route caching"
-  },
-  {
-    "hash": "834bf2e",
-    "date": "2026-09-26T21:30:34+08:00",
-    "message": "Refine homepage stats and publish software updates"
-  },
-  {
-    "hash": "4159bc4",
-    "date": "2026-09-26T18:09:56+08:00",
-    "message": "Add persistent homepage visits counter"
   }
 ];
