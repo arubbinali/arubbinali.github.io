@@ -141,11 +141,42 @@ export function SettingsView({ model }: { model: WorkspaceController }) {
         </p>
       </section>
       <section className="settings-section">
+        <h2>Local action permissions</h2>
+        <p className="muted">
+          These controls apply to project buttons, the command palette, saved
+          launch workflows, and assistant actions. Commands still require review.
+          Turning a permission off prevents new launches; it does not close apps
+          or terminals already running.
+        </p>
+        {([
+          ["launchApplications", "Launch applications and IDEs"],
+          ["openTerminals", "Open terminals and run reviewed commands"],
+          ["openLinks", "Open websites and development URLs"],
+        ] as const).map(([key, label]) => (
+          <label className="setting-row" key={key}>
+            {label}
+            <input
+              type="checkbox"
+              disabled={!native || !!busy}
+              checked={workspace.settings.permissions[key]}
+              onChange={(event) => void saveSettings({
+                ...workspace.settings,
+                permissions: {
+                  ...workspace.settings.permissions,
+                  [key]: event.target.checked,
+                },
+              })}
+            />
+          </label>
+        ))}
+      </section>
+      <section className="settings-section">
         <h2>Privacy & storage</h2>
         <label className="setting-row">
           Record activity, recent launches, and work time
           <input
             type="checkbox"
+            disabled={!native || !!busy}
             checked={workspace.settings.recordActivity}
             onChange={(e) =>
               void saveSettings({
@@ -156,8 +187,11 @@ export function SettingsView({ model }: { model: WorkspaceController }) {
           />
         </label>
         <p className="muted">
-          No account, telemetry, source uploads, or background network requests.
-          IDEs and commands you launch have their own behavior.
+          Projects, notes, and activity stay in this device's database. No source
+          files are uploaded. Recording covers actions started in Doaorel, not
+          keystrokes or browsing history. Turning it off ends active work-time
+          sessions; existing history remains until you clear it. Apps you launch
+          and optional browser speech recognition have their own network behavior.
         </p>
         <label>
           Workspace database

@@ -4,7 +4,9 @@ mod database;
 mod discovery;
 mod git;
 mod insights;
+mod migrations;
 mod model;
+mod permissions;
 mod platform;
 use database::Result;
 use model::*;
@@ -380,12 +382,7 @@ async fn save_command(
 #[tauri::command]
 async fn clear_activity(state: State<'_, Workspace>) -> Result<()> {
     let path = state.db.clone();
-    work(move || {
-        database::connect(&path)?
-            .execute_batch("DELETE FROM activity; DELETE FROM work_sessions;")
-            .map_err(|e| e.to_string())?;
-        Ok(())
-    })
+    work(move || database::clear_activity(&database::connect(&path)?))
     .await
 }
 #[tauri::command]
@@ -393,13 +390,14 @@ async fn launch_application(state: State<'_, Workspace>, id: String) -> Result<(
     let path = state.db.clone();
     work(move || {
         let db = database::connect(&path)?;
+        permissions::require(&database::settings(&db)?, permissions::Capability::LaunchApplications)?;
         let ides: Vec<Ide> = database::read_json(&db, "SELECT data FROM ides")?;
         let ide = ides
             .iter()
             .find(|ide| ide.id == id)
             .ok_or("Application is not configured")?;
         platform::validate_ide(ide)?;
-        std::process::Command::new(&ide.path)
+        platform::silent_command(&ide.path)
             .spawn()
             .map_err(|e| e.to_string())?;
         let project_path = database::app_rules(&db)?
@@ -542,8 +540,18 @@ async fn execute_assistant_action(
 ) -> Result<String> {
     let dbpath = state.db.clone();
     work(move || {
-        let result = assistant::execute(action)?;
         let db = database::connect(&dbpath)?;
+        let settings = database::settings(&db)?;
+        match action.kind.as_str() {
+            "launchApp" => permissions::require(&settings, permissions::Capability::LaunchApplications)?,
+            "openUrl" => permissions::require(&settings, permissions::Capability::OpenLinks)?,
+            "openInProfile" => {
+                permissions::require(&settings, permissions::Capability::LaunchApplications)?;
+                permissions::require(&settings, permissions::Capability::OpenLinks)?;
+            }
+            _ => return Err("Unsupported assistant action".into()),
+        }
+        let result = assistant::execute(action)?;
         database::record(&db, None, "Assistant action", &result)?;
         Ok(result)
     }).await

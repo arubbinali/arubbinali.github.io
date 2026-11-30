@@ -6,6 +6,18 @@ use std::{
     process::Command,
 };
 
+/// Build a child process that never creates a transient console window on Windows.
+/// Deliberately visible terminals use their own launcher below instead.
+pub fn silent_command(program: impl AsRef<std::ffi::OsStr>) -> Command {
+    let mut command = Command::new(program);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x08000000); // CREATE_NO_WINDOW
+    }
+    command
+}
+
 pub fn detect_ides() -> Vec<Ide> {
     let mut found = vec![];
     let bases: Vec<_> = ["LOCALAPPDATA", "ProgramFiles", "ProgramFiles(x86)"]
@@ -97,7 +109,7 @@ pub fn validate_ide(ide: &Ide) -> Result<()> {
 }
 pub fn launch_ide(ide: &Ide, cwd: &Path) -> Result<()> {
     validate_ide(ide)?;
-    Command::new(&ide.path)
+    silent_command(&ide.path)
         .arg(cwd)
         .spawn()
         .map_err(|e| format!("Could not launch {}: {e}", ide.name))?;
@@ -115,7 +127,7 @@ pub fn application_is_running(executable_path: &str) -> Result<bool> {
             std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into())
         );
         let filter = format!("IMAGENAME eq {name}");
-        let output = Command::new(tasklist)
+        let output = silent_command(tasklist)
             .args(["/FI", &filter, "/FO", "CSV", "/NH"])
             .output()
             .map_err(|e| format!("Could not inspect tracked applications: {e}"))?;
@@ -207,7 +219,7 @@ pub fn open_url(url: &str) -> Result<()> {
     validate_url(url)?;
     #[cfg(windows)]
     {
-        Command::new("explorer.exe")
+        silent_command("explorer.exe")
             .arg(url)
             .spawn()
             .map_err(|e| e.to_string())?;

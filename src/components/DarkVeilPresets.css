@@ -1,0 +1,17 @@
+/* Preset-cycling DarkVeil: two stacked veils, cross-faded in place. */
+.dark-veil-presets {
+  inset: 0;
+  position: absolute;
+}
+
+.dark-veil-layer {
+  inset: 0;
+  opacity: 0;
+  position: absolute;
+  transition: opacity 1600ms ease;
+  will-change: opacity;
+}
+
+.dark-veil-layer.is-visible {
+  opacity: 1;
+}

@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
 import PrimaryHomeLink from "../components/PrimaryHomeLink";
 import PrimaryMenu from "../components/PrimaryMenu";
-import PrimaryBackground from "../components/PrimaryBackground";
+import DarkVeilPresets from "../components/DarkVeilPresets";
 import "./gateway.css";
 import "./about.css";
 import "./about-refinement.css";
@@ -22,7 +22,7 @@ export default function About() {
   useEffect(() => { const previous = document.title; document.title = "About | doaor"; return () => { document.title = previous; }; }, []);
 
   return <main className="about-primary-page">
-    <div className="about-primary-background" aria-hidden="true"><PrimaryBackground preset="ice" /></div>
+    <div className="about-primary-background" aria-hidden="true"><DarkVeilPresets /></div>
     <PrimaryHomeLink />
     <PrimaryMenu current="about" />
     <section className="about-primary-shell">

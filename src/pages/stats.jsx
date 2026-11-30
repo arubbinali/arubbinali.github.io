@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import PrimaryMenu from "../components/PrimaryMenu";
 import PrimaryHomeLink from "../components/PrimaryHomeLink";
-import PrimaryBackground from "../components/PrimaryBackground";
+import DarkVeilPresets from "../components/DarkVeilPresets";
 import MagicBento from "../@/components/MagicBento";
 import TrafficChart, { AnimatedNumber } from "../components/TrafficChart";
-import { fetchTraffic, normalizeTraffic, TRAFFIC_RANGES } from "../data/traffic";
+import { cachedTraffic, fetchTraffic, normalizeTraffic, TRAFFIC_RANGES } from "../data/traffic";
 import "./gateway.css";
 import "./stats.css";
 import "./stats-overrides.css";
@@ -36,7 +36,7 @@ function StatsMagicBento({ counts, points, range, period, loading, mode, error, 
     { content: <TrafficChart label="Views" value={counts.pageLoads} points={points} metric="views" mode={mode} range={range} loading={loading} transitionKey={updated?.getTime()} />, colSpan: 2, rowSpan: 2 },
     { content: <TrafficChart label="Visits" value={counts.visits} points={points} metric="visits" mode={mode} range={range} loading={loading} transitionKey={updated?.getTime()} />, colSpan: 2, rowSpan: 2 },
     { content: <div className="stats-bento-summary"><span>During this window</span><strong><AnimatedNumber value={points.length > 1 ? Math.max(0, points.at(-1).views - points[0].views) : null} prefix="+" /></strong><small>Views between the first and last record.<br />{period}</small></div> },
-    { content: <div className="stats-bento-summary"><span className="traffic-status"><i />{loading ? "Updating" : error ? "Connection unavailable" : "Connected"}</span><strong><AnimatedNumber value={points.length} /></strong><small>Recorded points{updated && <><br />Updated {updated.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"})}</>}</small></div> },
+    { content: <div className="stats-bento-summary"><span className="traffic-status"><i />{loading && !points.length ? "" : error ? "Connection unavailable" : "Connected"}</span><strong><AnimatedNumber value={points.length || null} /></strong><small>Recorded points{updated && <><br />Updated {updated.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"})}</>}</small></div> },
   ];
   return <section className="stats-magic-bento" aria-label="Traffic statistics">
     <MagicBento items={items} columns={4} rowHeight={200} gap={12} radius={20}
@@ -46,25 +46,23 @@ function StatsMagicBento({ counts, points, range, period, loading, mode, error, 
 
 export default function Stats() {
   const [range, setRange] = useState("all");
-  const [counts, setCounts] = useState({ visits: null, pageLoads: null });
-  const [points, setPoints] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // A prefetched response paints real numbers on the first render.
+  const [counts, setCounts] = useState(() => cachedTraffic("all")?.counts ?? { visits: null, pageLoads: null });
+  const [points, setPoints] = useState(() => cachedTraffic("all")?.points ?? []);
+  const [loading, setLoading] = useState(() => !cachedTraffic("all"));
   const [mode, setMode] = useState("area");
   const [refresh, setRefresh] = useState(0);
   const [error, setError] = useState(false);
   const [updated, setUpdated] = useState(null);
   const [displayRange, setDisplayRange] = useState('all');
   const hasData = useRef(false);
-  const broadcastAccent = useCallback((color) => {
-    window.dispatchEvent(new CustomEvent("doaor:pillar-accent", { detail: color }));
-  }, []);
 
   useEffect(() => { document.title = "Stats | doaor"; }, []);
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError(false);
-    fetchTraffic(range, controller.signal)
+    fetchTraffic(range, controller.signal, { fresh: refresh > 0 })
       .then((normalized) => {
         if (controller.signal.aborted) return;
         setCounts(normalized.counts);
@@ -89,7 +87,7 @@ export default function Stats() {
 
   const period = RANGES.find(([key]) => key === displayRange)?.[1];
   return <main className="stats-page">
-    <div className="stats-background" aria-hidden="true"><PrimaryBackground preset="beam" onAccentChange={broadcastAccent} /></div>
+    <div className="stats-background" aria-hidden="true"><DarkVeilPresets /></div>
     <PrimaryHomeLink />
     <PrimaryMenu current="stats" />
     <section className="stats-shell">
@@ -100,7 +98,7 @@ export default function Stats() {
       <div className="traffic-toolbar">
         <div className="traffic-segment" role="group" aria-label="Traffic period">{RANGES.map(([key,label]) => <button type="button" key={key} aria-pressed={range === key} onClick={() => setRange(key)}>{label}</button>)}</div>
         <div className="traffic-segment" role="group" aria-label="Graph representation">{[["line","Line"],["area","Area"],["bars","Intervals"]].map(([key,label]) => <button type="button" key={key} aria-pressed={mode === key} onClick={() => setMode(key)}>{label}</button>)}</div>
-        <button type="button" className="traffic-refresh" disabled={loading} onClick={() => setRefresh(value => value + 1)}>{loading ? "Updating…" : "↻ Refresh"}</button>
+        <button type="button" className="traffic-refresh" disabled={loading} aria-busy={loading} onClick={() => setRefresh(value => value + 1)}>↻ Refresh</button>
       </div>
       {error && <p className="traffic-error" role="status">Could not update this period. {hasData.current ? `Showing the last available ${period.toLowerCase()} history.` : 'Any totals shown are the last available values.'} Try Refresh to reconnect.</p>}
       <StatsMagicBento counts={counts} points={points} range={displayRange} period={period} loading={loading}

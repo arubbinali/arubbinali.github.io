@@ -51,6 +51,11 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
+    "hash": "a081390",
+    "date": "2026-11-28T10:49:40+03:00",
+    "message": "deploy: publish Linux Unhatched certification and doaor wordmark"
+  },
+  {
     "hash": "195cf5b",
     "date": "2026-11-28T10:48:09+03:00",
     "message": "feat: add Linux Unhatched certification and shorten the intro wordmark"
@@ -104,10 +109,5 @@ export const SITE_COMMITS = [
     "hash": "94eb2be",
     "date": "2026-09-26T22:07:21+08:00",
     "message": "update visit counter"
-  },
-  {
-    "hash": "9fa5ecb",
-    "date": "2026-09-26T22:00:31+08:00",
-    "message": "update site"
   }
 ];

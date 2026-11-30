@@ -1,55 +1,33 @@
 use crate::model::*;
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
 use std::path::Path;
 
 pub type Result<T> = std::result::Result<T, String>;
 const THEMES: [&str; 6] = ["oled", "light", "stillwater", "sepia", "sage", "aubergine"];
 pub fn connect(path: &Path) -> Result<Connection> {
-    let db = Connection::open(path).map_err(|e| e.to_string())?;
+    let mut db = Connection::open(path).map_err(|e| e.to_string())?;
     db.busy_timeout(std::time::Duration::from_secs(5))
         .map_err(|e| e.to_string())?;
-    let version: i64 = db
-        .pragma_query_value(None, "user_version", |r| r.get(0))
+    db.pragma_update(None, "foreign_keys", true)
         .map_err(|e| e.to_string())?;
-    if version > 5 {
-        return Err(
-            "This workspace database was created by a newer app. Update the app before opening it."
-                .into(),
-        );
-    }
-    db.execute_batch("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
-        CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS projects(path TEXT PRIMARY KEY,data TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS ides(id TEXT PRIMARY KEY,data TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS commands(project_path TEXT NOT NULL REFERENCES projects(path) ON DELETE CASCADE,id TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(project_path,id));
-        CREATE TABLE IF NOT EXISTS activity(id INTEGER PRIMARY KEY,at INTEGER NOT NULL,project_path TEXT,action TEXT NOT NULL,detail TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS work_sessions(id INTEGER PRIMARY KEY,project_path TEXT,app_id TEXT NOT NULL,app_name TEXT NOT NULL,executable_path TEXT NOT NULL,started_at INTEGER NOT NULL,ended_at INTEGER,goal TEXT NOT NULL DEFAULT '');
-        CREATE TABLE IF NOT EXISTS context_capsules(id INTEGER PRIMARY KEY,project_path TEXT NOT NULL REFERENCES projects(path) ON DELETE CASCADE,data TEXT NOT NULL,created_at INTEGER NOT NULL);
-        CREATE TABLE IF NOT EXISTS workflows(project_path TEXT NOT NULL REFERENCES projects(path) ON DELETE CASCADE,id TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(project_path,id));
-        CREATE TABLE IF NOT EXISTS app_rules(app_id TEXT PRIMARY KEY,project_path TEXT NOT NULL REFERENCES projects(path) ON DELETE CASCADE);
-        CREATE INDEX IF NOT EXISTS work_sessions_started ON work_sessions(started_at);
-        CREATE INDEX IF NOT EXISTS work_sessions_active ON work_sessions(ended_at);
-        CREATE INDEX IF NOT EXISTS capsules_project ON context_capsules(project_path,created_at DESC);
-        PRAGMA user_version=5;").map_err(|e| e.to_string())?;
-    if version > 0 && version < 3 {
-        let has_goal: bool = db
-            .prepare("PRAGMA table_info(work_sessions)")
-            .map_err(|e| e.to_string())?
-            .query_map([], |row| row.get::<_, String>(1))
-            .map_err(|e| e.to_string())?
-            .filter_map(std::result::Result::ok)
-            .any(|name| name == "goal");
-        if !has_goal {
-            db.execute(
-                "ALTER TABLE work_sessions ADD COLUMN goal TEXT NOT NULL DEFAULT ''",
-                [],
-            )
-            .map_err(|e| e.to_string())?;
-        }
-        db.pragma_update(None, "user_version", 5)
-            .map_err(|e| e.to_string())?;
-    }
+    // Reject newer schemas before changing persistent database settings.
+    crate::migrations::migrate(&mut db)?;
+    db.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;")
+        .map_err(|e| e.to_string())?;
     Ok(db)
+}
+
+// Serialize read-then-write operations across the app's separate connections.
+// Existing callers may already own a larger transaction (for example import).
+fn write_transaction<T>(db: &Connection, operation: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
+    if !db.is_autocommit() {
+        return operation(db);
+    }
+    let tx = Transaction::new_unchecked(db, TransactionBehavior::Immediate)
+        .map_err(|error| error.to_string())?;
+    let result = operation(&tx)?;
+    tx.commit().map_err(|error| error.to_string())?;
+    Ok(result)
 }
 pub fn workflows(db: &Connection, project_path: &str) -> Result<Vec<ProjectWorkflow>> {
     let mut stmt = db
@@ -147,12 +125,22 @@ pub fn save_settings(db: &Connection, settings: &Settings) -> Result<()> {
     {
         return Err("Unsupported appearance or shell setting".into());
     }
-    db.execute(
-        "INSERT OR REPLACE INTO meta(key,value) VALUES('settings',?1)",
-        [serde_json::to_string(settings).map_err(|e| e.to_string())?],
-    )
-    .map_err(|e| e.to_string())?;
-    Ok(())
+    write_transaction(db, |db| {
+        db.execute(
+            "INSERT OR REPLACE INTO meta(key,value) VALUES('settings',?1)",
+            [serde_json::to_string(settings).map_err(|e| e.to_string())?],
+        )
+        .map_err(|e| e.to_string())?;
+        if !settings.record_activity {
+            // Disabling history must also stop already-running tracked sessions.
+            db.execute(
+                "UPDATE work_sessions SET ended_at=max(started_at,?1) WHERE ended_at IS NULL",
+                [now()],
+            )
+            .map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    })
 }
 
 #[cfg(test)]
@@ -228,26 +216,28 @@ pub fn save_ide(db: &Connection, ide: &Ide) -> Result<()> {
     Ok(())
 }
 pub fn start_work_session(db: &Connection, project_path: Option<&str>, ide: &Ide) -> Result<i64> {
-    if !settings(db)?.record_activity {
-        return Ok(0);
-    }
-    let active: Option<i64> = db
-        .query_row(
-            "SELECT id FROM work_sessions WHERE ended_at IS NULL AND app_id=?1 AND project_path IS ?2 ORDER BY id DESC LIMIT 1",
-            params![ide.id, project_path],
-            |row| row.get(0),
+    write_transaction(db, |db| {
+        if !settings(db)?.record_activity {
+            return Ok(0);
+        }
+        let active: Option<i64> = db
+            .query_row(
+                "SELECT id FROM work_sessions WHERE ended_at IS NULL AND app_id=?1 AND project_path IS ?2 ORDER BY id DESC LIMIT 1",
+                params![ide.id, project_path],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|e| e.to_string())?;
+        if let Some(id) = active {
+            return Ok(id);
+        }
+        db.execute(
+            "INSERT INTO work_sessions(project_path,app_id,app_name,executable_path,started_at,goal) VALUES(?1,?2,?3,?4,?5,'')",
+            params![project_path, ide.id, ide.name, ide.path, now()],
         )
-        .optional()
         .map_err(|e| e.to_string())?;
-    if let Some(id) = active {
-        return Ok(id);
-    }
-    db.execute(
-        "INSERT INTO work_sessions(project_path,app_id,app_name,executable_path,started_at,goal) VALUES(?1,?2,?3,?4,?5,'')",
-        params![project_path, ide.id, ide.name, ide.path, now()],
-    )
-    .map_err(|e| e.to_string())?;
-    Ok(db.last_insert_rowid())
+        Ok(db.last_insert_rowid())
+    })
 }
 pub fn end_work_session(db: &Connection, id: i64, ended_at: i64) -> Result<()> {
     db.execute(
@@ -380,16 +370,43 @@ pub fn commands(db: &Connection, path: &str) -> Result<Vec<ProjectCommand>> {
         .collect()
 }
 pub fn record(db: &Connection, path: Option<&str>, action: &str, detail: &str) -> Result<()> {
-    if !settings(db)?.record_activity {
-        return Ok(());
-    }
-    db.execute(
-        "INSERT INTO activity(at,project_path,action,detail) VALUES(?1,?2,?3,?4)",
-        params![now(), path, action, detail],
-    )
-    .map_err(|e| e.to_string())?;
-    db.execute("DELETE FROM activity WHERE id NOT IN (SELECT id FROM activity ORDER BY id DESC LIMIT 2000)", []).map_err(|e| e.to_string())?;
-    Ok(())
+    write_transaction(db, |db| {
+        if !settings(db)?.record_activity {
+            return Ok(());
+        }
+        db.execute(
+            "INSERT INTO activity(at,project_path,action,detail) VALUES(?1,?2,?3,?4)",
+            params![now(), path, action, detail],
+        )
+        .map_err(|e| e.to_string())?;
+        db.execute("DELETE FROM activity WHERE id NOT IN (SELECT id FROM activity ORDER BY id DESC LIMIT 2000)", []).map_err(|e| e.to_string())?;
+        Ok(())
+    })
+}
+
+pub fn clear_activity(db: &Connection) -> Result<()> {
+    write_transaction(db, |db| {
+        let projects = {
+            let mut stmt = db.prepare("SELECT path,data FROM projects").map_err(|e| e.to_string())?;
+            let rows = stmt.query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            }).map_err(|e| e.to_string())?;
+            rows.collect::<std::result::Result<Vec<_>, _>>().map_err(|e| e.to_string())?
+        };
+        for (path, json) in projects {
+            // Only erase historical fields, preserving explicit notes, plans,
+            // project metadata and any future JSON fields this app does not know.
+            let mut data: serde_json::Value = serde_json::from_str(&json).map_err(|e| e.to_string())?;
+            let fields = data.as_object_mut().ok_or("Stored project must be an object")?;
+            fields.insert("lastOpened".into(), serde_json::Value::Null);
+            fields.insert("lastCommand".into(), serde_json::Value::Null);
+            db.execute("UPDATE projects SET data=?1 WHERE path=?2", params![data.to_string(), path])
+                .map_err(|e| e.to_string())?;
+        }
+        db.execute_batch("DELETE FROM activity; DELETE FROM work_sessions;")
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    })
 }
 pub fn snapshot(db: &Connection, path: &Path) -> Result<Snapshot> {
     let mut stmt = db

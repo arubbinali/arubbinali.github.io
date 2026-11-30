@@ -14,7 +14,7 @@ import { WORKS_CODE_SNIPPETS } from "../generated/worksData";
 const LEGACY_ROOT = "https://doaor.com/old";
 const legacyAsset = (path) => `${LEGACY_ROOT}/${path.replace(/^\/+/, "")}`;
 
-const WORKS_PAGES = [
+export const WORKS_PAGES = [
   { id: "projects.html", key: "projects", title: "Projects", summary: "Selected work, prototypes, and deployed builds." },
   { id: "docs.html", key: "docs", title: "Docs", summary: "Source code and technical documentation." },
   { id: "certifications.html", key: "certifications", title: "Certifications", summary: "Professional credentials and learning milestones." },

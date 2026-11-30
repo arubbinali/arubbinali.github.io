@@ -1,5 +1,4 @@
 /* Shared only by the four primary pages; legacy routes keep their own theme. */
-.primary-background-fallback { position:absolute; inset:0; pointer-events:none; }
 :is(.gateway-page,.stats-page,.about-primary-page,.software-page) {
   --primary-font: "Montserrat", "Helvetica Neue", Arial, sans-serif;
   --primary-ink: #f4f5f8;

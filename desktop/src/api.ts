@@ -32,6 +32,11 @@ export const emptyWorkspace: Snapshot = {
     reduceMotion: false,
     recordActivity: true,
     shell: "powershell",
+    permissions: {
+      launchApplications: true,
+      openTerminals: true,
+      openLinks: true,
+    },
   },
 };
 function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {

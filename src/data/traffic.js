@@ -28,7 +28,13 @@ export function normalizeTraffic(data) {
   return { counts, points };
 }
 
-export async function fetchTraffic(range = "30d", signal) {
+// One cache shared by the main page (the Stats row and its peek) and the Stats
+// page, so a prefetched response renders immediately and the network is asked
+// for the same range once.
+const cache = new Map();
+const STALE_AFTER = 60000;
+
+async function request(range, signal) {
   const response = await fetch(`${TRAFFIC_API}?range=${range}`, {
     cache: "no-store",
     credentials: "include",
@@ -53,4 +59,31 @@ export async function fetchTraffic(range = "30d", signal) {
     }
   }
   return normalizeTraffic(data);
+}
+
+function remember(range, promise) {
+  const entry = { at: Date.now(), promise, value: null };
+  cache.set(range, entry);
+  promise.then((value) => { entry.value = value; }).catch(() => {
+    if (cache.get(range) === entry) cache.delete(range);
+  });
+  return promise;
+}
+
+// The last value that finished loading for a range, or null. Used as the
+// initial state so a prefetched page paints real numbers on first render.
+export function cachedTraffic(range = "all") {
+  return cache.get(range)?.value ?? null;
+}
+
+export function prefetchTraffic(range = "all") {
+  const hit = cache.get(range);
+  if (hit && Date.now() - hit.at < STALE_AFTER) return hit.promise;
+  return remember(range, request(range));
+}
+
+export function fetchTraffic(range = "30d", signal, { fresh = false } = {}) {
+  const hit = cache.get(range);
+  if (!fresh && hit && Date.now() - hit.at < STALE_AFTER) return hit.promise;
+  return remember(range, request(range, signal));
 }

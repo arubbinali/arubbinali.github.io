@@ -238,7 +238,7 @@ export default function App() {
   return (
     <DialogFeedback.Provider value={error}>
       <div className={`app-shell ${sidebarOpen ? "" : "sidebar-collapsed"} ${zen ? "zen-mode" : ""}`} data-wave-theme={waveTheme}>
-        {preferences.atmosphere && !workspace.settings.reduceMotion && <div className="workspace-waves" aria-hidden="true"><EffectBoundary fallback={<div/>}><Suspense fallback={null}><GradientWaves horizonColor={waveTheme === "vivid" ? "#3300ff" : "#000000"} waveColor="#ff0000" crestColor="#ff00cd" speed={0.4} amplitude={2.5} waveScale={0.85} waveRatio={1} swell={35} turbulence={4} tilt={1.11} zoom={0.9} height={2} fogDepth={15} detail="high" brightness={1} opacity={1} mouseInteraction parallaxStrength={0.47} grain grainIntensity={0.05}/></Suspense></EffectBoundary></div>}
+        {preferences.atmosphere && !workspace.settings.reduceMotion && <div className="workspace-waves" aria-hidden="true"><EffectBoundary fallback={<div/>}><Suspense fallback={null}><GradientWaves horizonColor="#000000" waveColor="#4a5257" crestColor="#00ffee" speed={0.32} amplitude={2.2} waveScale={0.9} waveRatio={1} swell={30} turbulence={3.2} tilt={1.11} zoom={0.92} height={2} fogDepth={17} detail="high" brightness={0.86} opacity={0.78} mouseInteraction parallaxStrength={0.38} grain grainIntensity={0.035}/></Suspense></EffectBoundary></div>}
         <WindowBar
           sidebarOpen={sidebarOpen}
           canGoBack={canGoBack}
@@ -657,8 +657,9 @@ export default function App() {
             onClose={closeClearHistory}
           >
             <p>
-              This removes recorded activity and all work-time statistics. Your
-              projects and Resume settings are kept.
+              This removes recorded activity, work-time statistics, and recent
+              launch details. Your projects, notes, saved context, commands, and
+              Resume settings are kept.
             </p>
             <footer>
               <button onClick={closeClearHistory}>Cancel</button>

@@ -1,24 +1,112 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import PrimaryBackground from "../components/PrimaryBackground";
+import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import PrimaryMenu from "../components/PrimaryMenu";
 import VisitCounter from "../components/VisitCounter";
-import GatewayFeatureExplorer from "../components/GatewayFeatureExplorer";
+import { ThemeParticleRain } from "../components/ThemeParticleRain";
+import GatewaySimple from "../components/GatewaySimple";
+import DarkVeilPresets from "../components/DarkVeilPresets";
 import "./gateway.css";
+import "./gatewayRedesign.css";
+
+const loadTerminal = () => import("../components/GatewayTerminal");
+const GatewayTerminal = lazy(loadTerminal);
+
+// Routes taken from src/App.js. Light is the /main directory page.
+export const GATEWAY_DESTINATIONS = [
+  { id: "light", number: "01", label: "Light", route: "/main", description: "Notes, reflection, and reminders worth returning to." },
+  { id: "works", number: "02", label: "My Works", route: "/works/", description: "Projects, docs, certifications, and learning sources." },
+  { id: "software", number: "03", label: "Software", route: "/software", description: "A desktop workspace designed around returning." },
+  { id: "stats", number: "04", label: "Stats", route: "/stats", description: "A live record of visits and page activity." },
+  { id: "about", number: "05", label: "About", route: "/about", description: "A little context behind this space and its maker." },
+];
 
 export default function Gateway() {
   useEffect(() => { document.title = "doaor"; }, []);
-  const pageRef = useRef(null);
-  const [pillarPreset, setPillarPreset] = useState("twister");
-  const updatePillarAccent = useCallback((color) => {
-    pageRef.current?.style.setProperty("--gateway-pillar-accent", color);
+  // Visual is always the mode on load; the toggle only changes it for the
+  // current session.
+  const [mode, setMode] = useState("simple");
+  // The terminal mounts the first time it is requested and then stays mounted,
+  // so switching back and forth keeps its tabs and only cross-fades.
+  const [terminalMounted, setTerminalMounted] = useState(false);
+  const visualRef = useRef(null);
+  const terminalRef = useRef(null);
+  const [indicator, setIndicator] = useState({ left: 0, width: 0 });
+
+  const preloadTerminal = useCallback(() => {
+    loadTerminal().catch(() => {});
   }, []);
 
-  return <main ref={pageRef} className="gateway-page">
-    <PrimaryBackground onAccentChange={updatePillarAccent} preset={pillarPreset} />
-    <div className="gateway-explorer-access"><GatewayFeatureExplorer onSelectionChange={setPillarPreset} /></div>
-    <div className="gateway-content is-visible">
-      <header className="gateway-header gateway-header-spacer" aria-hidden="true" />
-      <section className="gateway-intro" aria-hidden="true" />
-      <VisitCounter />
+  const chooseMode = useCallback((next) => {
+    setMode(next);
+    if (next === "developer") setTerminalMounted(true);
+  }, []);
+
+  // The chunk is fetched while the pointer rests on the toggle, so the first
+  // switch already has the terminal ready.
+  useEffect(() => {
+    const idle = () => preloadTerminal();
+    if (typeof window.requestIdleCallback === "function") {
+      const handle = window.requestIdleCallback(idle, { timeout: 3000 });
+      return () => window.cancelIdleCallback?.(handle);
+    }
+    const timer = window.setTimeout(idle, 1600);
+    return () => window.clearTimeout(timer);
+  }, [preloadTerminal]);
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      const target = event.target;
+      const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+      if (typing || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key !== "`") return;
+      event.preventDefault();
+      setMode((current) => {
+        const next = current === "developer" ? "simple" : "developer";
+        if (next === "developer") setTerminalMounted(true);
+        return next;
+      });
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // The sliding indicator tracks the pressed label.
+  useLayoutEffect(() => {
+    const node = mode === "simple" ? visualRef.current : terminalRef.current;
+    if (!node) return undefined;
+    const sync = () => setIndicator({ left: node.offsetLeft, width: node.offsetWidth });
+    sync();
+    const frame = window.requestAnimationFrame(sync);
+    window.addEventListener("resize", sync);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", sync);
+    };
+  }, [mode]);
+
+  return <main className="gateway-page" data-mode={mode}>
+    {/* One background for both modes: mounted here, never remounted on a switch. */}
+    <div className="mg-background" aria-hidden="true"><DarkVeilPresets /><ThemeParticleRain /></div>
+    <div className="mg-glow" aria-hidden="true" />
+    <div className="mg-index-glow" aria-hidden="true" />
+
+    <div className="mg-mode" role="group" aria-label="Main page mode">
+      <span className="mg-mode-indicator" aria-hidden="true"
+        style={{ transform: `translateX(${indicator.left}px)`, width: `${indicator.width}px` }} />
+      <button type="button" ref={visualRef} aria-pressed={mode === "simple"} onClick={() => chooseMode("simple")}>Visual</button>
+      <button type="button" ref={terminalRef} aria-pressed={mode === "developer"}
+        onPointerEnter={preloadTerminal} onFocus={preloadTerminal}
+        onClick={() => chooseMode("developer")}>Terminal</button>
     </div>
+
+    <PrimaryMenu />
+
+    <div className="mg-mode-stage">
+      <GatewaySimple active={mode === "simple"} />
+      {terminalMounted && <Suspense fallback={null}>
+        <GatewayTerminal destinations={GATEWAY_DESTINATIONS} onExit={() => chooseMode("simple")} active={mode === "developer"} />
+      </Suspense>}
+    </div>
+
+    <VisitCounter />
   </main>;
 }

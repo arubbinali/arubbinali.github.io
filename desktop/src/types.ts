@@ -4,6 +4,7 @@ export interface ResumePlan {
   commandId: string | null;
   url: boolean;
 }
+export type WorkspaceView = "Profile" | "Home" | "Projects" | "Commands" | "Tools" | "Stats" | "Activity" | "Settings";
 export interface Project {
   path: string;
   name: string;
@@ -52,6 +53,12 @@ export interface Settings {
   reduceMotion: boolean;
   recordActivity: boolean;
   shell: string;
+  permissions: WorkspacePermissions;
+}
+export interface WorkspacePermissions {
+  launchApplications: boolean;
+  openTerminals: boolean;
+  openLinks: boolean;
 }
 export interface Activity {
   id: number;

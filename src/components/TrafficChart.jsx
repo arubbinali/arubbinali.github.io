@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 const number = new Intl.NumberFormat("en-US");
 const date = new Intl.DateTimeFormat("en-US", { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" });
 
-export function AnimatedNumber({ value, prefix = "", fallback = "…" }) {
+export function AnimatedNumber({ value, prefix = "", fallback = "" }) {
   const previous = useRef(Number.isFinite(value) ? value : 0);
   const [display, setDisplay] = useState(Number.isFinite(value) ? value : null);
   const reduced = useReducedMotion();
@@ -39,7 +39,9 @@ export function AnimatedNumber({ value, prefix = "", fallback = "…" }) {
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
   }, [value, reduced]);
-  return <span ref={numberRef} className="traffic-number" aria-label={Number.isFinite(value) ? `${prefix}${number.format(value)}` : 'Loading'}>{display === null ? fallback : `${prefix}${number.format(display)}`}</span>;
+  // Nothing is rendered until the real value exists, so no placeholder or
+  // zero can flash while data is on its way.
+  return <span ref={numberRef} className="traffic-number" aria-label={Number.isFinite(value) ? `${prefix}${number.format(value)}` : undefined}>{display === null ? fallback : `${prefix}${number.format(display)}`}</span>;
 }
 
 function smoothCurve(points) {
@@ -117,6 +119,6 @@ export default function TrafficChart({ label, value, points, metric, mode, range
       </div>
       <div className="traffic-date-labels"><span>{date.format(new Date(first * 1000))}</span><span>{date.format(new Date(series.at(-1).at * 1000))}</span></div>
       <div className="traffic-chart-foot"><span>{mode === "bars" ? "Bar widths reflect time between records" : "Hover or use arrow keys to explore"}</span><span>{series.length} records</span></div>
-    </> : <div className="stats-bento-graph__empty">{loading ? "Loading recorded history…" : "Not enough recorded history for this period."}</div>}
+    </> : <div className="stats-bento-graph__empty">{loading ? null : "Not enough recorded history for this period."}</div>}
   </div>;
 }

@@ -1,7 +1,7 @@
 use crate::{database::Result, platform};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{collections::HashSet, path::PathBuf, process::Command};
+use std::{collections::HashSet, path::PathBuf};
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -158,7 +158,7 @@ pub fn execute(action: AssistantAction) -> Result<String> {
         "launchApp" => {
             let id = action.app_id.ok_or("The action has no application")?;
             let app = catalog.apps.into_iter().find(|item| item.id == id).ok_or("That application is not installed or is no longer available")?;
-            Command::new(&app.executable).args(&app.arguments).spawn().map_err(|e| format!("Could not open {}: {e}", app.name))?;
+            platform::silent_command(&app.executable).args(&app.arguments).spawn().map_err(|e| format!("Could not open {}: {e}", app.name))?;
             let verified = (0..12).any(|_| {
                 std::thread::sleep(std::time::Duration::from_millis(150));
                 platform::application_is_running(&app.process_name).unwrap_or(false)
@@ -180,7 +180,7 @@ pub fn execute(action: AssistantAction) -> Result<String> {
                 return Err("That browser profile is no longer available".into());
             }
             let browser = catalog.apps.into_iter().find(|item| item.id == browser_id).ok_or("That browser is not installed")?;
-            Command::new(&browser.executable).arg(format!("--profile-directory={directory}")).arg(&url).spawn().map_err(|e| format!("Could not open browser: {e}"))?;
+            platform::silent_command(&browser.executable).arg(format!("--profile-directory={directory}")).arg(&url).spawn().map_err(|e| format!("Could not open browser: {e}"))?;
             let verified = (0..10).any(|_| {
                 std::thread::sleep(std::time::Duration::from_millis(150));
                 platform::application_is_running(&browser.process_name).unwrap_or(false)

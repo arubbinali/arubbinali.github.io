@@ -77,6 +77,8 @@ pub struct Settings {
     pub reduce_motion: bool,
     pub record_activity: bool,
     pub shell: String,
+    #[serde(default)]
+    pub permissions: Permissions,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -88,6 +90,27 @@ impl Default for Settings {
             reduce_motion: false,
             record_activity: true,
             shell: "powershell".into(),
+            permissions: Permissions::default(),
+        }
+    }
+}
+
+/// Local capabilities controlled by the user. Missing fields retain existing
+/// launch behavior when loading settings saved before permissions existed.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Permissions {
+    pub launch_applications: bool,
+    pub open_terminals: bool,
+    pub open_links: bool,
+}
+
+impl Default for Permissions {
+    fn default() -> Self {
+        Self {
+            launch_applications: true,
+            open_terminals: true,
+            open_links: true,
         }
     }
 }

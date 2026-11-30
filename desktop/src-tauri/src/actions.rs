@@ -2,6 +2,7 @@ use crate::{
     database::{self, Result},
     discovery,
     model::*,
+    permissions::{self, Capability},
     platform,
 };
 use std::path::Path;
@@ -96,6 +97,20 @@ pub fn execute_with_plan(
     } else {
         None
     };
+    // Preflight the entire requested plan before launching any step. A saved
+    // workflow uses this same path, so a denied later step cannot partially run.
+    if action == "open" || (resume && resume_plan.ide) {
+        permissions::require(&settings, Capability::LaunchApplications)?;
+    }
+    if action == "terminal"
+        || action == "run"
+        || (resume && (resume_plan.terminal || command.is_some()))
+    {
+        permissions::require(&settings, Capability::OpenTerminals)?;
+    }
+    if action == "url" || (resume && resume_plan.url) {
+        permissions::require(&settings, Capability::OpenLinks)?;
+    }
     let mut result = ActionResult {
         completed: vec![],
         errors: vec![],
@@ -336,5 +351,103 @@ mod tests {
         assert!(snapshot.activity.is_empty());
         assert!(snapshot.projects[0].last_opened.is_none());
         assert!(snapshot.projects[0].last_command.is_none());
+    }
+
+    #[test]
+    fn disabled_capabilities_reject_project_actions_without_launch_or_history() {
+        for action in ["open", "terminal", "run", "url"] {
+            let (_dir, dbpath, project) = fixture();
+            let db = database::connect(&dbpath).unwrap();
+            let mut settings = database::settings(&db).unwrap();
+            settings.permissions = Permissions {
+                launch_applications: false,
+                open_terminals: false,
+                open_links: false,
+            };
+            database::save_settings(&db, &settings).unwrap();
+            drop(db);
+            let launcher = Recorder::default();
+            let result = execute(
+                &dbpath,
+                project.path,
+                action.into(),
+                Some("script:dev".into()),
+                Some("npm run dev".into()),
+                &launcher,
+            );
+            assert!(result.err().unwrap().contains("disabled in Settings"));
+            assert!(launcher.calls.borrow().is_empty());
+            let db = database::connect(&dbpath).unwrap();
+            let saved = database::snapshot(&db, &dbpath).unwrap();
+            assert!(saved.activity.is_empty());
+            assert!(saved.projects[0].last_opened.is_none());
+            assert!(saved.projects[0].last_command.is_none());
+        }
+    }
+
+    #[test]
+    fn resume_checks_later_permissions_before_opening_ide() {
+        let (_dir, dbpath, project) = fixture();
+        let db = database::connect(&dbpath).unwrap();
+        let mut settings = database::settings(&db).unwrap();
+        settings.permissions.open_terminals = false;
+        database::save_settings(&db, &settings).unwrap();
+        drop(db);
+        let launcher = Recorder::default();
+        assert!(execute(
+            &dbpath,
+            project.path,
+            "resume".into(),
+            None,
+            Some("npm run dev".into()),
+            &launcher,
+        )
+        .is_err());
+        assert!(launcher.calls.borrow().is_empty());
+    }
+
+    #[test]
+    fn saved_workflow_override_is_preflighted_and_only_requires_used_capabilities() {
+        let (_dir, dbpath, project) = fixture();
+        let db = database::connect(&dbpath).unwrap();
+        let mut settings = database::settings(&db).unwrap();
+        settings.permissions.open_links = false;
+        settings.permissions.open_terminals = false;
+        database::save_settings(&db, &settings).unwrap();
+        drop(db);
+        let launcher = Recorder::default();
+        let result = execute_with_plan(
+            &dbpath,
+            project.path.clone(),
+            "resume".into(),
+            None,
+            None,
+            Some(ResumePlan {
+                ide: true,
+                terminal: false,
+                command_id: None,
+                url: true,
+            }),
+            &launcher,
+        );
+        assert!(result.is_err());
+        assert!(launcher.calls.borrow().is_empty());
+        let allowed = execute_with_plan(
+            &dbpath,
+            project.path,
+            "resume".into(),
+            None,
+            None,
+            Some(ResumePlan {
+                ide: true,
+                terminal: false,
+                command_id: None,
+                url: false,
+            }),
+            &launcher,
+        )
+        .unwrap();
+        assert_eq!(allowed.completed, vec!["Opened IDE"]);
+        assert_eq!(*launcher.calls.borrow(), vec!["ide"]);
     }
 }

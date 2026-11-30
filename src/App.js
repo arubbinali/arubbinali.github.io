@@ -11,6 +11,7 @@ import About from "./pages/about";
 import History from "./pages/history";
 import Works from "./pages/works";
 import IntroAnimation from "./components/intro";
+import { installRoutePrefetch } from "./routePrefetch";
 
 const TRLPage = lazy(() => import("./pages/trl"));
 const SoftwarePage = lazy(() => import("./pages/software"));
@@ -55,11 +56,12 @@ function SitePageTransition() {
       setActive(true);
       navigationTimer.current = window.setTimeout(() => {
         navigateRef.current(`${destination.pathname}${destination.search}${destination.hash}`, { state: { skipIntro: true } });
+        // The route-stage animation below carries the incoming fade + 8px rise.
         revealTimer.current = window.setTimeout(() => {
           setActive(false);
           transitioning.current = false;
-        }, 70);
-      }, 560);
+        }, 40);
+      }, 180);
     };
 
     document.addEventListener("click", handleInternalLink, true);
@@ -85,11 +87,11 @@ function AnimatedRoutes() {
         <Route path="/light/*" element={<Light />} />
         <Route path="/about" element={<About />} />
         <Route path="/history" element={<History />} />
-        <Route path="/software" element={<Suspense fallback={<div style={{ minHeight: "100vh", background: "#080a0b", color: "#a7afa9", padding: "10vw" }}>Loading software…</div>}><SoftwarePage /></Suspense>} />
-        <Route path="/stats" element={<Suspense fallback={<div style={{ minHeight: "100vh", background: "#000", color: "#fff", padding: "10vw" }}>Loading statistics…</div>}><StatsPage /></Suspense>} />
+        <Route path="/software" element={<Suspense fallback={null}><SoftwarePage /></Suspense>} />
+        <Route path="/stats" element={<Suspense fallback={null}><StatsPage /></Suspense>} />
         <Route path="/works/*" element={<Works />} />
         <Route path="/d/*" element={<Navigate to="/works/" replace />} />
-        <Route path="/trl" element={<Suspense fallback={<div style={{ background: "#000", color: "#8a9099", display: "grid", fontFamily: "Montserrat, sans-serif", minHeight: "100vh", placeItems: "center" }}>Loading TRL…</div>}><TRLPage /></Suspense>} />
+        <Route path="/trl" element={<Suspense fallback={null}><TRLPage /></Suspense>} />
         <Route path="*" element={<Gateway />} />
       </Routes>
     </div>
@@ -111,6 +113,8 @@ function FirstVisitIntro() {
 }
 
 function App() {
+  useEffect(() => installRoutePrefetch(), []);
+
   useEffect(() => {
     const lenis = new Lenis({
       duration: 1.2,
@@ -122,9 +126,16 @@ function App() {
       smoothTouch: false,
       touchMultiplier: 2,
       infinite: false,
-      prevent: (node) =>
-        document.body.classList.contains("trl-page-active") ||
-        Boolean(node.closest?.("[data-lenis-prevent]")),
+      prevent: (node) => {
+        if (document.body.classList.contains("trl-page-active")) return true;
+        if (node.closest?.("[data-lenis-prevent]")) return true;
+        // The main page index is its own scroll container; let it scroll
+        // natively instead of Lenis swallowing the wheel and scrolling a
+        // fixed page that cannot move.
+        const index = node.closest?.(".mg-index");
+        if (index && index.scrollHeight > index.clientHeight + 1) return true;
+        return false;
+      },
     });
 
     let frameId;

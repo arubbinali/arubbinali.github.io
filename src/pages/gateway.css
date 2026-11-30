@@ -38,24 +38,6 @@
 }
 .gateway-video.is-ready { opacity: 1; transform: scale(1); }
 
-.gateway-light-pillar {
-  height: 100%;
-  inset: 0;
-  overflow: hidden;
-  position: absolute;
-  width: 100%;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.gateway-light-pillar canvas {
-  display: block;
-  height: 100%;
-  inset: 0;
-  position: absolute;
-  width: 100%;
-}
-
 .gateway-shape-waves {
   height: 100%;
   inset: 0;

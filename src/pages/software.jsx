@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import PrimaryMenu from "../components/PrimaryMenu";
 import PrimaryHomeLink from "../components/PrimaryHomeLink";
-import PrimaryBackground from "../components/PrimaryBackground";
+import DarkVeilPresets from "../components/DarkVeilPresets";
 import "./gateway.css";
 import "./software.css";
 import "./software-clarity.css";
@@ -88,7 +88,7 @@ export default function Software() {
     requestAnimationFrame(() => noticeTriggerRef.current?.focus({ preventScroll: true }));
   };
   return <main className="software-page">
-    <div className="software-secondary-background" aria-hidden="true"><PrimaryBackground /></div>
+    <div className="software-secondary-background" aria-hidden="true"><DarkVeilPresets /></div>
     <div inert={noticeOpen || undefined} className="software-page-content"><PrimaryHomeLink />
     <PrimaryMenu current="software" />
     <section className="software-hero"><div className="software-hero-copy"><p className="software-kicker">DOAOREL SOFTWARE</p><h1>Less restarting.<br /><span>More returning.</span></h1><p>Ask for the tool you need. Save where you left off. Come back to your projects with the context and the next step already waiting.</p><div className="software-hero-actions"><button type="button" onClick={openNotice}>Get early access <span>→</span></button><a className="software-discord-link" href="https://discord.gg/MhAPygZpQQ" target="_blank" rel="noopener noreferrer">Join Discord <span>↗</span></a><small>Windows first<br />Private preview in progress</small></div><p className="software-discord-note">Join the Discord server for launch dates, early-access updates, and a look at what’s coming next.</p></div><div className="software-orbit" aria-hidden="true"><i /><i /><i /><b>↗</b></div></section>
