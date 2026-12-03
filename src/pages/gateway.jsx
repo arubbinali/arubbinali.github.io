@@ -1,7 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import PrimaryMenu from "../components/PrimaryMenu";
 import VisitCounter from "../components/VisitCounter";
-import { ThemeParticleRain } from "../components/ThemeParticleRain";
 import GatewaySimple from "../components/GatewaySimple";
 import DarkVeilPresets from "../components/DarkVeilPresets";
 import "./gateway.css";
@@ -85,7 +84,7 @@ export default function Gateway() {
 
   return <main className="gateway-page" data-mode={mode}>
     {/* One background for both modes: mounted here, never remounted on a switch. */}
-    <div className="mg-background" aria-hidden="true"><DarkVeilPresets /><ThemeParticleRain /></div>
+    <div className="mg-background" aria-hidden="true"><DarkVeilPresets /></div>
     <div className="mg-glow" aria-hidden="true" />
     <div className="mg-index-glow" aria-hidden="true" />
 

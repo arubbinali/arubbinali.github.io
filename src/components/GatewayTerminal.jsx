@@ -116,6 +116,16 @@ export default function GatewayTerminal({ destinations, onExit, active: isActive
     if (scroll) scroll.scrollTop = scroll.scrollHeight;
   };
 
+  // Typing returns you to the prompt: if a reader has scrolled up through the
+  // output, one keystroke pins the view to the bottom, instantly and once.
+  // When the prompt is already visible this changes nothing.
+  const pinToBottom = () => {
+    const scroll = scrollRef.current;
+    if (scroll && scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight > 1) {
+      scroll.scrollTop = scroll.scrollHeight;
+    }
+  };
+
   const buildEnv = () => ({
     site: window.location.host || "localhost",
     sections: sections.length,
@@ -628,26 +638,32 @@ useEffect(() => {
                 {active.value.slice(active.caret)}
               </span>
             </div>
-            <input
-              ref={inputRef}
-              className="mg-term-input"
-              type="text"
-              value={active.value}
-              onChange={(event) => {
-                const value = event.target.value;
-                const caret = event.target.selectionStart ?? value.length;
-                lastTabPrefix.current = "";
-                patchActive({ value, caret });
-                markTyping();
-              }}
-              onKeyDown={onInputKeyDown}
-              aria-label="Terminal input"
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="off"
-              spellCheck={false}
-            />
           </div>
+          {/* The real input stays outside the scrolling output, at the prompt
+              line, so the browser never scrolls the scrollback to reach it. */}
+          <input
+            ref={inputRef}
+            className="mg-term-input"
+            type="text"
+            value={active.value}
+            onChange={(event) => {
+              const value = event.target.value;
+              const caret = event.target.selectionStart ?? value.length;
+              lastTabPrefix.current = "";
+              patchActive({ value, caret });
+              markTyping();
+              pinToBottom();
+            }}
+            onKeyDown={(event) => {
+              onInputKeyDown(event);
+              pinToBottom();
+            }}
+            aria-label="Terminal input"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+          />
         </div>
       </div>
 
