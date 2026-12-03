@@ -51,6 +51,11 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
+    "hash": "0e24327",
+    "date": "2026-12-01T00:19:27+03:00",
+    "message": "feat: ship main-page redesign with zoom-safe DarkVeil background"
+  },
+  {
     "hash": "a081390",
     "date": "2026-11-28T10:49:40+03:00",
     "message": "deploy: publish Linux Unhatched certification and doaor wordmark"
@@ -104,10 +109,5 @@ export const SITE_COMMITS = [
     "hash": "e07948a",
     "date": "2026-09-27T04:59:01+08:00",
     "message": "Fix Works intro handoff"
-  },
-  {
-    "hash": "94eb2be",
-    "date": "2026-09-26T22:07:21+08:00",
-    "message": "update visit counter"
   }
 ];
