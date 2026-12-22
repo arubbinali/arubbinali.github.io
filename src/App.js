@@ -11,6 +11,8 @@ import History from "./pages/history";
 import Works from "./pages/works";
 import IntroAnimation from "./components/intro";
 import { installRoutePrefetch } from "./routePrefetch";
+import ComingSoon from "./pages/comingSoon";
+import { isComingSoon, lockedSection } from "./data/comingSoon.mjs";
 
 const TRLPage = lazy(() => import("./pages/trl"));
 const SoftwarePage = lazy(() => import("./pages/software"));
@@ -80,13 +82,13 @@ function AnimatedRoutes() {
     <div className="route-stage" key={location.pathname}>
       <Routes location={location}>
         <Route path="/" element={<Gateway />} />
-        <Route path="/main" element={<Main />} />
+        <Route path="/main" element={isComingSoon("light") ? <ComingSoon title="Light" /> : <Main />} />
         <Route path="/resume" element={<Navigate to="/" replace />} />
         <Route path="/notes" element={<Notes />} />
-        <Route path="/light/*" element={<Light />} />
+        <Route path="/light/*" element={isComingSoon("light") ? <ComingSoon title="Light" /> : <Light />} />
         <Route path="/about" element={<About />} />
         <Route path="/history" element={<History />} />
-        <Route path="/software" element={<Suspense fallback={null}><SoftwarePage /></Suspense>} />
+        <Route path="/software" element={isComingSoon("software") ? <ComingSoon title="Software" /> : <Suspense fallback={null}><SoftwarePage /></Suspense>} />
         <Route path="/stats" element={<Suspense fallback={null}><StatsPage /></Suspense>} />
         <Route path="/works/*" element={<Works />} />
         <Route path="/d/*" element={<Navigate to="/works/" replace />} />
@@ -101,6 +103,7 @@ function FirstVisitIntro() {
   const location = useLocation();
   const [playing, setPlaying] = useState(() => {
     if (["/", "/software", "/stats", "/about"].includes(location.pathname.replace(/\/+$/, '') || '/')) return false;
+    if (lockedSection(location.pathname)) return false;
     if (location.pathname === "/old" || location.pathname.startsWith("/old/")) return false;
     if (window.sessionStorage.getItem("doaor-intro-seen") === "true") return false;
     window.sessionStorage.setItem("doaor-intro-seen", "true");

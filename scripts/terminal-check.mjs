@@ -1,11 +1,14 @@
 // Runs every documented command in both themes and fails on any error output.
 // Usage: npm run terminal:check  (node scripts/terminal-check.mjs)
 import {
-  COMMANDS, MAX_TABS, SITE, UNAME_ALL, VERSION, commandNames, completionPool, findPage,
-  helpFor, helpTable, makeSections, runCommand, treeLines,
+  COMMANDS, MAX_TABS, PROFILE, SITE, UNAME_ALL, VERSION, commandNames, closest, completionPool, findPage,
+  helpFor, helpTable, makeSections, runCommand, suggestFor, treeLines,
 } from "../src/terminal/engine.mjs";
 
+import { isComingSoon, lockedSection } from "../src/data/comingSoon.mjs";
+
 const THEMES = ["windows", "mac"];
+const SOON = /is coming soon/;
 const DESCRIPTIONS = {
   light: "Notes, reflection, and reminders worth returning to.",
   works: "Projects, docs, certifications, and learning sources.",
@@ -71,14 +74,15 @@ for (const theme of THEMES) {
 // 4. tree prints every real route.
 const tree = treeLines(sections).join("\n");
 for (const section of SITE) {
-  record(tree.includes(section.route), `tree lists ${section.route}`, "");
-  for (const page of section.pages) record(tree.includes(page.route), `tree lists ${page.route}`, "");
+  record(isComingSoon(section.id) ? !tree.includes(section.route) && /coming soon/.test(tree) : tree.includes(section.route), `tree lists ${section.route}`, "");
+  if (!isComingSoon(section.id)) for (const page of section.pages) record(tree.includes(page.route), `tree lists ${page.route}`, "");
   record(tree.includes(section.id), `tree names ${section.id}`, "");
 }
 
 // 5. cat/type print each section's own description.
 for (const theme of THEMES) {
   for (const [id, description] of Object.entries(DESCRIPTIONS)) {
+    if (isComingSoon(id)) { record(SOON.test(run(theme, `cat ${id}`).entries.map(textOf).join("")), `${theme}: cat ${id} is coming soon`, ""); continue; }
     record(run(theme, `cat ${id}`).entries.map(textOf).join("") === description, `${theme}: cat ${id}`, "");
     record(run(theme, `type ${id}`).entries.map(textOf).join("") === description, `${theme}: type ${id}`, "");
   }
@@ -88,7 +92,15 @@ for (const theme of THEMES) {
 
 // 6. cd + ls + open work inside each section, and the prompt path follows.
 for (const theme of THEMES) {
-  for (const section of SITE) {
+  // Locked sections: every way in says so, and none of them navigates.
+  for (const section of SITE.filter((item) => isComingSoon(item.id))) {
+    const ways = [section.id, section.label, `cd ${section.id}`, `open ${section.id}`, `start ${section.id}`, ...section.pages.flatMap((page) => [`open ${page.id}`, `open ${page.route.split("/").pop()}`])];
+    for (const way of ways) {
+      const result = run(theme, way);
+      record(SOON.test(result.entries.map(textOf).join("")) && !result.effect && !result.patch, `${theme}: "${way}" is coming soon`, JSON.stringify(result));
+    }
+  }
+  for (const section of SITE.filter((item) => !isComingSoon(item.id))) {
     const moved = run(theme, `cd ${section.id}`);
     record(moved.patch?.path === section.id, `${theme}: cd ${section.id}`, JSON.stringify(moved.patch));
     const listed = run(theme, "ls", { path: section.id }).entries.map(textOf).join(" ");
@@ -100,7 +112,7 @@ for (const theme of THEMES) {
     const home = run(theme, "cd ..", { path: section.id });
     record(home.patch?.path === null, `${theme}: cd .. from ${section.id}`, "");
   }
-  for (const section of SITE) {
+  for (const section of SITE.filter((item) => !isComingSoon(item.id))) {
     const opened = run(theme, `open ${section.id}`);
     record(opened.effect?.route === section.route, `${theme}: open ${section.id}`, "");
   }
@@ -145,6 +157,32 @@ record(MAX_TABS === 4, "tab limit is four", "");
 
 // 12. Every section in the site map is reachable from the destinations list.
 record(sections.length === SITE.length, "section count matches the site map", "");
+
+// 13. Portfolio commands print every fact, and every clickable part works.
+for (const theme of THEMES) {
+  const text = (command) => run(theme, command).entries.map(textOf).join("\n");
+  for (const project of PROFILE.projects) {
+    record(text("projects").includes(project.title), `${theme}: projects lists ${project.id}`, "");
+    record(run(theme, `open ${project.id}`).effect?.route === project.route, `${theme}: open ${project.id}`, "");
+    record(run(theme, `open ${project.title}`).effect?.route === project.route, `${theme}: open ${project.title}`, "");
+  }
+  for (const cert of PROFILE.certifications) record(text("certs").includes(cert.title), `${theme}: certs lists ${cert.title}`, "");
+  for (const [label, value] of [...PROFILE.skills, ...PROFILE.contact]) record(`${text("skills")}\n${text("contact")}`.includes(value), `${theme}: prints ${label}`, "");
+  const routes = SITE.flatMap((section) => [section.route, ...section.pages.map((page) => page.route)]);
+  for (const [command, path] of [["help", null], ["ls", null], ["ls", "works"], ["tree", null], ["bio", null], ["projects", null], ["projcts", null]]) {
+    for (const segment of run(theme, command, { path }).entries.flatMap((entry) => entry.segments || [])) {
+      if (segment.run) record(!isError(run(theme, segment.run, { path }).entries.map(textOf).join("\n")), `${theme}: ${command} link "${segment.run}"`, "");
+      if (segment.route) record(routes.includes(segment.route) && !lockedSection(segment.route), `${theme}: ${command} route ${segment.route}`, "");
+    }
+  }
+  record(/Did you mean projects/.test(run(theme, "projcts").entries.map(textOf).join("\n")), `${theme}: suggests projects`, "");
+  record(/Did you mean open stats/.test(run(theme, "open sttas").entries.map(textOf).join("\n")), `${theme}: suggests open stats`, "");
+}
+record(closest("frobnicate", commandNames()) === null, "no wild suggestions", "");
+record(suggestFor("proj") === "ects", "suggestion completes a command", suggestFor("proj"));
+record(suggestFor("open ma") === "thlab", "suggestion completes a project", suggestFor("open ma"));
+record(suggestFor("the", ["theme mac"]) === "me mac", "suggestion prefers history", "");
+record(suggestFor("") === "" && suggestFor("open ") === "", "no suggestion on an empty word", "");
 
 const failed = results.filter((item) => !item.ok);
 results.forEach((item) => {

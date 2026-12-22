@@ -1,4 +1,5 @@
 import { prefetchTraffic } from "./data/traffic";
+import { lockedSection } from "./data/comingSoon.mjs";
 
 // Lazy routes in App.js. Prefetching the module here means the Suspense
 // boundary usually resolves in the same frame as the navigation.
@@ -14,7 +15,7 @@ export function prefetchRoute(pathname) {
   if (!pathname || typeof pathname !== "string") return;
   const key = pathname.replace(/\/+$/, "") || "/";
   const load = CHUNKS[key];
-  if (!load || started.has(key)) return;
+  if (!load || started.has(key) || lockedSection(key)) return;
   started.add(key);
   load().catch(() => started.delete(key));
 }

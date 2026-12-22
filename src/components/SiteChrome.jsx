@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import "./siteChrome.css";
 import { ThemeParticleRain } from "./ThemeParticleRain";
+import { lockedSection } from "../data/comingSoon.mjs";
 
 const THEMES = [
   { id: "dark", label: "Dark", note: "The original" },
@@ -142,7 +143,7 @@ export function SiteChrome({
       { id: "nav-directory", group: "Navigation", label: "Directory", hint: "Browse every page", run: () => onNavigate(directoryPath) },
       { id: "nav-history", group: "Navigation", label: "Commit history", hint: "Published changes and GitHub commits", run: () => onNavigate("/history") },
       { id: "nav-about", group: "Navigation", label: "About", hint: "About doaor", run: () => onNavigate("/about") },
-    ].filter((command) => !((currentView === "home" && command.id === "nav-home") || (currentView === "directory" && command.id === "nav-directory") || (currentView === "history" && command.id === "nav-history") || (currentView === "about" && command.id === "nav-about")));
+    ].filter((command) => !(command.id === "nav-directory" && lockedSection(directoryPath))).filter((command) => !((currentView === "home" && command.id === "nav-home") || (currentView === "directory" && command.id === "nav-directory") || (currentView === "history" && command.id === "nav-history") || (currentView === "about" && command.id === "nav-about")));
     const navigation = navigationCommands || defaultNavigation;
     return [
       ...navigation,

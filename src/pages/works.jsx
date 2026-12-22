@@ -8,6 +8,7 @@ import "./works-primary.css";
 import PrimaryHomeLink from "../components/PrimaryHomeLink";
 import PrimaryMenu from "../components/PrimaryMenu";
 import DarkVeilPresets from "../components/DarkVeilPresets";
+import { isComingSoon } from "../data/comingSoon.mjs";
 import ProjectDemo, { DemoClip } from "../demos/ProjectDemo";
 import SearchResults from "../components/SearchResults";
 import AnimatedDetails, { DetailsRevealed } from "../components/AnimatedDetails";
@@ -76,8 +77,8 @@ function WorksSearch({ currentKey, onNavigate, onFocusChange }) {
     onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
     onKeyDown={(event) => { if (event.key === "Escape") { setFocused(false); event.target.blur(); } }}>
     <label className="light-search"><SearchIcon/><input type="search" value={query} onClick={() => setFocused(true)} onChange={(event) => { setQuery(event.target.value); setFocused(true); }} placeholder="Search the portfolio" aria-label="Search the portfolio"/>{query && <button type="button" aria-label="Clear search" onClick={() => setQuery("")}>×</button>}</label>
-    <SearchResults open={focused} className="light-search-results works-search-results">
-      {!normalized && <button className="light-search-result is-available is-pinned" type="button" onClick={() => { setFocused(false); onNavigate("/light"); }}><strong>Light</strong><span>Open the writing and da'wah library.</span><small>∞</small></button>}
+    <SearchResults open={focused && (Boolean(normalized) || !isComingSoon("light"))} className="light-search-results works-search-results">
+      {!normalized && !isComingSoon("light") && <button className="light-search-result is-available is-pinned" type="button" onClick={() => { setFocused(false); onNavigate("/light"); }}><strong>Light</strong><span>Open the writing and da'wah library.</span><small>∞</small></button>}
       {normalized && results.map((item, index) => <button className="light-search-result is-available" key={`${item.id}-${item.title}`} style={{ "--result-index": index }} type="button" onClick={() => open(item)}><strong>{item.title}</strong><span>{item.summary}</span><small>↗</small></button>)}
       {normalized && !results.length && <p className="light-search-empty">Nothing in this portfolio matches that yet.</p>}
     </SearchResults>
@@ -237,7 +238,7 @@ function ProjectsPage({onNavigate}) {
 
 function WorksNav({currentKey,onNavigate}) { return <nav className="works-subnav" aria-label="Portfolio pages">{WORKS_PAGES.map((page)=><a key={page.id} href={`/works/${page.id}`} aria-current={page.key===currentKey?"page":undefined} onClick={(event)=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.button!==0)return;event.preventDefault();onNavigate(`/works/${page.id}`)}}>{page.title}</a>)}</nav>; }
 
-function WorksFooter({onNavigate}) { return <footer className="works-footer"><div><strong>doaor</strong><p>Engineering, software, and a growing archive of work.</p></div><nav><small>Portfolio</small>{WORKS_PAGES.map((page)=><a href={`/works/${page.id}`} key={page.id} onClick={(e)=>{e.preventDefault();onNavigate(`/works/${page.id}`)}}>{page.title}</a>)}</nav><nav><small>Elsewhere</small><a href="/light" onClick={(e)=>{e.preventDefault();onNavigate("/light")}}>Light</a><a href="https://github.com/arubbinali" target="_blank" rel="noreferrer">GitHub</a><a href="https://www.linkedin.com/in/arubbinali" target="_blank" rel="noreferrer">LinkedIn</a></nav><div className="works-footer-end"><button type="button" onClick={()=>window.scrollTo({top:0,behavior:"smooth"})}>Back to top ↑</button><span>© {new Date().getFullYear()} Arub bin Ali</span></div></footer>; }
+function WorksFooter({onNavigate}) { return <footer className="works-footer"><div><strong>doaor</strong><p>Engineering, software, and a growing archive of work.</p></div><nav><small>Portfolio</small>{WORKS_PAGES.map((page)=><a href={`/works/${page.id}`} key={page.id} onClick={(e)=>{e.preventDefault();onNavigate(`/works/${page.id}`)}}>{page.title}</a>)}</nav><nav><small>Elsewhere</small>{!isComingSoon("light") && <a href="/light" onClick={(e)=>{e.preventDefault();onNavigate("/light")}}>Light</a>}<a href="https://github.com/arubbinali" target="_blank" rel="noreferrer">GitHub</a><a href="https://www.linkedin.com/in/arubbinali" target="_blank" rel="noreferrer">LinkedIn</a></nav><div className="works-footer-end"><button type="button" onClick={()=>window.scrollTo({top:0,behavior:"smooth"})}>Back to top ↑</button><span>© {new Date().getFullYear()} Arub bin Ali</span></div></footer>; }
 
 function DocsPage({onNavigate}) { return <PageFrame kicker="Licensed code and notes" title="Docs" intro="The original project and certification source library—preserved in its project history, then organized into focused, expandable files."><CodeLibrary onNavigate={onNavigate}/></PageFrame>; }
 

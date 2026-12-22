@@ -1,8 +1,9 @@
 // Pure terminal engine: no React, no DOM. The component renders what this
 // returns, and scripts/terminal-check.mjs runs every command in both themes.
-import { SITE } from "./site.mjs";
+import { isComingSoon, lockedSection } from "../data/comingSoon.mjs";
+import { PROFILE, SITE } from "./site.mjs";
 
-export { SITE };
+export { PROFILE, SITE };
 
 export const GUEST = "guest";
 export const HOST = "doaor";
@@ -50,26 +51,31 @@ export function makeSections(destinations) {
 }
 
 export const COMMANDS = [
-  { name: "help", aliases: [], usage: "help [command]", example: "help tree", description: "show every command, or the usage for one" },
-  { name: "ls", aliases: ["dir"], usage: "ls | dir", example: "ls", description: "list the sections, or the pages inside one" },
-  { name: "cd", aliases: [], usage: "cd <section> | cd .. | cd ~", example: "cd light", description: "enter a section; .. and ~ return home" },
-  { name: "pwd", aliases: [], usage: "pwd", example: "pwd", description: "print the current directory" },
-  { name: "open", aliases: ["start"], usage: "open <page> | start <page>", example: "open stats", description: "open a section or one of its pages" },
-  { name: "cat", aliases: ["type"], usage: "cat <section> | type <section>", example: "cat works", description: "print a section's one-line description" },
-  { name: "tree", aliases: [], usage: "tree", example: "tree", description: "print the site map of real routes" },
-  { name: "history", aliases: [], usage: "history", example: "history", description: "list the commands typed in this tab" },
-  { name: "clear", aliases: ["cls"], usage: "clear | cls", example: "clear", description: "clear the screen (Ctrl+L)" },
-  { name: "whoami", aliases: [], usage: "whoami", example: "whoami", description: "print the current user" },
-  { name: "hostname", aliases: [], usage: "hostname", example: "hostname", description: "print the host name" },
-  { name: "date", aliases: [], usage: "date", example: "date", description: "print the current date and time" },
-  { name: "time", aliases: [], usage: "time", example: "time", description: "print the current time" },
-  { name: "echo", aliases: [], usage: "echo <text>", example: "echo hello", description: "print the text back" },
-  { name: "ver", aliases: ["version"], usage: "ver | version", example: "ver", description: "print the doaor version" },
-  { name: "uname", aliases: [], usage: "uname [-a]", example: "uname -a", description: "print the system string" },
-  { name: "neofetch", aliases: ["fastfetch"], usage: "neofetch | fastfetch", example: "neofetch", description: "show the doaor system card" },
-  { name: "theme", aliases: [], usage: "theme [windows|mac|auto]", example: "theme mac", description: "switch the window theme" },
-  { name: "mode", aliases: [], usage: "mode visual", example: "mode visual", description: "return to Visual mode" },
-  { name: "exit", aliases: [], usage: "exit", example: "exit", description: "close the window, back to Visual mode" },
+  { name: "bio", aliases: [], group: "arub", usage: "bio", example: "bio", description: "who Arub is, in three lines" },
+  { name: "projects", aliases: [], group: "arub", usage: "projects", example: "projects", description: "list his projects; open one by name" },
+  { name: "certs", aliases: ["certifications"], group: "arub", usage: "certs", example: "certs", description: "list his certifications with credential links" },
+  { name: "skills", aliases: [], group: "arub", usage: "skills", example: "skills", description: "languages, frameworks and tools" },
+  { name: "contact", aliases: ["socials"], group: "arub", usage: "contact", example: "contact", description: "email, LinkedIn, GitHub and Discord" },
+  { name: "help", aliases: [], group: "window", usage: "help [command]", example: "help tree", description: "show every command, or the usage for one" },
+  { name: "ls", aliases: ["dir"], group: "site", usage: "ls | dir", example: "ls", description: "list the sections, or the pages inside one" },
+  { name: "cd", aliases: [], group: "site", usage: "cd <section> | cd .. | cd ~", example: "cd light", description: "enter a section; .. and ~ return home" },
+  { name: "pwd", aliases: [], group: "site", usage: "pwd", example: "pwd", description: "print the current directory" },
+  { name: "open", aliases: ["start"], group: "site", usage: "open <page> | start <page>", example: "open stats", description: "open a section, page or project" },
+  { name: "cat", aliases: ["type"], group: "site", usage: "cat <section> | type <section>", example: "cat works", description: "print a section's one-line description" },
+  { name: "tree", aliases: [], group: "site", usage: "tree", example: "tree", description: "print the site map of real routes" },
+  { name: "history", aliases: [], group: "window", usage: "history", example: "history", description: "list the commands typed in this tab" },
+  { name: "clear", aliases: ["cls"], group: "window", usage: "clear | cls", example: "clear", description: "clear the screen (Ctrl+L)" },
+  { name: "whoami", aliases: [], group: "system", usage: "whoami", example: "whoami", description: "print the current user" },
+  { name: "hostname", aliases: [], group: "system", usage: "hostname", example: "hostname", description: "print the host name" },
+  { name: "date", aliases: [], group: "system", usage: "date", example: "date", description: "print the current date and time" },
+  { name: "time", aliases: [], group: "system", usage: "time", example: "time", description: "print the current time" },
+  { name: "echo", aliases: [], group: "system", usage: "echo <text>", example: "echo hello", description: "print the text back" },
+  { name: "ver", aliases: ["version"], group: "system", usage: "ver | version", example: "ver", description: "print the doaor version" },
+  { name: "uname", aliases: [], group: "system", usage: "uname [-a]", example: "uname -a", description: "print the system string" },
+  { name: "neofetch", aliases: ["fastfetch"], group: "system", usage: "neofetch | fastfetch", example: "neofetch", description: "show the doaor system card" },
+  { name: "theme", aliases: [], group: "window", usage: "theme [windows|mac|auto]", example: "theme mac", description: "switch the window theme" },
+  { name: "mode", aliases: [], group: "window", usage: "mode visual", example: "mode visual", description: "return to Visual mode" },
+  { name: "exit", aliases: [], group: "window", usage: "exit", example: "exit", description: "close the window, back to Visual mode" },
 ];
 
 export const findCommand = (name) => {
@@ -88,6 +94,67 @@ export function helpTable() {
   return rows.map(([name, description]) => `${name.padEnd(width)}${description}`);
 }
 
+const HELP_GROUPS = [["arub", "About Arub"], ["site", "Get around"], ["window", "This window"], ["system", "System"]];
+
+// One row: a label column (runnable or linked) and a description beside it.
+const row = (label, description, action = {}, width = 14) => ({
+  kind: "row", width, segments: [{ text: label, ...action }, { text: description }],
+});
+
+export function helpEntries() {
+  return HELP_GROUPS.flatMap(([group, title], index) => [
+    { text: `${index ? "\n" : ""}${title}`, tone: "title" },
+    ...COMMANDS.filter((command) => command.group === group).map((command) => row(
+      [command.name, ...command.aliases].join(", "),
+      command.description,
+      { run: /[<]/.test(command.usage) && command.name !== "cd" ? `help ${command.name}` : command.name },
+      24,
+    )),
+    ...(index === HELP_GROUPS.length - 1 ? [{ text: "\nTab completes, \u2191 brings back earlier commands, \u2192 accepts the grey suggestion.", tone: "muted" }] : []),
+  ]);
+}
+
+export const findProject = (name) => {
+  const key = normalise(name);
+  return PROFILE.projects.find((project) => project.id === key || normalise(project.title) === key) || null;
+};
+
+function distance(left, right) {
+  let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= left.length; i += 1) {
+    const current = [i];
+    for (let j = 1; j <= right.length; j += 1) {
+      const swapped = i > 1 && j > 1 && left[i - 1] === right[j - 2] && left[i - 2] === right[j - 1];
+      current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (left[i - 1] === right[j - 1] ? 0 : 1), swapped ? Math.max(1, previous[j - 1]) : Infinity);
+    }
+    previous = current;
+  }
+  return previous[right.length];
+}
+
+// The closest known word to a typo, or null when nothing is close enough.
+export function closest(word, words) {
+  const key = String(word || "").toLowerCase();
+  if (key.length < 3) return null;
+  const best = [...new Set(words)].map((item) => [distance(key, item), item]).sort((a, b) => a[0] - b[0])[0];
+  return best && best[0] > 0 && best[0] <= (key.length > 5 ? 2 : 1) ? best[1] : null;
+}
+
+// The rest of the line shown in grey after the caret: the latest matching
+// command from history first, then a completion for the word being typed.
+export function suggestFor(value, history = [], sections = SITE, path = null) {
+  if (!value.trim()) return "";
+  const past = history.find((item) => item.length > value.length && item.startsWith(value));
+  if (past) return past.slice(value.length);
+  const word = value.match(/(\S*)$/)[1];
+  if (!word) return "";
+  const first = !/\S\s/.test(value);
+  const names = commandNames();
+  const pool = completionPool(sections, path).filter((item) => first || !names.includes(item));
+  const match = pool.find((item) => item.length > word.length && item.startsWith(word));
+  return match ? match.slice(word.length) : "";
+}
+
 export function helpFor(name) {
   const command = findCommand(name);
   if (!command) return null;
@@ -98,7 +165,9 @@ export function treeLines(sections = SITE) {
   const lines = ["doaor"];
   sections.forEach((section, sectionIndex) => {
     const last = sectionIndex === sections.length - 1;
-    lines.push(`${`${last ? "└── " : "├── "}${section.id}/`.padEnd(30)}${section.route}`);
+    const soon = isComingSoon(section.id);
+    lines.push(`${`${last ? "└── " : "├── "}${section.id}/`.padEnd(30)}${soon ? "coming soon" : section.route}`);
+    if (soon) return;
     section.pages.forEach((page, pageIndex) => {
       const branch = `${last ? "    " : "│   "}${pageIndex === section.pages.length - 1 ? "└── " : "├── "}`;
       lines.push(`${`${branch}${page.title}`.padEnd(30)}${page.route}`);
@@ -107,10 +176,22 @@ export function treeLines(sections = SITE) {
   return lines;
 }
 
+// The same tree with every name clickable; routes sit in their own column.
+export function treeEntries(sections = SITE) {
+  return treeLines(sections).map((line) => {
+    const match = line.match(/^([\u2502\u251c\u2514\u2500 ]*)(.*?)(\s{2,})(\/\S*)$/);
+    if (!match) {
+      const soon = line.match(/^(.*?\S)(\s{2,}coming soon)$/);
+      return soon ? { segments: [{ text: soon[1], tone: "soon" }, { text: "  coming soon", tone: "soon" }] } : { text: line };
+    }
+    return { segments: [{ text: match[1] }, { text: match[2], route: match[4] }, { text: `${match[3]}${match[4]}`, tone: "route" }] };
+  });
+}
+
 export function completionPool(sections = SITE, path = null) {
   const section = sections.find((item) => item.id === path);
   const pages = section ? section.pages.map((page) => page.id) : [];
-  return [...commandNames(), ...sections.map((item) => item.id), ...pages];
+  return [...new Set([...commandNames(), ...sections.map((item) => item.id), ...pages, ...PROFILE.projects.map((project) => project.id)])];
 }
 
 export const NEOFETCH_ART = (() => {
@@ -180,6 +261,9 @@ export function neofetchInfo(env = {}) {
 
 const pad2 = (value) => String(value).padStart(2, "0");
 
+// Folders with pages open in place; everything else opens its page.
+const itemLink = (item, section) => ({ text: item.id, run: !section && item.pages && item.pages.length && !isComingSoon(item.id) ? `cd ${item.id}` : `open ${item.id}` });
+
 function windowsListing(sections, path) {
   const section = sections.find((item) => item.id === path);
   const items = section ? section.pages : sections;
@@ -192,18 +276,18 @@ function windowsListing(sections, path) {
     "",
     ` Directory of ${pathFor("windows", path)}`,
     "",
-    ...items.map((item) => `${day}  ${clock}    <DIR>          ${item.id}`),
+    ...items.map((item) => ({ segments: [{ text: `${day}  ${clock}    <DIR>          ` }, itemLink(item, section), ...(isComingSoon(item.id) ? [{ text: "  coming soon", tone: "soon" }] : [])] })),
     "",
     `               ${items.length} Dir(s)   0 bytes free`,
   ];
-  return rows.map((text) => ({ text, tone: "out" }));
+  return rows.map((item) => (typeof item === "string" ? { text: item, tone: "out" } : item));
 }
 
 function macListing(sections, path) {
   const section = sections.find((item) => item.id === path);
   const items = section ? section.pages : sections;
   if (!items.length) return [];
-  return [{ text: items.map((item) => item.id).join("   "), tone: "dir" }];
+  return [{ segments: items.flatMap((item, index) => [...(index ? [{ text: "   " }] : []), itemLink(item, section)]), tone: "dir" }];
 }
 
 // Returns { entries, patch, effect }. The caller owns tabs, theme and routing.
@@ -217,9 +301,21 @@ export function runCommand(state, raw, options = {}) {
   const notFound = (name) => push(theme === "mac"
     ? `zsh: command not found: ${name}`
     : `'${name}' is not recognized as an internal or external command, operable program or batch file.`, "error");
-  const missing = (name, kind) => push(theme === "mac"
-    ? `${kind}: ${name}: No such file or directory`
-    : "The system cannot find the file specified.", "error");
+  const suggest = (word, words, before = "") => {
+    const match = closest(word, words);
+    if (match) entries.push({ segments: [{ text: "Did you mean " }, { text: `${before}${match}`, run: `${before}${match}` }, { text: "?" }], tone: "muted" });
+  };
+  const comingSoon = (id) => push(`${(sections.find((section) => section.id === id) || { label: id }).label} is coming soon. It isn't open yet.`, "hint");
+  const missing = (name, kind) => {
+    push(theme === "mac"
+      ? `${kind}: ${name}: No such file or directory`
+      : "The system cannot find the file specified.", "error");
+    const places = sections.map((section) => section.id);
+    const here = sections.find((section) => section.id === path);
+    suggest(name, kind === "open" || kind === "start"
+      ? [...places, ...(here ? here.pages.map((page) => page.id) : []), ...PROFILE.projects.map((project) => project.id)]
+      : places, `${kind} `);
+  };
 
   const trimmed = String(raw ?? "").trim();
   if (!trimmed) return { entries, effect: null, patch: null };
@@ -232,12 +328,45 @@ export function runCommand(state, raw, options = {}) {
 
   if (name === "help") {
     if (!argument) {
-      helpTable().forEach((line) => push(line));
+      helpEntries().forEach((item) => entries.push(item));
       return { entries, effect: null, patch: null };
     }
     const lines = helpFor(argument);
     if (lines) lines.forEach((line) => push(line));
     else notFound(argument);
+    return { entries, effect: null, patch: null };
+  }
+
+  if (name === "bio") {
+    push(PROFILE.name, "title");
+    push(PROFILE.headline);
+    PROFILE.bio.forEach((line) => push(line));
+    entries.push({ segments: [{ text: "Next: " }, { text: "projects", run: "projects" }, { text: ", " }, { text: "skills", run: "skills" }, { text: " or " }, { text: "contact", run: "contact" }], tone: "muted" });
+    return { entries, effect: null, patch: null };
+  }
+
+  if (name === "projects") {
+    PROFILE.projects.forEach((project) => entries.push(row(project.id, `${project.title} (${project.year})\n${project.stack}`, { run: `open ${project.id}` })));
+    push("Open one by name, like open mathlab. Most run live in the browser.", "muted");
+    return { entries, effect: null, patch: null };
+  }
+
+  if (name === "certs" || name === "certifications") {
+    PROFILE.certifications.forEach((cert) => entries.push({ kind: "row", width: 11, segments: [{ text: cert.date }, { text: cert.title, href: cert.href }] }));
+    return { entries, effect: null, patch: null };
+  }
+
+  if (name === "skills") {
+    PROFILE.skills.forEach(([label, list]) => entries.push(row(label, list, {}, 12)));
+    return { entries, effect: null, patch: null };
+  }
+
+  if (name === "contact" || name === "socials") {
+    PROFILE.contact.forEach(([label, text, href]) => {
+      const entry = row(label, text, {}, 11);
+      if (href) entry.segments[1].href = href;
+      entries.push(entry);
+    });
     return { entries, effect: null, patch: null };
   }
 
@@ -253,6 +382,7 @@ export function runCommand(state, raw, options = {}) {
     }
     if (argument === ".") return { entries, effect: null, patch: null };
     const section = findSection(sections, argument);
+    if (section && isComingSoon(section.id)) { comingSoon(section.id); return { entries, effect: null, patch: null }; }
     if (section) return { entries, effect: null, patch: { path: section.id } };
     missing(argument, "cd");
     return { entries, effect: null, patch: null };
@@ -274,7 +404,8 @@ export function runCommand(state, raw, options = {}) {
     const nearby = here ? findPage(here, argument) : null;
     const page = nearby || (!here ? (findPageAny(sections, argument) || {}).page : null);
     const section = findSection(sections, argument);
-    const target = nearby || (!here ? section : null) || page || section;
+    const target = nearby || (!here ? section : null) || page || section || findProject(args.join(" "));
+    if (target && lockedSection(target.route)) { comingSoon(lockedSection(target.route)); return { entries, effect: null, patch: null }; }
     if (target) {
       push(`opening ${target.route}…`, "hint");
       return { entries, effect: { type: "navigate", route: target.route }, patch: null };
@@ -293,12 +424,13 @@ export function runCommand(state, raw, options = {}) {
       missing(argument, name);
       return { entries, effect: null, patch: null };
     }
+    if (isComingSoon(section.id)) { comingSoon(section.id); return { entries, effect: null, patch: null }; }
     push(section.description || `${section.label} has no description yet.`, section.description ? "out" : "muted");
     return { entries, effect: null, patch: null };
   }
 
   if (name === "tree") {
-    treeLines(sections).forEach((line) => push(line));
+    treeEntries(sections).forEach((item) => entries.push(item));
     return { entries, effect: null, patch: null };
   }
 
@@ -358,12 +490,14 @@ export function runCommand(state, raw, options = {}) {
     return { entries, effect: { type: "exit" }, patch: null };
   }
 
-  const bare = findSection(sections, name);
+  const bare = findSection(sections, name) || findProject(trimmed);
+  if (bare && lockedSection(bare.route)) { comingSoon(lockedSection(bare.route)); return { entries, effect: null, patch: null }; }
   if (bare) {
     push(`opening ${bare.route}…`, "hint");
     return { entries, effect: { type: "navigate", route: bare.route }, patch: null };
   }
 
   notFound(tokens[0]);
+  suggest(tokens[0], [...commandNames(), ...sections.map((section) => section.id), ...PROFILE.projects.map((project) => project.id)]);
   return { entries, effect: null, patch: null };
 }

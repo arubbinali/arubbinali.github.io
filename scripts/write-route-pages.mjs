@@ -5,6 +5,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { lockedSection } from "../src/data/comingSoon.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const build = join(root, "build");
@@ -30,8 +31,12 @@ const ROUTES = [
 const esc = (text) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const template = await readFile(join(build, "index.html"), "utf8");
 
-for (const [file, path, title, description] of ROUTES) {
+for (const [file, path, openTitle, openDescription] of ROUTES) {
+  const locked = lockedSection(path);
+  const title = locked ? `${locked[0].toUpperCase()}${locked.slice(1)} is coming soon | doaor` : openTitle;
+  const description = locked ? "This part of doaor isn't open yet." : openDescription;
   const html = template
+    .replace("</head>", locked ? '<meta name="robots" content="noindex" /></head>' : "</head>")
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
     .replace(/(<meta name="description" content=")[^"]*(")/, `$1${esc(description)}$2`)
     .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${esc(title)}$2`)

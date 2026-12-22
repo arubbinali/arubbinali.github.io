@@ -6,9 +6,12 @@ import PrimaryShell from "../components/PrimaryShell";
 import SearchResults from "../components/SearchResults";
 import { LibraryJournal } from "../components/ReaderExperience";
 import { LIGHT_CONTENT, SITE_COMMITS } from "../generated/lightData";
-import { DIRECTORY } from "./light";
+import { DIRECTORY as LIBRARY } from "./light";
+import { isComingSoon } from "../data/comingSoon.mjs";
 import "../App.css";
 import "./history.css";
+
+const DIRECTORY = isComingSoon("light") ? [] : LIBRARY;
 
 export default function History() {
   const navigate = useNavigate();
@@ -103,9 +106,10 @@ export default function History() {
         sections={DIRECTORY}
         currentView="history"
         buttonLabel="Directory"
-        buttonTarget="/light"
+        buttonTarget={isComingSoon("light") ? "/" : "/light"}
         onNavigate={goRoute}
         showStructure={false}
+        includeReadingModes={!isComingSoon("light")}
         primary
       />
       <PrimaryShell />
@@ -113,7 +117,7 @@ export default function History() {
       <div className={`light-search-shell history-search-shell ${searchFocused && normalizedQuery ? "has-results" : ""}`} ref={searchRef} onFocus={() => setSearchFocused(true)} onClick={() => { if (document.activeElement?.tagName === "INPUT") setSearchFocused(true); }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setSearchFocused(false); }}>
         <label className="light-search">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.4"/><path d="m16 16 4 4" fill="none" stroke="currentColor" strokeWidth="1.4"/></svg>
-          <input type="search" value={query} onFocus={() => setSearchFocused(true)} onChange={(event) => { setQuery(event.target.value);setSearchFocused(true); }} onKeyDown={(event) => { if (event.key === "Escape") { setQuery("");setSearchFocused(false);event.currentTarget.blur(); } }} placeholder="Search the library" aria-label="Search the library" role="combobox" aria-expanded={Boolean(searchFocused && normalizedQuery)} aria-controls="history-search-results" />
+          <input type="search" value={query} onFocus={() => setSearchFocused(true)} onChange={(event) => { setQuery(event.target.value);setSearchFocused(true); }} onKeyDown={(event) => { if (event.key === "Escape") { setQuery("");setSearchFocused(false);event.currentTarget.blur(); } }} placeholder={isComingSoon("light") ? "Search commits" : "Search the library"} aria-label={isComingSoon("light") ? "Search commits" : "Search the library"} role="combobox" aria-expanded={Boolean(searchFocused && normalizedQuery)} aria-controls="history-search-results" />
           {query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search">×</button>}
         </label>
         <SearchResults open={Boolean(searchFocused && normalizedQuery)} id="history-search-results" role="listbox">

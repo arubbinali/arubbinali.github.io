@@ -1,11 +1,34 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { isComingSoon } from "../data/comingSoon.mjs";
 import {
-  GUEST, MAX_TABS, VERSION, completionPool, detectBrowser, detectOS, formatUptime, makeSections,
-  promptFor, runCommand, tabTitleFor,
+  GUEST, MAX_TABS, PROFILE, VERSION, completionPool, detectBrowser, detectOS, formatUptime, makeSections,
+  promptFor, runCommand, suggestFor, tabTitleFor,
 } from "../terminal/engine.mjs";
 
 const THEME_KEY = "doaor-terminal-theme";
+const HISTORY_KEY = "doaor-terminal-history";
+const HISTORY_LIMIT = 50;
+// Shortcuts under the output, so nobody has to know a command to begin.
+const QUICK_COMMANDS = ["projects", "certs", "skills", "contact", "tree", "neofetch", "help"];
+
+// Commands survive a reload, like a real shell's history file.
+function savedHistory() {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(HISTORY_KEY) || "[]");
+    return Array.isArray(saved) ? saved.filter((item) => typeof item === "string").slice(0, HISTORY_LIMIT) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHistory(history) {
+  try {
+    window.localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, HISTORY_LIMIT)));
+  } catch {
+    // Storage may be blocked; history still works for this session.
+  }
+}
 const NARROW_QUERY = "(max-width: 639px)";
 
 function detectTheme() {
@@ -29,7 +52,7 @@ function createTab() {
   return {
     id: (tabSeq += 1),
     entries: [nextEntry({ kind: "banner", stamp: new Date() })],
-    history: [],
+    history: savedHistory(),
     historyIndex: -1,
     value: "",
     caret: 0,
@@ -79,6 +102,7 @@ export default function GatewayTerminal({ destinations, onExit, active: isActive
   const active = tabs[activeIndex] || tabs[0];
   const prompt = promptFor(theme, active.path);
   const atLimit = tabs.length >= MAX_TABS;
+  const suggestion = active.caret === active.value.length ? suggestFor(active.value, active.history, sections, active.path) : "";
 
   useEffect(() => () => {
     window.clearTimeout(typingTimer.current);
@@ -184,6 +208,7 @@ export default function GatewayTerminal({ destinations, onExit, active: isActive
     const clearing = result.effect && result.effect.type === "clear";
     const entries = clearing ? [] : [...tab.entries, echo, ...fresh];
     const history = trimmed ? [trimmed, ...tab.history.filter((entry) => entry !== trimmed)] : tab.history;
+    if (trimmed) saveHistory(history);
 
     setTabs((current) => current.map((item, index) => (index === activeIndex
       ? { ...item, entries, history, historyIndex: -1, value: "", caret: 0, path: result.patch && "path" in result.patch ? result.patch.path : item.path }
@@ -200,6 +225,14 @@ export default function GatewayTerminal({ destinations, onExit, active: isActive
     run(`open ${id}`);
     if (!isTouch) focusInput();
   };
+
+  // Clickable output and the shortcut bar. Touch keeps the keyboard closed.
+  const runQuick = (command) => {
+    run(command);
+    if (!isTouch) focusInput();
+  };
+
+  const goTo = (route) => navigate(route, { state: { skipIntro: true } });
 
   const openTab = () => {
     if (atLimit) {
@@ -252,7 +285,8 @@ export default function GatewayTerminal({ destinations, onExit, active: isActive
     if (!isTouch) focusInput();
   };
 
-  const handleBodyPointerUp = () => {
+  const handleBodyPointerUp = (event) => {
+    if (event.target.closest?.("button, a")) return;
     const selection = window.getSelection();
     if (selection && selection.toString().length) return;
     focusInput();
@@ -450,6 +484,11 @@ export default function GatewayTerminal({ destinations, onExit, active: isActive
     }
     if (event.key === "ArrowLeft" || event.key === "ArrowRight" || event.key === "Home" || event.key === "End") {
       event.preventDefault();
+      if (suggestion && (event.key === "ArrowRight" || event.key === "End")) {
+        const value = active.value + suggestion;
+        patchActive({ value, caret: value.length });
+        return;
+      }
       let next = active.caret;
       if (event.key === "ArrowLeft") next = Math.max(0, active.caret - 1);
       if (event.key === "ArrowRight") next = Math.min(active.value.length, active.caret + 1);
@@ -491,15 +530,35 @@ export default function GatewayTerminal({ destinations, onExit, active: isActive
     return () => window.removeEventListener("keydown", onShortcut);
   }, [isActive]);
 
+  const renderSegment = (segment, index) => {
+    if (segment.run) return <button key={index} type="button" className="mg-term-run" onClick={() => runQuick(segment.run)}>{segment.text}</button>;
+    if (segment.route) return <a key={index} className="mg-term-run" href={segment.route} onClick={(event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+      event.preventDefault();
+      goTo(segment.route);
+    }}>{segment.text}</a>;
+    if (segment.href) return <a key={index} className="mg-term-run" href={segment.href} {...(segment.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>{segment.text}</a>;
+    return <span key={index} className={segment.tone ? `is-${segment.tone}` : undefined}>{segment.text}</span>;
+  };
+
   const renderEntry = (item) => {
     if (item.kind === "banner") {
-      if (theme === "windows") {
-        return <React.Fragment key={item.id}>
+      return <React.Fragment key={item.id}>
+        {theme === "windows" ? <>
           <p className="mg-line">{VERSION}</p>
           <p className="mg-line">(c) doaor. All rights reserved.</p>
-        </React.Fragment>;
-      }
-      return <p key={item.id} className="mg-line">Last login: {item.stamp.toLocaleString()} on ttys000</p>;
+        </> : <p className="mg-line">Last login: {item.stamp.toLocaleString()} on ttys000</p>}
+        <p className="mg-line is-welcome"><strong>{PROFILE.name}</strong>{"\n"}{PROFILE.headline}</p>
+        <p className="mg-line is-muted is-welcome-end">Type a command, or pick one from the bar below.</p>
+      </React.Fragment>;
+    }
+    if (item.kind === "row") {
+      return <div key={item.id} className={`mg-line mg-term-row${item.fresh ? " is-fresh" : ""}`} style={{ "--row-label": `${item.width}ch` }}>
+        {item.segments.map((segment, index) => <div key={index}>{renderSegment(segment, 0)}</div>)}
+      </div>;
+    }
+    if (item.segments) {
+      return <p key={item.id} className={`mg-line is-${item.tone || "out"}${item.fresh ? " is-fresh" : ""}`}>{item.segments.map(renderSegment)}</p>;
     }
     if (item.kind === "command") {
       return <p key={item.id} className="mg-line is-cmd">
@@ -636,6 +695,7 @@ useEffect(() => {
                 {active.value.slice(0, active.caret)}
                 <span className={`mg-caret${typing ? " is-typing" : ""}${windowFocused ? "" : " is-inactive"}`} />
                 {active.value.slice(active.caret)}
+                {suggestion && <span className="mg-term-ghost">{suggestion}</span>}
               </span>
             </div>
           </div>
@@ -665,13 +725,18 @@ useEffect(() => {
             spellCheck={false}
           />
         </div>
+
+        <div className="mg-term-quick" role="group" aria-label="Quick commands" data-lenis-prevent>
+          {QUICK_COMMANDS.map((command) => <button key={command} type="button" onClick={() => runQuick(command)}>{command}</button>)}
+        </div>
       </div>
 
       <div className="mg-term-dock">
         <nav className="mg-term-links" aria-label="Sections">
           {sections.map((section) => (
-            <button key={section.id} type="button" className="mg-term-link" onClick={() => runSection(section.id)}>
+            <button key={section.id} type="button" className={`mg-term-link${isComingSoon(section.id) ? " is-soon" : ""}`} aria-label={isComingSoon(section.id) ? `${section.label}, coming soon` : undefined} onClick={() => runSection(section.id)}>
               {section.label}
+              {isComingSoon(section.id) && <span className="mg-term-link-soon" aria-hidden="true">Coming soon</span>}
             </button>
           ))}
         </nav>

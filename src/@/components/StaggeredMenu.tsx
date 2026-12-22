@@ -5,6 +5,8 @@ export interface StaggeredMenuItem {
   label: string;
   ariaLabel: string;
   link: string;
+  /** Listed but not open yet: hovering says so and clicking does nothing. */
+  soon?: boolean;
 }
 export interface StaggeredMenuSocialItem {
   label: string;
@@ -569,7 +571,16 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
               {items && items.length ? (
                 items.map((it, idx) => (
                   <li className="sm-panel-itemWrap relative overflow-hidden leading-none" key={it.label + idx}>
-                    <a
+                    {it.soon ? <button
+                      type="button"
+                      className="sm-panel-item is-soon"
+                      aria-label={`${it.label}, coming soon`}
+                      aria-disabled="true"
+                      data-index={idx + 1}
+                    >
+                      <span className="sm-panel-itemLabel">{it.label}</span>
+                      <span className="sm-panel-soon" aria-hidden="true">Coming soon</span>
+                    </button> : <a
                       className="sm-panel-item relative text-black font-semibold text-[4rem] cursor-pointer leading-none tracking-[-2px] uppercase transition-[background,color] duration-150 ease-linear inline-block no-underline pr-[1.4em]"
                       href={it.link}
                       aria-label={it.ariaLabel}
@@ -578,7 +589,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
                       <span className="sm-panel-itemLabel inline-block [transform-origin:50%_100%] will-change-transform">
                         {it.label}
                       </span>
-                    </a>
+                    </a>}
                   </li>
                 ))
               ) : (
