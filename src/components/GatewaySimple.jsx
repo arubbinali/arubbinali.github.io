@@ -2,6 +2,7 @@ import React from "react";
 import LogoLoop from "../@/components/LogoLoop";
 import { Link } from "react-router-dom";
 import { SiReact, SiPython, SiTypescript, SiTailwindcss } from "react-icons/si";
+import { FiArrowRight, FiArrowUpRight } from "react-icons/fi";
 import "./gatewayIntro.css";
 
 const TECH_LOGOS = [
@@ -33,9 +34,9 @@ export default function GatewaySimple({ active = true }) {
         />
       </div>
       <nav className="mg-cta" aria-label="Start here">
-        <Link className="mg-cta-primary" to="/works/projects.html" tabIndex={active ? undefined : -1}>View my work <span aria-hidden="true">→</span></Link>
-        <a href="https://github.com/arubbinali" target="_blank" rel="noreferrer" tabIndex={active ? undefined : -1}>GitHub <span aria-hidden="true">↗</span></a>
-        <a href="https://www.linkedin.com/in/arubbinali/" target="_blank" rel="noreferrer" tabIndex={active ? undefined : -1}>LinkedIn <span aria-hidden="true">↗</span></a>
+        <Link className="mg-cta-primary" to="/works/projects.html" tabIndex={active ? undefined : -1}>View my works <FiArrowRight aria-hidden="true" className="mg-cta-icon" /></Link>
+        <a href="https://github.com/arubbinali" target="_blank" rel="noreferrer" tabIndex={active ? undefined : -1}>GitHub <FiArrowUpRight aria-hidden="true" className="mg-cta-icon" /></a>
+        <a href="https://www.linkedin.com/in/arubbinali/" target="_blank" rel="noreferrer" tabIndex={active ? undefined : -1}>LinkedIn <FiArrowUpRight aria-hidden="true" className="mg-cta-icon" /></a>
       </nav>
     </div>
   </section>;

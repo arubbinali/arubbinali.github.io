@@ -107,3 +107,8 @@
   .works-site .works-home-core .works-home-name { font-size: clamp(2.8rem, 13vw, 4.2rem); }
   .works-site .works-home-core > .works-home-kicker { font-size: .58rem; letter-spacing: .16em; }
 }
+
+/* The menu mounts a full-screen layer; keep it click-through until it opens
+   (same rule the Stats/About/Software pages use). */
+.works-site .sm-scope { height: 100dvh; inset: 0; pointer-events: none; position: fixed; width: 100vw; z-index: 90; }
+.works-site .sm-scope:has(.primary-menu[data-open]) { pointer-events: auto; }
