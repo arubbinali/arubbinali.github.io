@@ -13,13 +13,14 @@ export function polynomialRoots(coefficients) {
   const times = ([a, b], [c, d]) => [a * c - b * d, a * d + b * c];
   for (let step = 0; step < 2000; step += 1) {
     let shift = 0;
-    roots = roots.reduce((next, root, index) => {
+    const previous = roots;
+    roots = previous.reduce((next, root, index) => {
       let value = [1, 0];
       monic.forEach((coefficient) => { value = times(value, root); value = [value[0] + coefficient, value[1]]; });
       let divisor = [1, 0];
-      roots.forEach((_, other) => {
+      previous.forEach((_, other) => {
         if (other === index) return;
-        const against = other < index ? next[other] : roots[other];
+        const against = other < index ? next[other] : previous[other];
         divisor = times(divisor, [root[0] - against[0], root[1] - against[1]]);
       });
       const size = divisor[0] ** 2 + divisor[1] ** 2 || 1e-300;
