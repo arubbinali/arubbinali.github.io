@@ -1,10 +1,12 @@
 import React from "react";
 import LogoLoop from "../@/components/LogoLoop";
-import { SiReact, SiNextdotjs, SiTypescript, SiTailwindcss } from "react-icons/si";
+import { Link } from "react-router-dom";
+import { SiReact, SiPython, SiTypescript, SiTailwindcss } from "react-icons/si";
+import "./gatewayIntro.css";
 
 const TECH_LOGOS = [
   { node: <SiReact />, title: "React", href: "https://react.dev", hoverColor: "#61dafb" },
-  { node: <SiNextdotjs />, title: "Next.js", href: "https://nextjs.org" },
+  { node: <SiPython />, title: "Python", href: "https://www.python.org", hoverColor: "#ffd43b" },
   { node: <SiTypescript />, title: "TypeScript", href: "https://www.typescriptlang.org", hoverColor: "#3178c6" },
   { node: <SiTailwindcss />, title: "Tailwind CSS", href: "https://tailwindcss.com", hoverColor: "#38bdf8" },
 ];
@@ -17,6 +19,7 @@ export default function GatewaySimple({ active = true }) {
     inert={!active || undefined}>
     <div className="mg-index-inner">
       <h1 className="mg-brand">doaor</h1>
+      <p className="mg-intro">Arub bin Ali <span aria-hidden="true">·</span> Software Engineering student at Monash University Malaysia</p>
       <div className="mg-logos">
         <LogoLoop
           logos={TECH_LOGOS}
@@ -29,6 +32,11 @@ export default function GatewaySimple({ active = true }) {
           ariaLabel="Technology stack"
         />
       </div>
+      <nav className="mg-cta" aria-label="Start here">
+        <Link className="mg-cta-primary" to="/works/projects.html" tabIndex={active ? undefined : -1}>View my work <span aria-hidden="true">→</span></Link>
+        <a href="https://github.com/arubbinali" target="_blank" rel="noreferrer" tabIndex={active ? undefined : -1}>GitHub <span aria-hidden="true">↗</span></a>
+        <a href="https://www.linkedin.com/in/arubbinali/" target="_blank" rel="noreferrer" tabIndex={active ? undefined : -1}>LinkedIn <span aria-hidden="true">↗</span></a>
+      </nav>
     </div>
   </section>;
 }

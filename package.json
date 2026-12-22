@@ -36,7 +36,7 @@
     "prestart": "node scripts/sync-gateway-media.mjs && node scripts/sync-legacy-site.mjs && node scripts/generate-light-data.mjs && node scripts/generate-works-data.mjs",
     "start": "react-scripts start",
     "prebuild": "node scripts/sync-gateway-media.mjs && node scripts/sync-legacy-site.mjs && node scripts/generate-light-data.mjs && node scripts/generate-works-data.mjs",
-    "build": "react-scripts build",
+    "build": "react-scripts build && node scripts/write-route-pages.mjs",
     "test": "react-scripts test",
     "terminal:check": "node scripts/terminal-check.mjs",
     "eject": "react-scripts eject",

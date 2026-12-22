@@ -1,0 +1,109 @@
+/* Brings /works onto the primary theme (homepage, Stats, About, Software).
+   Remaps the legacy --site-* tokens so works.css keeps working unchanged. */
+.works-site {
+  --site-bg: #000;
+  --site-fg: #f4f5f8;
+  --site-muted: #b4b7c2;
+  --site-line: rgba(255, 255, 255, .14);
+  --site-panel: rgba(13, 14, 20, .72);
+  --site-glow: rgba(0, 255, 238, .16);
+  --works-accent: #00ffee;
+  background: #000 !important;
+  font-family: "Montserrat", "Helvetica Neue", Arial, sans-serif;
+  isolation: isolate;
+  color-scheme: dark;
+}
+.works-primary-background {
+  animation: worksPrimaryBgIn 1.7s ease both;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: fixed;
+  z-index: -1;
+}
+.works-primary-background::after {
+  /* Same shade the About/Stats pages lay over the veil, so text stays readable. */
+  background: linear-gradient(180deg, rgba(0,0,0,.72), rgba(0,0,0,.35) 45%, rgba(0,0,0,.82));
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+.works-subpage .works-primary-background::after { background: rgba(0, 0, 0, .74); }
+@keyframes worksPrimaryBgIn { from { opacity: 0 } to { opacity: 1 } }
+
+/* Header: orb Home link top-left, Menu top-right, search stays centered. */
+.works-site .primary-home-link {
+  top: max(22px, env(safe-area-inset-top));
+  left: max(clamp(20px, 5vw, 78px), env(safe-area-inset-left));
+  min-height: 44px;
+  z-index: 44;
+}
+.works-site .primary-menu .staggered-menu-header {
+  padding: max(22px, env(safe-area-inset-top)) max(clamp(20px, 5vw, 78px), env(safe-area-inset-right)) 0;
+}
+.works-site .works-terminal-trigger {
+  bottom: 23px !important;
+  right: clamp(20px, 5vw, 78px) !important;
+  top: auto !important;
+}
+
+/* Accent: cyan like the rest of the primary pages, not the old purple. */
+.works-site .works-docs-chapter h2 {
+  color: var(--site-fg);
+  text-shadow: 0 0 28px rgba(0, 255, 238, .22);
+}
+.works-site .works-hero > p,
+.works-site .works-project-list article > small,
+.works-site .works-cert-list article small {
+  color: var(--works-accent);
+  font-weight: 600;
+}
+.works-site .works-project-list article > h2 { color: var(--site-fg); }
+.works-site .works-project-list article p a,
+.works-site .works-reading a { color: var(--site-fg); text-decoration-color: rgba(0, 255, 238, .5); }
+.works-site .works-project-list article p a:hover,
+.works-site .works-reading a:hover { color: var(--works-accent); }
+.works-site .works-actions a:hover,
+.works-site .works-docs-actions a:hover {
+  border-color: rgba(0, 255, 238, .45);
+  color: var(--works-accent);
+}
+
+/* Works hub: name front and center, doaor kept as the brand line. */
+.works-site .works-home-core { gap: 0; text-align: center; }
+.works-site .works-home-core > .works-home-kicker {
+  color: var(--works-accent);
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .2em;
+  margin: 0 0 1.2rem;
+  text-transform: uppercase;
+}
+.works-site .works-home-core .works-home-name {
+  color: var(--site-fg);
+  font-family: "Montserrat", "Helvetica Neue", Arial, sans-serif;
+  overflow: visible;
+  padding: 0;
+  font-size: clamp(3.2rem, 8vw, 7rem);
+  font-weight: 300;
+  letter-spacing: -.07em;
+  line-height: .92;
+  margin: 0;
+}
+.works-site .works-home-core > .works-home-role {
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+  color: var(--site-muted);
+  display: block;
+  font-size: clamp(.95rem, 1.4vw, 1.12rem);
+  font-weight: 300;
+  line-height: 1.7;
+  margin: 1.2rem auto 0;
+  max-width: 34rem;
+}
+.works-footer > div:first-child strong { font-weight: 300; letter-spacing: .32em; }
+@media (max-width: 760px) {
+  .works-site .works-home-core .works-home-name { font-size: clamp(2.8rem, 13vw, 4.2rem); }
+  .works-site .works-home-core > .works-home-kicker { font-size: .58rem; letter-spacing: .16em; }
+}

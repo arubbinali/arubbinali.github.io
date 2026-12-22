@@ -2,13 +2,15 @@ import React, { memo, useContext, useEffect, useMemo, useRef, useState } from "r
 import { useLocation, useNavigate } from "react-router-dom";
 import Lenis from "lenis";
 import "../App.css";
+import "./gateway.css";
 import "./works.css";
-import SiteNav from "../components/SiteNav";
+import "./works-primary.css";
+import PrimaryHomeLink from "../components/PrimaryHomeLink";
+import PrimaryMenu from "../components/PrimaryMenu";
+import DarkVeilPresets from "../components/DarkVeilPresets";
 import SearchResults from "../components/SearchResults";
 import AnimatedDetails, { DetailsRevealed } from "../components/AnimatedDetails";
 import VirtualCode from "../components/VirtualCode";
-import ShinyText from "../components/ShinyText";
-import { SiteChrome } from "../components/SiteChrome";
 import { WORKS_CODE_SNIPPETS } from "../generated/worksData";
 
 const LEGACY_ROOT = "https://doaor.com/old";
@@ -20,11 +22,6 @@ export const WORKS_PAGES = [
   { id: "certifications.html", key: "certifications", title: "Certifications", summary: "Professional credentials and learning milestones." },
   { id: "learningsources.html", key: "learningsources", title: "Learning Sources", summary: "The tools and places that shaped how I build." },
   { id: "about.html", key: "about", title: "About", summary: "About the portfolio and the person behind it." },
-];
-
-const WORKS_DIRECTORY = [
-  { id: "portfolio", title: "Portfolio", entries: WORKS_PAGES.slice(0, 4) },
-  { id: "profile", title: "Profile", entries: WORKS_PAGES.slice(4) },
 ];
 
 const CERTIFICATIONS = [
@@ -212,7 +209,7 @@ function ProjectsPage({onNavigate}) {
       <p>Compilation of my Khan Academy projects from <strong>2017 to 2020</strong>.</p>
       <h3 className="works-project-subtitle">My Digital Portfolio (This Website)</h3>
       <p>A compilation showcasing all my professional <strong>solo projects</strong>, <strong>group projects</strong>, <strong>certifications</strong> and <strong>docs</strong>. Learn more <a href="/works/about.html" onClick={(event)=>internal(event,"/works/about.html")}>about</a> the website.</p>
-      <p>All showacased work on the website is from <strong>2017 to the present day</strong>.</p>
+      <p>All showcased work on the website is from <strong>2017 to the present day</strong>.</p>
       <div className="works-actions"><a href="https://www.khanacademy.org/computer-programming/a-compilation-of-my-mini-js-programs-2017-2020/6623482539327488" target="_blank" rel="noreferrer">Open compilation ↗</a><a href="/works/about.html" onClick={(event)=>internal(event,"/works/about.html")}>About this portfolio →</a></div>
     </article>
   </div></PageFrame>;
@@ -220,7 +217,7 @@ function ProjectsPage({onNavigate}) {
 
 
 
-function WorksFooter({onNavigate}) { return <footer className="works-footer"><div><strong>ارب</strong><p>Engineering, software, and a growing archive of work.</p></div><nav><small>Portfolio</small>{WORKS_PAGES.map((page)=><a href={`/works/${page.id}`} key={page.id} onClick={(e)=>{e.preventDefault();onNavigate(`/works/${page.id}`)}}>{page.title}</a>)}</nav><nav><small>Elsewhere</small><a href="/light" onClick={(e)=>{e.preventDefault();onNavigate("/light")}}>Light</a><a href="https://github.com/arubbinali" target="_blank" rel="noreferrer">GitHub</a><a href="https://www.linkedin.com/in/arubbinali" target="_blank" rel="noreferrer">LinkedIn</a></nav><div className="works-footer-end"><button type="button" onClick={()=>window.scrollTo({top:0,behavior:"smooth"})}>Back to top ↑</button><span>© {new Date().getFullYear()} Arub</span></div></footer>; }
+function WorksFooter({onNavigate}) { return <footer className="works-footer"><div><strong>doaor</strong><p>Engineering, software, and a growing archive of work.</p></div><nav><small>Portfolio</small>{WORKS_PAGES.map((page)=><a href={`/works/${page.id}`} key={page.id} onClick={(e)=>{e.preventDefault();onNavigate(`/works/${page.id}`)}}>{page.title}</a>)}</nav><nav><small>Elsewhere</small><a href="/light" onClick={(e)=>{e.preventDefault();onNavigate("/light")}}>Light</a><a href="https://github.com/arubbinali" target="_blank" rel="noreferrer">GitHub</a><a href="https://www.linkedin.com/in/arubbinali" target="_blank" rel="noreferrer">LinkedIn</a></nav><div className="works-footer-end"><button type="button" onClick={()=>window.scrollTo({top:0,behavior:"smooth"})}>Back to top ↑</button><span>© {new Date().getFullYear()} Arub bin Ali</span></div></footer>; }
 
 function DocsPage({onNavigate}) { return <PageFrame kicker="Licensed code and notes" title="Docs" intro="The original project and certification source library—preserved in its project history, then organized into focused, expandable files."><CodeLibrary onNavigate={onNavigate}/></PageFrame>; }
 
@@ -274,7 +271,7 @@ function PortfolioTerminal({onNavigate}) {
   </>;
 }
 
-function WorksHome({onNavigate}) { return <div className="works-home-hub"><div className="works-home-core"><h1 className="main-home-ayah works-home-name" lang="ar" dir="rtl" aria-label="Arub"><ShinyText className="main-home-ayah-shine" text="ارب" speed={4}/></h1><span>Selected work · 2017—present</span></div><nav className="works-home-links" aria-label="Portfolio pages">{WORKS_PAGES.map((page,index)=><a className="works-home-node" href={`/works/${page.id}`} key={page.id} onClick={(event)=>{event.preventDefault();onNavigate(`/works/${page.id}`)}}><small>{String(index+1).padStart(2,"0")}</small><strong>{page.title}</strong><span>{page.summary}</span></a>)}</nav><a className="works-legacy-link" href="/old/">View my previous portfolio <span aria-hidden="true">→</span></a></div>; }
+function WorksHome({onNavigate}) { return <div className="works-home-hub"><div className="works-home-core"><p className="works-home-kicker">doaor · selected work · 2017—present</p><h1 className="works-home-name">Arub bin Ali</h1><span className="works-home-role">Software Engineering student at Monash University Malaysia, building with Python, the web and AI.</span></div><nav className="works-home-links" aria-label="Portfolio pages">{WORKS_PAGES.map((page,index)=><a className="works-home-node" href={`/works/${page.id}`} key={page.id} onClick={(event)=>{event.preventDefault();onNavigate(`/works/${page.id}`)}}><small>{String(index+1).padStart(2,"0")}</small><strong>{page.title}</strong><span>{page.summary}</span></a>)}</nav><a className="works-legacy-link" href="/old/">View my previous portfolio <span aria-hidden="true">→</span></a></div>; }
 
 function pageKey(pathname) { const leaf = pathname.split("/").filter(Boolean).pop()?.toLowerCase() || ""; if (!leaf || leaf === "works" || leaf === "index.html" || leaf === "index") return "home"; return leaf.replace(/\.html$/, ""); }
 
@@ -309,14 +306,13 @@ export default function Works() {
     return () => { observer.disconnect(); animations.forEach((animation) => animation.cancel()); };
   }, [key, showContent, isHome]);
   const enterRoute = (path) => { if (leaving || path === location.pathname) return; setLeaving(true); timerRef.current = window.setTimeout(() => navigate(path, { state: { skipIntro: true } }), 460); };
-  const navigationCommands = WORKS_PAGES.filter((page) => page.key !== key).map((page) => ({ id: `works-${page.key}`, group: "Works", label: page.title, hint: page.summary, run: () => enterRoute(`/works/${page.id}`) }));
-  if (!isHome) navigationCommands.unshift({ id: "works-home", group: "Works", label: "Home", hint: "Portfolio entrance", run: () => enterRoute("/works/") });
-  const pinnedLight = { id: "works-light", group: "Beyond the portfolio", label: "Light", hint: "Writing and da'wah library", run: () => enterRoute("/light") };
   const page = key === "about" ? <AboutPage onNavigate={enterRoute}/> : key === "certifications" ? <CertificationsPage onNavigate={enterRoute}/> : key === "learningsources" ? <LearningPage/> : key === "docs" ? <DocsPage onNavigate={enterRoute}/> : key === "projects" ? <ProjectsPage onNavigate={enterRoute}/> : <WorksHome onNavigate={enterRoute}/>;
   return <div className={`App works-site ${isHome ? "works-home" : "works-subpage"}`} style={{ position: "relative", overflow: isHome ? "hidden" : "visible", backgroundColor: "var(--site-bg)", minHeight: "100vh", height: isHome ? "100vh" : "auto" }}>
+    <div className="works-primary-background" aria-hidden="true"><DarkVeilPresets /></div>
     {showContent && <>
-      <SiteChrome sections={WORKS_DIRECTORY} currentEntryId={isHome ? null : `${key}.html`} currentView={isHome ? "works-home" : "works-page"} buttonLabel="Home" buttonTarget={isHome ? "/" : "/works/"} onNavigate={enterRoute} showStructure={false} directoryPath="/works/" entryBasePath="/works" structureRootLabel="Home" structureFeature={{ symbol: "∞", label: "Light", hint: "Main site", path: "/light" }} navigationCommands={navigationCommands} pinnedCommand={pinnedLight} includeReadingModes={false}/>
-      <SiteNav site="works" currentKey={key} onNavigate={enterRoute}/><PortfolioTerminal onNavigate={enterRoute}/>
+      <PrimaryHomeLink />
+      <PrimaryMenu current="my works" />
+      <PortfolioTerminal onNavigate={enterRoute}/>
     </>}
     <div className={`main-content works-stage ${showContent ? "fade-in" : "hidden"} ${leaving ? "is-leaving" : ""}`} data-search-focused={searchFocused}>
       <WorksSearch currentKey={key} onNavigate={enterRoute} onFocusChange={setSearchFocused}/>
