@@ -162,9 +162,19 @@ function ProjectFacts({children,duration}) { return <div className="works-projec
 
 function LegacyDetail({title,children}) { return <AnimatedDetails className="works-media-widget works-detail-widget" summary={<><span><small>Project details</small><strong>{title}</strong></span><i>+</i></>}><div>{children}</div></AnimatedDetails>; }
 
+const PROJECT_SECTIONS = [
+  { id: "school", title: "My School's Revamped Website" },
+  { id: "inheritance", title: "Islamic Inheritance Calculator" },
+  { id: "mathlab", title: "Mathematical & Utility GUI" },
+  { id: "mysql", title: "MySQL Query Executor & Visualizer" },
+  { id: "bonus", title: "Bonus projects" },
+];
+
 function ProjectsPage({onNavigate}) {
   const internal = (event, path) => { event.preventDefault(); onNavigate(path); };
-  return <PageFrame kicker="Work, with its history intact" title="Projects" intro="A showcase of my original projects, their development history, demonstrations, and documentation."><div className="works-project-list">
+  return <PageFrame kicker="Work, with its history intact" title="Projects" intro="A showcase of my original projects, their development history, demonstrations, and documentation."><div className="works-docs-layout">
+    <aside className="works-docs-index"><small>On this page</small>{PROJECT_SECTIONS.map((section,index)=><a key={section.id} href={'#'+section.id}><span>{String(index+1).padStart(2,"0")}</span>{section.title}</a>)}</aside>
+    <div className="works-project-list">
     <article id="school">
       <small>01 · Website · approved 16 November 2024</small>
       <h2>My School's Revamped Website (Main Page)</h2>
@@ -219,6 +229,7 @@ function ProjectsPage({onNavigate}) {
       <p>All showcased work on the website is from <strong>2017 to the present day</strong>.</p>
       <div className="works-actions"><a href="https://www.khanacademy.org/computer-programming/a-compilation-of-my-mini-js-programs-2017-2020/6623482539327488" target="_blank" rel="noreferrer">Open compilation ↗</a><a href="/works/about.html" onClick={(event)=>internal(event,"/works/about.html")}>About this portfolio →</a></div>
     </article>
+    </div>
   </div></PageFrame>;
 }
 

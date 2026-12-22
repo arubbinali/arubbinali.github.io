@@ -31,7 +31,9 @@
 
 html { font-size: var(--user-font-scale, 104%); overflow-x: hidden; overflow-y: scroll; scrollbar-gutter: stable; }
 html, body { background: var(--site-bg); transition: background-color .65s cubic-bezier(.16,1,.3,1), color .65s ease, font-size .18s linear; }
-body { overflow-x: hidden; }
+/* clip, not hidden: html already scrolls, and hidden here would turn body into
+   a second scroll container and stop every position:sticky from working. */
+body { overflow-x: hidden; overflow-x: clip; }
 .site-structure-panel, .site-structure-panel *, .site-settings-panel, .site-settings-panel * { font-family: 'Montserrat', sans-serif; }
 
 .site-structure { left: 25px; position: fixed; top: 25px; z-index: 40; }
