@@ -1,35 +1,26 @@
 {
   "files": {
-    "main.css": "/static/css/main.aa8e409f.css",
-    "main.js": "/static/js/main.7d9144a7.js",
-    "static/css/567.286038ad.chunk.css": "/static/css/567.286038ad.chunk.css",
-    "static/js/567.28e942da.chunk.js": "/static/js/567.28e942da.chunk.js",
-    "static/css/561.f1955276.chunk.css": "/static/css/561.f1955276.chunk.css",
-    "static/js/561.a0b7d844.chunk.js": "/static/js/561.a0b7d844.chunk.js",
-    "static/css/162.10b7b116.chunk.css": "/static/css/162.10b7b116.chunk.css",
-    "static/js/162.f1815546.chunk.js": "/static/js/162.f1815546.chunk.js",
-    "static/js/596.e23973d5.chunk.js": "/static/js/596.e23973d5.chunk.js",
-    "static/js/453.4c8d9c65.chunk.js": "/static/js/453.4c8d9c65.chunk.js",
-    "static/js/695.d413277c.chunk.js": "/static/js/695.d413277c.chunk.js",
-    "static/js/1.f3a50184.chunk.js": "/static/js/1.f3a50184.chunk.js",
+    "main.css": "/static/css/main.a8b3a728.css",
+    "main.js": "/static/js/main.9d251685.js",
+    "static/css/602.b1ae5ba9.chunk.css": "/static/css/602.b1ae5ba9.chunk.css",
+    "static/js/602.4fafe56a.chunk.js": "/static/js/602.4fafe56a.chunk.js",
+    "static/css/134.b75b0477.chunk.css": "/static/css/134.b75b0477.chunk.css",
+    "static/js/134.a8538dfd.chunk.js": "/static/js/134.a8538dfd.chunk.js",
+    "static/css/148.35e15bf3.chunk.css": "/static/css/148.35e15bf3.chunk.css",
+    "static/js/148.d11d24fa.chunk.js": "/static/js/148.d11d24fa.chunk.js",
+    "static/js/299.951d1adb.chunk.js": "/static/js/299.951d1adb.chunk.js",
+    "static/js/916.b195361f.chunk.js": "/static/js/916.b195361f.chunk.js",
+    "static/js/780.9ba1b446.chunk.js": "/static/js/780.9ba1b446.chunk.js",
+    "static/js/639.5ec95fe9.chunk.js": "/static/js/639.5ec95fe9.chunk.js",
+    "static/js/206.5fa1445f.chunk.js": "/static/js/206.5fa1445f.chunk.js",
+    "static/js/974.2cf1cadf.chunk.js": "/static/js/974.2cf1cadf.chunk.js",
+    "static/js/806.2594280a.chunk.js": "/static/js/806.2594280a.chunk.js",
     "static/media/montserrat-alternates-latin-900-normal.woff2": "/static/media/montserrat-alternates-latin-900-normal.dbdec5c0877c57fc4ede.woff2",
     "index.html": "/index.html",
-    "static/media/python.svg": "/static/media/python.1bb315b8d61117662118.svg",
-    "main.aa8e409f.css.map": "/static/css/main.aa8e409f.css.map",
-    "main.7d9144a7.js.map": "/static/js/main.7d9144a7.js.map",
-    "567.286038ad.chunk.css.map": "/static/css/567.286038ad.chunk.css.map",
-    "567.28e942da.chunk.js.map": "/static/js/567.28e942da.chunk.js.map",
-    "561.f1955276.chunk.css.map": "/static/css/561.f1955276.chunk.css.map",
-    "561.a0b7d844.chunk.js.map": "/static/js/561.a0b7d844.chunk.js.map",
-    "162.10b7b116.chunk.css.map": "/static/css/162.10b7b116.chunk.css.map",
-    "162.f1815546.chunk.js.map": "/static/js/162.f1815546.chunk.js.map",
-    "596.e23973d5.chunk.js.map": "/static/js/596.e23973d5.chunk.js.map",
-    "453.4c8d9c65.chunk.js.map": "/static/js/453.4c8d9c65.chunk.js.map",
-    "695.d413277c.chunk.js.map": "/static/js/695.d413277c.chunk.js.map",
-    "1.f3a50184.chunk.js.map": "/static/js/1.f3a50184.chunk.js.map"
+    "static/media/python.svg": "/static/media/python.1bb315b8d61117662118.svg"
   },
   "entrypoints": [
-    "static/css/main.aa8e409f.css",
-    "static/js/main.7d9144a7.js"
+    "static/css/main.a8b3a728.css",
+    "static/js/main.9d251685.js"
   ]
 }

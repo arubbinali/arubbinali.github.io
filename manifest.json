@@ -1,7 +1,7 @@
 {
   "short_name": "doaor",
-  "name": "doaor — The Light Library",
-  "description": "A growing library of questions, arguments, and reflections about Islam.",
+  "name": "doaor | Arub bin Ali",
+  "description": "The portfolio of Arub bin Ali, Software Engineering student at Monash University Malaysia.",
   "icons": [
     {
       "src": "logo.png",
@@ -9,7 +9,7 @@
       "sizes": "any"
     }
   ],
-  "start_url": "/light",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",

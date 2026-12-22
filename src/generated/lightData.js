@@ -51,63 +51,63 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
-    "hash": "0e24327",
-    "date": "2026-12-01T00:19:27+03:00",
-    "message": "feat: ship main-page redesign with zoom-safe DarkVeil background"
+    "hash": "1b3153c",
+    "date": "2026-12-22T14:05:09Z",
+    "message": "Fix terminal scrolling, smooth section links, AI-readable pages and security policy"
   },
   {
-    "hash": "a081390",
-    "date": "2026-11-28T10:49:40+03:00",
-    "message": "deploy: publish Linux Unhatched certification and doaor wordmark"
+    "hash": "86693ed",
+    "date": "2026-12-22T13:49:13Z",
+    "message": "tweak: drop the globe and space out the JS and TS logos"
   },
   {
-    "hash": "195cf5b",
-    "date": "2026-11-28T10:48:09+03:00",
-    "message": "feat: add Linux Unhatched certification and shorten the intro wordmark"
+    "hash": "064c67f",
+    "date": "2026-12-22T13:46:44Z",
+    "message": "feat: main page logo loop adds JavaScript, Java, C++, Linux and web"
   },
   {
-    "hash": "e990c49",
-    "date": "2026-11-14T00:45:05+08:00",
-    "message": "deploy: publish performance and navigation fixes"
+    "hash": "62c0109",
+    "date": "2026-12-22T13:35:00Z",
+    "message": "feat: one terminal and one menu on every page; shared header file; remove the old works terminal and nav"
   },
   {
-    "hash": "ece64b4",
-    "date": "2026-11-14T00:44:32+08:00",
-    "message": "fix: optimize primary pages and card navigation"
+    "hash": "0651ecb",
+    "date": "2026-12-22T13:14:38Z",
+    "message": "feat: main page terminal upgrade, menu gutter fix, and Light/Software marked coming soon site-wide"
   },
   {
-    "hash": "2e022ee",
-    "date": "2026-11-12T21:45:57+08:00",
-    "message": "deploy: publish refreshed website"
+    "hash": "d6f78e9",
+    "date": "2026-12-22T13:01:34Z",
+    "message": "feat: 'On this page' sidebar on Projects; fix sticky positioning site-wide"
   },
   {
-    "hash": "3b9460c",
-    "date": "2026-11-12T21:43:48+08:00",
-    "message": "feat: refresh primary website experience"
+    "hash": "9774971",
+    "date": "2026-12-22T06:43:34Z",
+    "message": "tidy: polynomial solver lint"
   },
   {
-    "hash": "b16756b",
-    "date": "2026-10-25T04:15:37+08:00",
-    "message": "Fix stats history resolution"
+    "hash": "b329249",
+    "date": "2026-12-22T06:41:04Z",
+    "message": "redesign round 3: live project demos, preview clips, Windows app builds, works page nav and header fixes"
   },
   {
-    "hash": "fd8bf08",
-    "date": "2026-09-30T14:00:59+08:00",
-    "message": "Refresh primary site experience and traffic stats"
+    "hash": "a54e858",
+    "date": "2026-12-22T05:59:48Z",
+    "message": "redesign round 2: shared PrimaryShell header on Light, main, history, notes and trl; SiteChrome primary mode keeps reading themes + ⌘K; /resume now redirects home"
   },
   {
-    "hash": "6b26ca6",
-    "date": "2026-09-27T05:09:52+08:00",
-    "message": "Force service worker refresh"
+    "hash": "dbfb81f",
+    "date": "2026-12-22T05:52:31Z",
+    "message": "fix: make the works menu layer click-through; homepage CTA reads 'View my works' with icon arrows"
   },
   {
-    "hash": "1ffdafa",
-    "date": "2026-09-27T05:04:23+08:00",
-    "message": "Refresh cached site routes"
+    "hash": "b9be4f5",
+    "date": "2026-12-22T05:31:20Z",
+    "message": "redesign: move /works onto the primary theme, add name + CTAs to homepage, serve real route pages instead of 404 redirects"
   },
   {
-    "hash": "e07948a",
-    "date": "2026-09-27T04:59:01+08:00",
-    "message": "Fix Works intro handoff"
+    "hash": "b7bfe8c",
+    "date": "2026-12-03T05:19:58+03:00",
+    "message": "deploy: publish terminal scroll fix and cleaner main page"
   }
 ];

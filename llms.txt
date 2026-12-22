@@ -1,0 +1,25 @@
+# doaor: Arub bin Ali
+
+> Software Engineering student at Monash University Malaysia. Python developer with remote internship experience, building GUI applications, web systems and database tools. Focused on AI.
+
+The text of every page in one file: https://doaor.com/llms-full.txt
+
+## Pages
+
+- [Home](https://doaor.com/): The portfolio of Arub bin Ali, a Software Engineering student at Monash University Malaysia. Projects, docs, certifications and software.
+- [My Works](https://doaor.com/works/): Projects, docs, certifications and learning sources by Arub bin Ali.
+- [Projects](https://doaor.com/works/projects.html): Software projects by Arub bin Ali: Python GUI apps, a MySQL query visualizer, a school website revamp and more.
+- [Docs](https://doaor.com/works/docs.html): Source code and technical documentation for Arub bin Ali's projects and certifications.
+- [Certifications](https://doaor.com/works/certifications.html): IBM AI Developer, PCAP, PCEP and Linux Unhatched certifications held by Arub bin Ali.
+- [Learning Sources](https://doaor.com/works/learningsources.html): The languages, platforms and tools that shaped how Arub bin Ali builds.
+- [About the portfolio](https://doaor.com/works/about.html): About this portfolio and how to get in touch with Arub bin Ali.
+- [About](https://doaor.com/about): About doaor and Arub bin Ali.
+- [Stats](https://doaor.com/stats): A live record of visits and page activity on doaor.
+- [History](https://doaor.com/history): The commit history behind doaor.
+
+## Elsewhere
+
+- [Email](mailto:arubbinali@outlook.com): arubbinali@outlook.com
+- [LinkedIn](https://www.linkedin.com/in/arubbinali/): linkedin.com/in/arubbinali
+- [GitHub](https://github.com/arubbinali): github.com/arubbinali
+- [Project source code](https://github.com/arubbinali/github-projects)

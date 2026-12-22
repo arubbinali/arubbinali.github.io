@@ -1,43 +1,30 @@
-const CACHE = "doaor-library-v5";
-const CORE = [
-  "/", "/manifest.json", "/logo.png",
-  "/light/content/en/introduction/signs/muslim.md",
-  "/light/content/en/introduction/signs/christian.md",
-  "/light/content/en/introduction/signs/jew.md",
-  "/light/content/en/introduction/signs/atheist.md",
-  "/light/content/en/new-to-islaam/become-muslim.md",
-  "/light/content/en/new-to-islaam/what-next.md",
-  "/light/content/en/new-to-islaam/five-pillars.md",
-  "/light/content/en/proofs/creator.md",
-  "/light/content/en/proofs/quraan-word.md",
-  "/light/content/en/refutations/aisha-six.md",
-  "/light/content/en/refutations/isis-alqaeda.md",
-  "/light/content/en/sources/sources.md",
-  "/light/content/en/closed-heart/open-your-heart.md"
-];
+// Keeps the site opening offline. Pages always come from the network first;
+// only fingerprinted build files, which never change, are served from cache.
+const CACHE = "doaor-v6";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(["/", "/manifest.json", "/logo.png"])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))).then(() => self.clients.claim()));
 });
 
-self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET" || new URL(event.request.url).origin !== location.origin) return;
-  if (event.request.mode === "navigate") {
-    event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          if (!response.ok) throw new Error(`Navigation ${response.status}`);
-          const copy = response.clone();
-          event.waitUntil(caches.open(CACHE).then((cache) => cache.put(event.request, copy)));
-          return response;
-        })
-        .catch(() => caches.match(event.request).then((cached) => cached || caches.match("/")))
-    );
-    return;
+const save = (request, response) => {
+  if (response.status === 200) {
+    const copy = response.clone();
+    caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
   }
-  event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => { if (response.ok) { const copy=response.clone();caches.open(CACHE).then((cache)=>cache.put(event.request,copy)); } return response; })));
+  return response;
+};
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== location.origin) return;
+  if (request.mode === "navigate") {
+    event.respondWith(fetch(request).then((response) => (response.ok ? save(request, response) : response)).catch(() => caches.match(request).then((cached) => cached || caches.match("/"))));
+  } else if (url.pathname.startsWith("/static/")) {
+    event.respondWith(caches.match(request).then((cached) => cached || fetch(request).then((response) => save(request, response))));
+  }
 });
