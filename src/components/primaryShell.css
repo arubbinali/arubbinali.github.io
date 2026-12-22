@@ -1,0 +1,53 @@
+/* Shared header + background for pages that used the old SiteChrome/SiteNav. */
+.primary-shell-host { isolation: isolate; }
+.primary-shell-background {
+  animation: primaryShellBgIn 1.7s ease both;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: fixed;
+  z-index: -1;
+}
+.primary-shell-background::after {
+  background: linear-gradient(180deg, rgba(0,0,0,.74), rgba(0,0,0,.45) 45%, rgba(0,0,0,.84));
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+/* Reading themes (Light, Sepia, Sage...) keep their own calm background. */
+:root[data-theme]:not([data-theme="dark"]) .primary-shell-background { display: none; }
+@keyframes primaryShellBgIn { from { opacity: 0 } to { opacity: 1 } }
+
+.primary-shell .primary-home-link {
+  left: max(clamp(20px, 5vw, 78px), env(safe-area-inset-left));
+  min-height: 44px;
+  position: fixed;
+  top: max(22px, env(safe-area-inset-top));
+  z-index: 92;
+}
+.primary-shell .primary-menu .staggered-menu-header {
+  padding: max(22px, env(safe-area-inset-top)) max(clamp(20px, 5vw, 78px), env(safe-area-inset-right)) 0;
+}
+/* The menu mounts a full-screen layer: click-through until it is opened. */
+.primary-shell .sm-scope { height: 100dvh; inset: 0; pointer-events: none; position: fixed; width: 100vw; z-index: 90; }
+.primary-shell .sm-scope:has(.primary-menu[data-open]) { pointer-events: auto; }
+
+/* SiteChrome in primary mode: Settings sits just left of Menu, the
+   Directory back button just right of Home. */
+.site-settings.is-primary {
+  right: calc(max(clamp(20px, 5vw, 78px), env(safe-area-inset-right)) + 104px);
+  top: max(22px, env(safe-area-inset-top));
+  z-index: 93;
+}
+.site-simple-back.is-primary {
+  left: calc(max(clamp(20px, 5vw, 78px), env(safe-area-inset-left)) + 118px);
+  top: max(30px, env(safe-area-inset-top));
+  z-index: 93;
+}
+:root[data-theme="light"] .primary-shell .primary-home-link,
+:root[data-theme="light"] .primary-shell .sm-toggle { color: #25241f !important; }
+@media (max-width: 600px) {
+  .site-settings.is-primary { right: 96px; }
+  .site-settings.is-primary .site-settings-trigger span { display: none; }
+  .site-simple-back.is-primary { left: 104px; }
+}

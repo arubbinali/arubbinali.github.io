@@ -6,9 +6,8 @@ import HistoryPanel from "../features/trl/HistoryPanel";
 import NotesPanel from "../features/trl/NotesPanel";
 import TimezonePanel from "../features/trl/TimezonePanel";
 import TRLContextMenu from "../features/trl/TRLContextMenu";
-import TRLIcon from "../features/trl/TRLIcon";
 import WidgetFrame from "../features/trl/WidgetFrame";
-import SiteNav from "../components/SiteNav";
+import PrimaryShell from "../components/PrimaryShell";
 import { calculate } from "../features/trl/mathEngine";
 import { readLocalValue, writeLocalValue } from "../features/trl/storage";
 import useWidgetLayout from "../features/trl/useWidgetLayout";
@@ -232,12 +231,8 @@ function TRLPage() {
   });
 
   return (
-    <div className="trl-app" onContextMenu={(event) => openContextMenu(event)}>
-      <a className="trl-home-link" href="/" aria-label="Back to home">
-        <TRLIcon name="arrow" />
-        <span>Home</span>
-      </a>
-      <SiteNav site="main" currentKey="trl" />
+    <div className="trl-app primary-shell-host" onContextMenu={(event) => openContextMenu(event)}>
+      <PrimaryShell />
       <main className={`trl-workspace ${layoutReady ? "is-ready" : ""} ${expandedWidget ? "has-expanded" : ""}`} ref={boardRef}>
         {!visibleWidgetIds.length && (
           <div className="trl-empty-workspace">

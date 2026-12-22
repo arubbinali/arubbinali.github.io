@@ -4,7 +4,6 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import Lenis from "lenis";
 import Main from "./pages/main";
 import Gateway from "./pages/gateway";
-import Resume from "./pages/resume";
 import Notes from "./pages/notes";
 import Light from "./pages/light";
 import About from "./pages/about";
@@ -82,7 +81,7 @@ function AnimatedRoutes() {
       <Routes location={location}>
         <Route path="/" element={<Gateway />} />
         <Route path="/main" element={<Main />} />
-        <Route path="/resume" element={<Resume />} />
+        <Route path="/resume" element={<Navigate to="/" replace />} />
         <Route path="/notes" element={<Notes />} />
         <Route path="/light/*" element={<Light />} />
         <Route path="/about" element={<About />} />

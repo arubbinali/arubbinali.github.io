@@ -4,7 +4,7 @@ import "../App.css";
 import IntroAnimation from "../components/intro";
 import ShinyText from "../components/ShinyText";
 import { SiteChrome } from "../components/SiteChrome";
-import SiteNav from "../components/SiteNav";
+import PrimaryShell from "../components/PrimaryShell";
 import LibrarySearch from "../components/LibrarySearch";
 import { DIRECTORY } from "./light";
 
@@ -30,11 +30,11 @@ function Main() {
   };
 
   return (
-    <div className="App" style={{ position: "relative", overflow: "hidden", backgroundColor: "var(--site-bg)", minHeight: "100vh" }}>
+    <div className="App primary-shell-host" style={{ position: "relative", overflow: "hidden", backgroundColor: "var(--site-bg)", minHeight: "100vh" }}>
       {!showContent && <IntroAnimation presentation="doaor" onFinish={() => setShowContent(true)} />}
       <div className={`main-content ${showContent ? "fade-in" : "hidden"} ${leaving ? "is-leaving" : ""} ${leavingTarget === "/light" ? "is-entering-light" : ""}`} style={{ position: "relative", width: "100%", minHeight: "100vh" }}>
-        <SiteChrome sections={DIRECTORY} currentView="home" buttonLabel="Home" buttonTarget="/" onNavigate={enterRoute} showStructure={false} />
-        <SiteNav site="main" currentKey="home" onNavigate={enterRoute} />
+        <SiteChrome sections={DIRECTORY} currentView="home" buttonLabel="Home" buttonTarget="/" onNavigate={enterRoute} showStructure={false} primary />
+        <PrimaryShell current="light" />
         <LibrarySearch sections={DIRECTORY} currentPath="/main" onNavigate={enterRoute} onFocusChange={setSearchFocused}/>
         <div data-search-focused={searchFocused}><div className="landing-search-content search-focus-content">
           <div className="center-text main-home-center" style={{ zIndex: 2, fontFamily: "Montserrat, sans-serif" }}>

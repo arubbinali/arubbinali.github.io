@@ -4,7 +4,7 @@ import ReactMarkdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
 import "../App.css";
 import IntroAnimation from "../components/intro";
-import SiteNav from "../components/SiteNav";
+import PrimaryShell from "../components/PrimaryShell";
 
 const translationIds = {
   English: "131",
@@ -153,7 +153,7 @@ function Notes() {
 
   return (
     <div
-      className="App"
+      className="App primary-shell-host"
       style={{
         position: "relative",
         overflowX: "hidden",
@@ -236,7 +236,7 @@ function Notes() {
         <NotesDocument markdown={markdown} error={error} language={language} />
       </div>
 
-      <SiteNav site="main" currentKey="notes" />
+      <PrimaryShell />
     </div>
   );
 }

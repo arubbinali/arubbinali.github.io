@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Lenis from "lenis";
 import { SiteChrome } from "../components/SiteChrome";
-import SiteNav from "../components/SiteNav";
+import PrimaryShell from "../components/PrimaryShell";
 import SearchResults from "../components/SearchResults";
 import { LibraryJournal } from "../components/ReaderExperience";
 import { LIGHT_CONTENT, SITE_COMMITS } from "../generated/lightData";
@@ -98,7 +98,7 @@ export default function History() {
   };
 
   return (
-    <main className={`history-page main-content fade-in ${leaving ? "is-leaving" : ""} ${searchFocused ? "is-searching" : ""}`} data-lenis-prevent ref={pageRef}>
+    <main className={`history-page primary-shell-host main-content fade-in ${leaving ? "is-leaving" : ""} ${searchFocused ? "is-searching" : ""}`} data-lenis-prevent ref={pageRef}>
       <SiteChrome
         sections={DIRECTORY}
         currentView="history"
@@ -106,8 +106,9 @@ export default function History() {
         buttonTarget="/light"
         onNavigate={goRoute}
         showStructure={false}
+        primary
       />
-      <SiteNav site="main" currentKey="history" onNavigate={goRoute} />
+      <PrimaryShell />
 
       <div className={`light-search-shell history-search-shell ${searchFocused && normalizedQuery ? "has-results" : ""}`} ref={searchRef} onFocus={() => setSearchFocused(true)} onClick={() => { if (document.activeElement?.tagName === "INPUT") setSearchFocused(true); }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setSearchFocused(false); }}>
         <label className="light-search">

@@ -35,6 +35,7 @@ export function SiteChrome({
   navigationCommands = null,
   pinnedCommand = null,
   includeReadingModes = true,
+  primary = false,
 }) {
   const [structureOpen, setStructureOpen] = useState(false);
   const [structurePinned, setStructurePinned] = useState(false);
@@ -178,7 +179,7 @@ export function SiteChrome({
 
   return (
     <>
-      {createPortal(<ThemeParticleRain subdued={paletteOpen} />, document.body)}
+      {!primary && createPortal(<ThemeParticleRain subdued={paletteOpen} />, document.body)}
       {showStructure && <nav
         className={`site-structure ${structureOpen ? "is-open" : ""}`}
         ref={structureRef}
@@ -241,14 +242,14 @@ export function SiteChrome({
         </div>
       </nav>}
 
-      {!showStructure && buttonTarget && (
-        <button className="site-simple-back" type="button" onClick={() => onNavigate(buttonTarget)}>
+      {!showStructure && buttonTarget && !(primary && buttonTarget === "/") && (
+        <button className={`site-simple-back ${primary ? "is-primary" : ""}`} type="button" onClick={() => onNavigate(buttonTarget)}>
           <span aria-hidden="true">⌘</span>{buttonLabel}
         </button>
       )}
 
       <aside
-        className={`site-settings ${settingsOpen ? "is-open" : ""}`}
+        className={`site-settings ${settingsOpen ? "is-open" : ""} ${primary ? "is-primary" : ""}`}
         ref={settingsRef}
         onMouseEnter={() => setSettingsOpen(true)}
         onMouseLeave={() => setSettingsOpen(false)}

@@ -5,7 +5,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import Lenis from "lenis";
 import IntroAnimation from "../components/intro";
 import { SiteChrome } from "../components/SiteChrome";
-import SiteNav from "../components/SiteNav";
+import PrimaryShell from "../components/PrimaryShell";
 import SearchResults from "../components/SearchResults";
 import { glossify, ReaderExperience } from "../components/ReaderExperience";
 import { LIGHT_CONTENT, SITE_COMMITS } from "../generated/lightData";
@@ -623,7 +623,7 @@ export default function Light() {
   }, [content, location.state]);
 
   return (
-    <main ref={lightPageRef} data-lenis-prevent className={`light-page reading-mode-${readingMode} ${view === "directory" ? "is-directory" : "is-reader"} ${viewTransitioning ? "is-view-transitioning" : ""} ${pickerHovered || searchFocused ? "is-considering" : ""} ${searchFocused ? "is-searching" : ""} ${reader ? "has-reader" : ""} ${view === "reader" && !isIntroduction ? "is-standard-writeup" : ""} ${controlsHidden ? "controls-hidden" : ""}`}>
+    <main ref={lightPageRef} data-lenis-prevent className={`light-page primary-shell-host reading-mode-${readingMode} ${view === "directory" ? "is-directory" : "is-reader"} ${viewTransitioning ? "is-view-transitioning" : ""} ${pickerHovered || searchFocused ? "is-considering" : ""} ${searchFocused ? "is-searching" : ""} ${reader ? "has-reader" : ""} ${view === "reader" && !isIntroduction ? "is-standard-writeup" : ""} ${controlsHidden ? "controls-hidden" : ""}`}>
       {!showContent && <IntroAnimation presentation="doaor" onFinish={() => setShowContent(true)} />}
 
       <div className={`light-shell ${showContent ? "is-visible" : ""}`}>
@@ -636,8 +636,9 @@ export default function Light() {
           buttonTarget={view === "reader" ? "/light" : "/"}
           onNavigate={navigateFromStructure}
           showStructure={false}
+          primary
         />
-        <SiteNav site="main" currentKey="light" onNavigate={navigateFromStructure} />
+        <PrimaryShell current="light" />
         <div className={`light-search-shell ${searchFocused && normalizedQuery ? "has-results" : ""}`} ref={searchRef} onFocus={() => setSearchFocused(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setSearchFocused(false); }}>
           <label className="light-search">
             <SearchIcon />
