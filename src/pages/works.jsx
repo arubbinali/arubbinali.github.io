@@ -8,6 +8,7 @@ import "./works-primary.css";
 import PrimaryHomeLink from "../components/PrimaryHomeLink";
 import PrimaryMenu from "../components/PrimaryMenu";
 import DarkVeilPresets from "../components/DarkVeilPresets";
+import ProjectDemo, { DemoClip } from "../demos/ProjectDemo";
 import SearchResults from "../components/SearchResults";
 import AnimatedDetails, { DetailsRevealed } from "../components/AnimatedDetails";
 import VirtualCode from "../components/VirtualCode";
@@ -178,6 +179,8 @@ function ProjectsPage({onNavigate}) {
       <h2>Terminal-Based Islamic Inheritance Calculator</h2>
       <p>A <strong>terminal-based graphical inheritance calculator</strong> developed solely in <a href="https://www.python.org/" target="_blank" rel="noreferrer">Python</a>, designed to model inheritance distribution according to <a href="https://islamqa.info/en/answers/225165/rules-of-inheritance-in-islam" target="_blank" rel="noreferrer">Islamic jurisprudence laws</a>.</p>
       <p>I presented it as my first project at my school's annual science and art exhibition in November 2021, where it placed second.</p>
+      <DemoClip name="inheritance" label="Preview of the inheritance calculator running in a terminal"/>
+      <ProjectDemo id="inheritance" file="Inheritance-Calculator.exe"/>
       <ProjectVideo src="vid/inheritance.mp4" poster="inheritance.webp" title="Original Inheritance Calculator"/>
       <div className="works-detail-grid"><LegacyDetail title="Input Details"><p>The program prompts you to indicate the following:</p><ul><li>13 inputs on relationship count (spouse, children, grandchildren, siblings, etc.)</li><li>Wealth</li><li>Zakat</li><li>Mehr</li><li>Loan</li><li>Will</li></ul></LegacyDetail><LegacyDetail title="Display Layouts"><p>The shares of the heirs are presented as:</p><ul><li>Text</li><li>Percentages and fractions of each heir's share</li><li>Tree structure</li><li>Table structure</li><li>Array format</li><li>Pie chart</li></ul></LegacyDetail><LegacyDetail title="Project Features"><ul><li>Complex validations and exceptions</li><li>Multiple libraries for a graphical, user-friendly terminal interface</li><li>Loading bars, colors, and emojis</li><li>Accurately implemented Islamic inheritance laws</li></ul></LegacyDetail></div>
       <ProjectFacts duration="90+ hours · 29 days"/>
@@ -188,6 +191,8 @@ function ProjectsPage({onNavigate}) {
       <h2>Mathematical & Utility GUI Software</h2>
       <p>A <strong>prototype GUI application</strong> developed in <a href="https://www.python.org/" target="_blank" rel="noreferrer">Python</a> with <a href="https://docs.python.org/3/library/tkinter.html" target="_blank" rel="noreferrer">Tkinter</a> and <a href="https://customtkinter.tomschimansky.com/" target="_blank" rel="noreferrer">CustomTkinter</a>, featuring mathematical calculators, time, utility, and miscellaneous modules.</p>
       <p>I presented it with <a href="https://github.com/shariqnauman/" target="_blank" rel="noreferrer">Shariq</a> and <a href="https://github.com/Badareharm/" target="_blank" rel="noreferrer">Ahmad</a> at my school's annual science and art exhibition in November 2023. It was my first GUI software project and placed second.</p>
+      <DemoClip name="mathlab" label="Preview of the MathLab GUI calculators and tools"/>
+      <ProjectDemo id="mathlab" file="MathLab-GUI.exe"/>
       <div className="works-media-grid"><ProjectVideo src="vid/gui_main.mp4" poster="mathlabgui.webp" title="About the original application"/><ProjectVideo src="vid/gui_code.mp4" poster="mathlabgui.webp" title="Original code overview"/><ProjectVideo src="vid/mathlabgui.mp4" poster="mathlabgui.webp" title="Original MathLab GUI"/></div>
       <ProjectFacts duration="120+ hours · 2 months"/>
       <div className="works-actions"><a href="/works/docs.html#gui-docs" onClick={(event)=>internal(event,"/works/docs.html#gui-docs")}>Docs →</a></div>
@@ -197,6 +202,8 @@ function ProjectsPage({onNavigate}) {
       <h2>MySQL Query Executor & Visualizer (GUI)</h2>
       <p>A graphical MySQL query executor developed in <a href="https://www.python.org/" target="_blank" rel="noreferrer">Python</a>, <a href="https://docs.python.org/3/library/tkinter.html" target="_blank" rel="noreferrer">Tkinter</a>, <a href="https://customtkinter.tomschimansky.com/" target="_blank" rel="noreferrer">CustomTkinter</a>, and <a href="https://www.mysql.com/" target="_blank" rel="noreferrer">SQL</a>. It includes Data Manipulation and Data Query Language executors, query history, and a table-schema viewer.</p>
       <p>This was a private group project completed with <a href="https://github.com/Badareharm/" target="_blank" rel="noreferrer">Ahmad</a> in September 2024.</p>
+      <DemoClip name="mysql" label="Preview of the MySQL query executor showing query results"/>
+      <ProjectDemo id="mysql" file="MySQL-Query-Visualizer.exe"/>
       <div className="works-media-grid"><ProjectVideo src="vid/dmlexecutor.mp4" poster="dbgui.webp" title="Original DML Executor"/><ProjectVideo src="vid/dqlexecutor.mp4" poster="dbgui.webp" title="Original DQL Executor"/><ProjectVideo src="vid/tabledescription.mp4" poster="dbgui.webp" title="Original Table Description"/></div>
       <ProjectFacts duration="100+ hours · 1.5 months"/>
       <div className="works-actions"><a href="/works/docs.html#mysql-docs" onClick={(event)=>internal(event,"/works/docs.html#mysql-docs")}>Docs →</a></div>
@@ -216,6 +223,8 @@ function ProjectsPage({onNavigate}) {
 }
 
 
+
+function WorksNav({currentKey,onNavigate}) { return <nav className="works-subnav" aria-label="Portfolio pages">{WORKS_PAGES.map((page)=><a key={page.id} href={`/works/${page.id}`} aria-current={page.key===currentKey?"page":undefined} onClick={(event)=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.button!==0)return;event.preventDefault();onNavigate(`/works/${page.id}`)}}>{page.title}</a>)}</nav>; }
 
 function WorksFooter({onNavigate}) { return <footer className="works-footer"><div><strong>doaor</strong><p>Engineering, software, and a growing archive of work.</p></div><nav><small>Portfolio</small>{WORKS_PAGES.map((page)=><a href={`/works/${page.id}`} key={page.id} onClick={(e)=>{e.preventDefault();onNavigate(`/works/${page.id}`)}}>{page.title}</a>)}</nav><nav><small>Elsewhere</small><a href="/light" onClick={(e)=>{e.preventDefault();onNavigate("/light")}}>Light</a><a href="https://github.com/arubbinali" target="_blank" rel="noreferrer">GitHub</a><a href="https://www.linkedin.com/in/arubbinali" target="_blank" rel="noreferrer">LinkedIn</a></nav><div className="works-footer-end"><button type="button" onClick={()=>window.scrollTo({top:0,behavior:"smooth"})}>Back to top ↑</button><span>© {new Date().getFullYear()} Arub bin Ali</span></div></footer>; }
 
@@ -316,7 +325,7 @@ export default function Works() {
     </>}
     <div className={`main-content works-stage ${showContent ? "fade-in" : "hidden"} ${leaving ? "is-leaving" : ""}`} data-search-focused={searchFocused}>
       <WorksSearch currentKey={key} onNavigate={enterRoute} onFocusChange={setSearchFocused}/>
-      <div className="works-search-content search-focus-content">{page}{!isHome && <WorksFooter onNavigate={enterRoute}/>}</div>
+      <div className="works-search-content search-focus-content">{!isHome && <WorksNav currentKey={key} onNavigate={enterRoute}/>}{page}{!isHome && <WorksFooter onNavigate={enterRoute}/>}</div>
     </div>
   </div>;
 }

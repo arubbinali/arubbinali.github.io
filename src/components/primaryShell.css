@@ -28,6 +28,8 @@
 .primary-shell .primary-menu .staggered-menu-header {
   padding: max(22px, env(safe-area-inset-top)) max(clamp(20px, 5vw, 78px), env(safe-area-inset-right)) 0;
 }
+.primary-shell .sm-scope, .primary-shell .sm-scope * { box-sizing: border-box; }
+.primary-shell .primary-menu .sm-toggle { min-height: 44px; }
 /* The menu mounts a full-screen layer: click-through until it is opened. */
 .primary-shell .sm-scope { height: 100dvh; inset: 0; pointer-events: none; position: fixed; width: 100vw; z-index: 90; }
 .primary-shell .sm-scope:has(.primary-menu[data-open]) { pointer-events: auto; }
@@ -41,7 +43,11 @@
 }
 .site-simple-back.is-primary {
   left: calc(max(clamp(20px, 5vw, 78px), env(safe-area-inset-left)) + 118px);
-  top: max(30px, env(safe-area-inset-top));
+  align-items: center;
+  display: inline-flex;
+  min-height: 44px;
+  padding-block: 0;
+  top: max(22px, env(safe-area-inset-top));
   z-index: 93;
 }
 :root[data-theme="light"] .primary-shell .primary-home-link,
@@ -51,3 +57,20 @@
   .site-settings.is-primary .site-settings-trigger span { display: none; }
   .site-simple-back.is-primary { left: 104px; }
 }
+
+/* Pages whose own controls used the corners the shared header now owns. */
+.primary-shell-host .language-picker { top: 84px; }
+.trl-app.primary-shell-host .trl-workspace { padding-top: 84px; }
+:is(.trl-app, .App).primary-shell-host > .primary-shell::before {
+  background: linear-gradient(180deg, var(--site-bg, #000) 0, color-mix(in srgb, var(--site-bg, #000) 86%, transparent) 56px, transparent 92px);
+  content: "";
+  height: 92px;
+  left: 0;
+  pointer-events: none;
+  position: fixed;
+  right: 0;
+  top: 0;
+  z-index: 30;
+}
+.site-settings.is-primary .site-settings-trigger { min-height: 44px; padding-block: 0; }
+.primary-shell-host .light-search { box-sizing: border-box; width: 100%; }

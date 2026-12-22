@@ -42,10 +42,33 @@
   padding: max(22px, env(safe-area-inset-top)) max(clamp(20px, 5vw, 78px), env(safe-area-inset-right)) 0;
 }
 .works-site .works-terminal-trigger {
-  bottom: 23px !important;
-  right: clamp(20px, 5vw, 78px) !important;
-  top: auto !important;
+  bottom: auto;
+  min-height: 44px;
+  padding: 0 .6rem;
+  right: calc(max(clamp(20px, 5vw, 78px), env(safe-area-inset-right)) + 92px);
+  top: max(22px, env(safe-area-inset-top));
 }
+/* The menu header is full width plus padding, so it needs border-box or the
+   Menu button runs off the right edge. */
+.works-site .sm-scope, .works-site .sm-scope * { box-sizing: border-box; }
+.works-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem 1.4rem;
+  justify-content: center;
+  left: 0;
+  padding: 0 1rem;
+  position: absolute;
+  right: 0;
+  top: 92px;
+  z-index: 6;
+}
+.works-subnav a { align-items: center; color: var(--site-muted); display: inline-flex; font-size: .86rem; min-height: 40px; text-decoration: none; }
+.works-subnav a:hover, .works-subnav a:focus-visible { color: var(--site-fg); }
+.works-subnav a { border-bottom: 1px solid transparent; }
+.works-subnav a[aria-current="page"] { border-bottom-color: var(--works-accent); color: var(--site-fg); }
+.works-subpage .works-page { padding-top: clamp(11.5rem, 21vh, 14rem); }
+.works-site .primary-menu .sm-toggle { min-height: 44px; }
 
 /* Accent: cyan like the rest of the primary pages, not the old purple. */
 .works-site .works-docs-chapter h2 {
@@ -104,6 +127,9 @@
 }
 .works-footer > div:first-child strong { font-weight: 300; letter-spacing: .32em; }
 @media (max-width: 760px) {
+  .works-site .works-terminal-trigger em { display: none; }
+  .works-subnav { gap: 0 1rem; top: 118px; }
+  .works-subpage .works-page { padding-top: 14rem; }
   .works-site .works-home-core .works-home-name { font-size: clamp(2.8rem, 13vw, 4.2rem); }
   .works-site .works-home-core > .works-home-kicker { font-size: .58rem; letter-spacing: .16em; }
 }
@@ -112,3 +138,19 @@
    (same rule the Stats/About/Software pages use). */
 .works-site .sm-scope { height: 100dvh; inset: 0; pointer-events: none; position: fixed; width: 100vw; z-index: 90; }
 .works-site .sm-scope:has(.primary-menu[data-open]) { pointer-events: auto; }
+
+/* Scrolled content fades out under the fixed header instead of colliding with it. */
+.works-subpage .works-stage::before {
+  background: linear-gradient(180deg, #000 0, rgba(0, 0, 0, .86) 60px, transparent 104px);
+  content: "";
+  height: 104px;
+  left: 0;
+  pointer-events: none;
+  position: fixed;
+  right: 0;
+  top: 0;
+  z-index: 40;
+}
+.works-project-list article { scroll-margin-top: 100px; }
+.works-site .light-search { box-sizing: border-box; width: 100%; }
+.works-project-list { grid-template-columns: minmax(0, 1fr); }

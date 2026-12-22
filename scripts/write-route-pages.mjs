@@ -22,7 +22,7 @@ const ROUTES = [
   ["stats.html", "/stats", "Stats | doaor", "A live record of visits and page activity on doaor."],
   ["main.html", "/main", "Light | doaor", "Notes, reflection and reminders worth returning to."],
   ["history.html", "/history", "History | doaor", "The commit history behind doaor."],
-  ["light.html", "/light", "Light | doaor", "A library of writing and reminders."],
+  ["light/index.html", "/light/", "Light | doaor", "A library of writing and reminders."],
   ["notes.html", "/notes", "Notes | doaor", "Notes from doaor."],
   ["trl.html", "/trl", "TRL | doaor", "A widget workspace: calculator, notes, time zones and more."],
 ];

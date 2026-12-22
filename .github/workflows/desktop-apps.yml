@@ -1,0 +1,60 @@
+name: Desktop apps
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: desktop-builds
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: desktop-builds
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - name: Build
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          pyinstaller --noconfirm --onefile --console --name Inheritance-Calculator --distpath dist --paths inheritance --collect-submodules rich --collect-all art --hidden-import matplotlib.backends.backend_tkagg inheritance/launcher.py
+          pyinstaller --noconfirm --onefile --windowed --name MathLab-GUI --distpath dist --paths mathlab --add-data "$PWD/mathlab/assets;assets" mathlab/launcher.py
+          pyinstaller --noconfirm --onefile --windowed --name MySQL-Query-Visualizer --distpath dist --paths visualizer --add-data "$PWD/visualizer/fonts;fonts" --collect-data customtkinter --collect-submodules mysql.connector visualizer/launcher.py
+
+      - name: Check that every app starts
+        env:
+          APP_SMOKE_TEST: "1"
+          MPLBACKEND: Agg
+        run: |
+          $ErrorActionPreference = "Stop"
+          $answers = "0","1","1","1","2","1","0","0","0","0","0","0","0","120000","2000","0","5000","10000"
+          $output = $answers | & ./dist/Inheritance-Calculator.exe | Out-String
+          if ($LASTEXITCODE -ne 0 -or $output -notmatch "GrandMother|Mother") { Write-Output $output; throw "Inheritance calculator failed" }
+          foreach ($name in "MathLab-GUI", "MySQL-Query-Visualizer") {
+            $app = Start-Process "./dist/$name.exe" -PassThru
+            Start-Sleep -Seconds 20
+            if ($app.HasExited) { throw "$name closed on its own" }
+            $crash = Get-Process $name | Where-Object { $_.MainWindowTitle -match "Unhandled exception|Error" }
+            if ($crash) { throw "$name showed an error window: $($crash.MainWindowTitle)" }
+            taskkill /F /T /IM "$name.exe" | Out-Null
+          }
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view desktop-apps --repo $env:GITHUB_REPOSITORY 2>$null
+          if ($LASTEXITCODE -ne 0) { gh release create desktop-apps --repo $env:GITHUB_REPOSITORY --title "Desktop apps" --notes "Windows builds of the portfolio projects. They are not code-signed, so Windows SmartScreen may ask you to confirm." }
+          gh release upload desktop-apps dist/Inheritance-Calculator.exe dist/MathLab-GUI.exe dist/MySQL-Query-Visualizer.exe --clobber --repo $env:GITHUB_REPOSITORY

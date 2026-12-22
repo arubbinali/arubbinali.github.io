@@ -1,0 +1,9 @@
+pyinstaller>=6.10,<7
+art
+rich
+matplotlib
+numpy
+openpyxl
+pygame
+customtkinter
+mysql-connector-python

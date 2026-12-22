@@ -1,0 +1,93 @@
+/* Live project demos on /works/projects.html */
+.demo-clip { aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--site-line); border-radius: 14px; display: block; margin: 1.4rem 0; object-fit: cover; width: 100%; }
+.project-demo { margin: 1.4rem 0; }
+.project-demo-actions { align-items: center; display: flex; flex-wrap: wrap; gap: .7rem 1rem; }
+.project-demo-actions > span { color: var(--site-muted); font-size: .82rem; }
+.demo-launch, .demo-download { align-items: center; border: 1px solid #f4f5f8; border-radius: 999px; box-sizing: border-box; cursor: pointer; display: inline-flex; font: 500 .86rem/1 "Montserrat", sans-serif; gap: .5rem; min-height: 44px; padding: 0 1.2rem; text-decoration: none; transition: background .25s ease, border-color .25s ease, color .25s ease; }
+.demo-launch { background: #f4f5f8; color: #050607; }
+.demo-launch:hover, .demo-launch:focus-visible { background: #00ffee; border-color: #00ffee; }
+.demo-download { background: transparent; border-color: rgba(255,255,255,.24); color: #f4f5f8 !important; }
+.demo-download:hover, .demo-download:focus-visible { border-color: #00ffee; color: #00ffee !important; }
+
+.demo-app { background: #0b0d11; border: 1px solid rgba(255,255,255,.16); border-radius: 14px; box-sizing: border-box; color: #e4e8ea; font: 400 .9rem/1.5 "Montserrat", sans-serif; margin-top: 1rem; overflow: hidden; padding: clamp(.8rem, 2vw, 1.3rem); }
+.demo-app *, .demo-app *::before { box-sizing: border-box; }
+.demo-app button, .demo-app select, .demo-app input, .demo-app textarea { background: #181b22; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; color: #f4f5f8; font: inherit; min-height: 40px; padding: .45rem .8rem; }
+/* 16px inputs stop iOS zooming the page on focus. */
+.demo-app input, .demo-app select, .demo-app textarea { font-size: 16px; max-width: 100%; }
+.demo-app input[type="checkbox"] { accent-color: #00ffee; min-height: 0; padding: 0; }
+.demo-app button { cursor: pointer; }
+.demo-app button:hover:not(:disabled) { border-color: #00ffee; }
+.demo-app :is(button, input, select, textarea, [tabindex="0"]):focus-visible { outline: 2px solid #00ffee; outline-offset: 2px; }
+.demo-app button:disabled, .demo-app input:disabled { cursor: default; opacity: .45; }
+.demo-toolbar { align-items: center; display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: .9rem; }
+.demo-toolbar label { align-items: center; display: inline-flex; gap: .5rem; }
+.demo-state { flex: 1 1 200px; }
+.demo-state.is-waiting { color: #00ffee; }
+.demo-state.is-error { color: #ff9b8f; }
+.demo-app .demo-note { color: #a9afba; font-size: .8rem; line-height: 1.6; margin: 1rem 0 0; }
+.demo-app .demo-label { color: #b4b7c2; display: block; font-size: .8rem; line-height: 1.4; margin: 0 0 .4rem; }
+.demo-app .demo-empty { color: #a9afba; font-size: .86rem; margin: .4rem 0; }
+.demo-app .demo-error { color: #ff9b8f; font-size: .88rem; margin: .4rem 0; }
+.demo-app .demo-ok { color: #7fe3b4; font-size: .86rem; margin: .4rem 0; }
+
+.demo-xterm { background: #07090b; border-radius: 8px; min-height: 300px; overflow-x: auto; padding: 10px; }
+.demo-prompt { align-items: center; display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
+.demo-prompt input { flex: 1 1 180px; min-width: 0; }
+.demo-chart { align-items: center; border: 1px solid rgba(255,255,255,.14); border-radius: 8px; display: flex; flex-wrap: wrap; gap: 1.2rem 2.4rem; justify-content: center; margin: 1rem 0 0; padding: 1.2rem; }
+.demo-chart svg { width: 200px; }
+.demo-chart strong { font-weight: 600; }
+.demo-chart ul { display: grid; gap: .35rem; list-style: none; margin: .7rem 0 0; padding: 0; }
+.demo-chart li { align-items: center; display: flex; gap: .6rem; }
+.demo-chart li i { border-radius: 2px; height: 12px; width: 12px; }
+.demo-chart li b { font-variant-numeric: tabular-nums; font-weight: 500; margin-left: auto; padding-left: 1.4rem; }
+
+.demo-tabs { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: .4rem; }
+.demo-tabs button[aria-pressed="true"] { background: #f4f5f8; border-color: #f4f5f8; color: #050607; }
+.demo-sql-grid { display: grid; gap: 1.1rem; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.demo-sql-result { grid-column: 1 / -1; min-height: 120px; }
+.demo-sql textarea { display: block; font-family: Consolas, Menlo, monospace; resize: vertical; width: 100%; }
+.demo-row { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0 1rem; }
+.demo-app .demo-primary { background: #f4f5f8; border-color: #f4f5f8; color: #050607; }
+.demo-examples { display: grid; gap: .35rem; grid-template-columns: minmax(0, 1fr); }
+.demo-examples button, .demo-history button { font: 400 .78rem/1.45 Consolas, Menlo, monospace; overflow-wrap: anywhere; text-align: left; width: 100%; }
+.demo-history { display: grid; grid-template-columns: minmax(0, 1fr); gap: .3rem; list-style: none; margin: 0 0 .6rem; max-height: 210px; overflow: auto; padding: 0; }
+.demo-table-scroll { border: 1px solid rgba(255,255,255,.14); border-radius: 8px; margin-bottom: 1rem; max-height: 330px; overflow: auto; }
+.demo-app table { border-collapse: collapse; font-size: .84rem; width: 100%; }
+.demo-app th { background: #181b22; font-weight: 600; position: sticky; top: 0; }
+.demo-app :is(th, td) { border-bottom: 1px solid rgba(255,255,255,.08); padding: .5rem .8rem; text-align: left; white-space: nowrap; }
+.demo-app td i { color: #a9afba; }
+
+/* MathLab keeps the palette of the 2023 Tkinter app. */
+.demo-mathlab { background: #262626; font-family: Consolas, Menlo, monospace; }
+.ml-bar { align-items: center; display: flex; gap: .8rem; justify-content: space-between; min-height: 40px; }
+.ml-bar span { background: #5be471; color: #0d130e; font-size: .78rem; padding: .2rem .5rem; }
+.ml-stage { align-items: center; display: flex; flex-direction: column; justify-content: center; min-height: 390px; padding: 1.4rem 0; }
+.demo-mathlab .ml-stage h3 { color: #ff99cc; font: 400 clamp(1.3rem, 3vw, 1.8rem)/1.2 Consolas, Menlo, monospace; margin: 0 0 1.4rem; outline: none; text-align: center; }
+.demo-mathlab .ml-stage h3.ml-logo { color: #00adef; font-size: clamp(2.2rem, 7vw, 3.6rem); }
+.ml-links { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); max-width: 760px; width: 100%; }
+.demo-mathlab .ml-links button { background: #f0f0f0; border-radius: 3px; color: #111; min-height: 54px; }
+.demo-mathlab .ml-links button:hover, .demo-mathlab .ml-links button:focus-visible { background: #24ac72; }
+.ml-calc { display: grid; gap: 3px; grid-template-columns: repeat(4, 1fr); max-width: 360px; width: 100%; }
+.ml-calc output { background: #111; border: 1px solid #777; font-size: 1.3rem; grid-column: 1 / -1; min-height: 46px; overflow: hidden; padding: .5rem .7rem; text-align: right; }
+.demo-mathlab .ml-calc button { background: #4d4d4d; border-radius: 3px; font-size: 1.05rem; min-height: 50px; }
+.demo-mathlab .ml-calc .is-op { background: #737373; }
+.demo-mathlab .ml-calc .is-wide { grid-column: span 2; }
+.ml-fields { display: grid; gap: .6rem; max-width: 460px; width: 100%; }
+.demo-app .ml-equation { color: #ff9999; font-size: 1.1rem; margin: 0 0 .5rem; text-align: center; }
+.ml-fields label { align-items: center; color: #ffff99; display: grid; gap: .6rem; grid-template-columns: 120px minmax(0, 1fr); }
+.demo-mathlab :is(.ml-fields, .ml-convert) :is(input, select) { background: #4a4a4a; width: 100%; }
+.ml-actions { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; }
+.demo-mathlab .ml-actions button { background: #4d4d4d; color: #8dffb5; min-width: 110px; }
+.demo-app .ml-answer { color: #fff; font-size: .95rem; margin: .8rem 0; min-height: 1.5em; overflow-wrap: anywhere; text-align: center; }
+.ml-answer span { color: #ff9999; }
+.ml-answer b { color: #ff9b8f; font-weight: 400; }
+.ml-convert { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; }
+.ml-convert label { color: #ffff99; display: grid; gap: .3rem; width: 150px; }
+.ml-convert .ml-answer { flex-basis: 100%; }
+.demo-app .ml-digits { color: #fff; font-size: clamp(2.4rem, 9vw, 4.6rem); font-variant-numeric: tabular-nums; line-height: 1.1; margin: 0 0 1.2rem; }
+.demo-mathlab .ml-notepad { background: #fff; border-radius: 2px; color: #111; max-width: 620px; width: 100%; }
+.ml-stats, .ml-credits { margin: 0; max-width: 620px; width: 100%; }
+.ml-stats > div { border-bottom: 1px solid rgba(255,255,255,.1); display: flex; justify-content: space-between; padding: .35rem 0; }
+.ml-stats dt { color: #ff7ad1; } .ml-stats dd { color: #59e059; margin: 0; }
+.ml-credits > div { margin-bottom: 1rem; } .ml-credits dt { color: #1ce2e2; } .ml-credits dd { color: #d9d9d9; margin: .2rem 0 0; }
+@media (max-width: 700px) { .demo-sql-grid { grid-template-columns: minmax(0, 1fr); } .ml-fields label { grid-template-columns: 1fr; gap: .2rem; } }
