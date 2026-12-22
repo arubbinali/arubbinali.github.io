@@ -97,7 +97,7 @@ export default function Gateway() {
         onClick={() => chooseMode("developer")}>Terminal</button>
     </div>
 
-    <PrimaryMenu />
+    <PrimaryMenu terminal={false} />
 
     <div className="mg-mode-stage">
       <GatewaySimple active={mode === "simple"} />

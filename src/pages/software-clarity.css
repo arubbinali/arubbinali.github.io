@@ -156,8 +156,6 @@
 /* Responsive product presentation. */
 .software-page { --accent:#00ffee; --green:var(--accent); --primary-accent:var(--accent); --ink:#f4f5f9; --muted:#c9cbd5; background:#040507; overflow-x:clip; }
 .software-page-content { max-width:1500px; margin-inline:auto; }
-.software-page .sm-scope { height:100dvh; inset:0; pointer-events:none; position:fixed; width:100%; z-index:90; }
-.software-page .sm-scope:has(.primary-menu[data-open]) { pointer-events:auto; }
 .software-hero { padding-top:140px; min-height:min(900px,100svh); }
 .software-hero h1 { font-size:clamp(3.4rem,7vw,7.2rem); line-height:1; margin:24px 0 30px; }
 .software-hero-copy>p:not(.software-kicker) { max-width:55ch; }

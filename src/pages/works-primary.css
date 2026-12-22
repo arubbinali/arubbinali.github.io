@@ -31,26 +31,6 @@
 .works-subpage .works-primary-background::after { background: rgba(0, 0, 0, .74); }
 @keyframes worksPrimaryBgIn { from { opacity: 0 } to { opacity: 1 } }
 
-/* Header: orb Home link top-left, Menu top-right, search stays centered. */
-.works-site .primary-home-link {
-  top: max(22px, env(safe-area-inset-top));
-  left: max(clamp(20px, 5vw, 78px), env(safe-area-inset-left));
-  min-height: 44px;
-  z-index: 44;
-}
-.works-site .primary-menu .staggered-menu-header {
-  padding: max(22px, env(safe-area-inset-top)) max(clamp(20px, 5vw, 78px), env(safe-area-inset-right)) 0;
-}
-.works-site .works-terminal-trigger {
-  bottom: auto;
-  min-height: 44px;
-  padding: 0 .6rem;
-  right: calc(max(clamp(20px, 5vw, 78px), env(safe-area-inset-right)) + 92px);
-  top: max(22px, env(safe-area-inset-top));
-}
-/* The menu header is full width plus padding, so it needs border-box or the
-   Menu button runs off the right edge. */
-.works-site .sm-scope, .works-site .sm-scope * { box-sizing: border-box; }
 .works-subnav {
   display: flex;
   flex-wrap: wrap;
@@ -68,7 +48,6 @@
 .works-subnav a { border-bottom: 1px solid transparent; }
 .works-subnav a[aria-current="page"] { border-bottom-color: var(--works-accent); color: var(--site-fg); }
 .works-subpage .works-page { padding-top: clamp(11.5rem, 21vh, 14rem); }
-.works-site .primary-menu .sm-toggle { min-height: 44px; }
 
 /* Accent: cyan like the rest of the primary pages, not the old purple. */
 .works-site .works-docs-chapter h2 {
@@ -127,17 +106,12 @@
 }
 .works-footer > div:first-child strong { font-weight: 300; letter-spacing: .32em; }
 @media (max-width: 760px) {
-  .works-site .works-terminal-trigger em { display: none; }
   .works-subnav { gap: 0 1rem; top: 118px; }
   .works-subpage .works-page { padding-top: 14rem; }
   .works-site .works-home-core .works-home-name { font-size: clamp(2.8rem, 13vw, 4.2rem); }
   .works-site .works-home-core > .works-home-kicker { font-size: .58rem; letter-spacing: .16em; }
 }
 
-/* The menu mounts a full-screen layer; keep it click-through until it opens
-   (same rule the Stats/About/Software pages use). */
-.works-site .sm-scope { height: 100dvh; inset: 0; pointer-events: none; position: fixed; width: 100vw; z-index: 90; }
-.works-site .sm-scope:has(.primary-menu[data-open]) { pointer-events: auto; }
 
 /* Scrolled content fades out under the fixed header instead of colliding with it. */
 .works-subpage .works-stage::before {

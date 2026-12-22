@@ -242,56 +242,6 @@ function WorksFooter({onNavigate}) { return <footer className="works-footer"><di
 
 function DocsPage({onNavigate}) { return <PageFrame kicker="Licensed code and notes" title="Docs" intro="The original project and certification source library—preserved in its project history, then organized into focused, expandable files."><CodeLibrary onNavigate={onNavigate}/></PageFrame>; }
 
-const TERMINAL_PAGES = [
-  ["Projects", "/works/projects.html"], ["Docs", "/works/docs.html"], ["Certifications", "/works/certifications.html"],
-  ["Learning Sources", "/works/learningsources.html"], ["About", "/works/about.html"],
-];
-
-function TerminalResult({result,onNavigate}) {
-  return <section className="works-portfolio-terminal-result"><h3>{result.title}</h3>{result.lines?.map((line,index)=><p key={`${line}-${index}`}>{line}</p>)}{result.items&&<ul>{result.items.map((item)=><li key={item}>{item}</li>)}</ul>}{result.links&&<div className="works-terminal-links">{result.links.map(([label,path])=><button key={path} type="button" onClick={()=>onNavigate(path)}>{label}<span>↗</span></button>)}</div>}</section>;
-}
-
-function PortfolioTerminal({onNavigate}) {
-  const [open,setOpen]=useState(false),[expanded,setExpanded]=useState(false),[value,setValue]=useState("");
-  const [entries,setEntries]=useState([{command:"",result:{title:"Welcome to Arub's Portfolio Terminal",lines:["Type help to see available commands."]}}]);
-  const [commandHistory,setCommandHistory]=useState([]),[historyIndex,setHistoryIndex]=useState(-1);
-  const inputRef=useRef(null),outputRef=useRef(null);
-  useEffect(()=>{if(!open)return undefined;const timer=window.setTimeout(()=>inputRef.current?.focus({preventScroll:true}),180);return()=>window.clearTimeout(timer);},[open]);
-  useEffect(()=>{if(open&&outputRef.current)outputRef.current.scrollTo({top:outputRef.current.scrollHeight,behavior:"smooth"});},[entries,open]);
-  useEffect(()=>{const keydown=(event)=>{if(event.key==="Escape"&&open)setOpen(false);};window.addEventListener("keydown",keydown);return()=>window.removeEventListener("keydown",keydown);},[open]);
-  const answer=(raw)=>{
-    const command=raw.trim(); if(!command)return;
-    const [name,...args]=command.split(/\s+/); const cmd=name.toLowerCase();
-    if(cmd==="clear"){setEntries([{command:"",result:{title:"Terminal cleared",lines:["Type help to see available commands."]}}]);return;}
-    let result;
-    if(cmd==="help") result={title:"Available Commands",items:["help — show this command guide","projects — show detailed project info","docs — open technical documentation","certifs — show certifications","sources — show learning resources","about — information about me","contact — contact details and profiles","ls — list portfolio pages","time — current local date and time","whoami — identify this visitor","echo [text] — print text","clear — clear the terminal"]};
-    else if(cmd==="projects") result={title:"Projects",items:["School website revamp — HTML, CSS, and JavaScript","Islamic Inheritance Calculator — original Python terminal application","Mathematical & Utility GUI — original Tkinter application","MySQL Query Executor & Visualizer — Python, Tkinter, and SQL","Khan Academy JavaScript archive","Digital portfolio"],links:[["Open Projects","/works/projects.html"]]};
-    else if(cmd==="docs") result={title:"Documentation",lines:["The source library contains organized, expandable files for every original project and both Python certifications."],links:[["Open Docs","/works/docs.html"]]};
-    else if(cmd==="certifications"||cmd==="certifs") result={title:"Certifications",items:CERTIFICATIONS.map((cert)=>`${cert.title} — ${cert.date}`),links:[["Open Certifications","/works/certifications.html"]]};
-    else if(cmd==="learning"||cmd==="sources") result={title:"Learning Sources",lines:["Languages, platforms, communities, editors, and AI tools that have shaped how I build."],links:[["Open Learning Sources","/works/learningsources.html"]]};
-    else if(cmd==="about") result={title:"About",lines:["I'm Arub, an engineering student with a passion for creating digital experiences that are both functional and beautiful.","This portfolio records projects, certifications, and documentation from 2017 to the present day."],links:[["Open About","/works/about.html"]]};
-    else if(cmd==="contact") result={title:"Contact",items:["Email — arubbinali@outlook.com","Discord — doaor","GitHub — arubbinali","LinkedIn — arubbinali"],links:[["Open About","/works/about.html"]]};
-    else if(cmd==="time") result={title:"Current Date & Time",lines:[new Date().toLocaleString("en-US",{dateStyle:"full",timeStyle:"long"})]};
-    else if(cmd==="whoami") result={title:"You Are",lines:["A visitor exploring Arub's digital portfolio.","Status — Curious Explorer · Access — Public Viewer"]};
-    else if(cmd==="echo") result={title:"Echo",lines:[args.length?args.join(" "):"Usage: echo [text]"]};
-    else if(cmd==="ls") result={title:"Portfolio Pages",links:TERMINAL_PAGES};
-    else result={title:"Command Not Found",lines:[`Command not found: ${command}`,"Type help for available commands."]};
-    setEntries((current)=>[...current,{command,result}]);
-  };
-  const submit=(event)=>{event.preventDefault();const command=value.trim();if(!command)return;setCommandHistory((current)=>[...current,command]);setHistoryIndex(-1);setValue("");answer(command);};
-  const historyKey=(event)=>{if(!commandHistory.length)return;if(event.key==="ArrowUp"){event.preventDefault();const next=Math.min(historyIndex+1,commandHistory.length-1);setHistoryIndex(next);setValue(commandHistory[commandHistory.length-1-next]);}else if(event.key==="ArrowDown"){event.preventDefault();const next=historyIndex-1;setHistoryIndex(next);setValue(next<0?"":commandHistory[commandHistory.length-1-next]);}};
-  return <>
-    <button className="works-terminal-trigger" type="button" onClick={()=>setOpen(true)} aria-label="Open portfolio terminal"><span aria-hidden="true">›_</span><em>Terminal</em></button>
-    <div className={`works-terminal-backdrop ${open?"is-open":""}`} aria-hidden={!open} inert={!open} data-lenis-prevent onMouseDown={(event)=>{if(event.target===event.currentTarget)setOpen(false)}}>
-      <section className={`works-portfolio-terminal ${expanded?"is-expanded":""}`} role="dialog" aria-modal="true" aria-label="Portfolio terminal">
-        <header><div><i/><i/><i/><strong>arub@portfolio:~</strong></div><nav><button type="button" onClick={()=>setExpanded((current)=>!current)} aria-label={expanded?"Restore terminal":"Expand terminal"}>{expanded?"↙":"↗"}</button><button type="button" onClick={()=>setOpen(false)} aria-label="Close terminal">×</button></nav></header>
-        <div className="works-portfolio-terminal-output" ref={outputRef} data-lenis-prevent data-lenis-prevent-wheel>{entries.map((entry,index)=><React.Fragment key={`${entry.command}-${index}`}>{entry.command&&<p className="works-terminal-command"><span>$&gt;</span>{entry.command}</p>}<TerminalResult result={entry.result} onNavigate={(path)=>{setOpen(false);onNavigate(path)}}/></React.Fragment>)}</div>
-        <form onSubmit={submit}><span>$&gt;</span><input ref={inputRef} value={value} onChange={(event)=>setValue(event.target.value)} onKeyDown={historyKey} autoComplete="off" spellCheck="false" aria-label="Terminal command" placeholder="type a command…"/></form>
-      </section>
-    </div>
-  </>;
-}
-
 function WorksHome({onNavigate}) { return <div className="works-home-hub"><div className="works-home-core"><p className="works-home-kicker">doaor · selected work · 2017—present</p><h1 className="works-home-name">Arub bin Ali</h1><span className="works-home-role">Software Engineering student at Monash University Malaysia, building with Python, the web and AI.</span></div><nav className="works-home-links" aria-label="Portfolio pages">{WORKS_PAGES.map((page,index)=><a className="works-home-node" href={`/works/${page.id}`} key={page.id} onClick={(event)=>{event.preventDefault();onNavigate(`/works/${page.id}`)}}><small>{String(index+1).padStart(2,"0")}</small><strong>{page.title}</strong><span>{page.summary}</span></a>)}</nav><a className="works-legacy-link" href="/old/">View my previous portfolio <span aria-hidden="true">→</span></a></div>; }
 
 function pageKey(pathname) { const leaf = pathname.split("/").filter(Boolean).pop()?.toLowerCase() || ""; if (!leaf || leaf === "works" || leaf === "index.html" || leaf === "index") return "home"; return leaf.replace(/\.html$/, ""); }
@@ -333,7 +283,6 @@ export default function Works() {
     {showContent && <>
       <PrimaryHomeLink />
       <PrimaryMenu current="my works" />
-      <PortfolioTerminal onNavigate={enterRoute}/>
     </>}
     <div className={`main-content works-stage ${showContent ? "fade-in" : "hidden"} ${leaving ? "is-leaving" : ""}`} data-search-focused={searchFocused}>
       <WorksSearch currentKey={key} onNavigate={enterRoute} onFocusChange={setSearchFocused}/>

@@ -60,7 +60,7 @@ function createTab() {
   };
 }
 
-export default function GatewayTerminal({ destinations, onExit, active: isActive = true }) {
+export default function GatewayTerminal({ destinations, onExit, onNavigate, onMinimizedChange, restoreCount = 0, active: isActive = true }) {
   const navigate = useNavigate();
   const sections = useMemo(() => makeSections(destinations), [destinations]);
 
@@ -215,7 +215,7 @@ export default function GatewayTerminal({ destinations, onExit, active: isActive
       : item)));
 
     if (!result.effect) return;
-    if (result.effect.type === "navigate") navigate(result.effect.route, { state: { skipIntro: true } });
+    if (result.effect.type === "navigate") goTo(result.effect.route);
     if (result.effect.type === "exit") requestClose();
     if (result.effect.type === "theme") applyTheme(result.effect.value);
   };
@@ -232,7 +232,7 @@ export default function GatewayTerminal({ destinations, onExit, active: isActive
     if (!isTouch) focusInput();
   };
 
-  const goTo = (route) => navigate(route, { state: { skipIntro: true } });
+  const goTo = (route) => (onNavigate ? onNavigate(route) : navigate(route, { state: { skipIntro: true } }));
 
   const openTab = () => {
     if (atLimit) {
@@ -517,7 +517,7 @@ export default function GatewayTerminal({ destinations, onExit, active: isActive
 
   useEffect(() => {
     const onShortcut = (event) => {
-      if (!isActive) return;
+      if (!isActive || minimized) return;
       if (!(event.ctrlKey || event.metaKey || event.altKey)) return;
       if (event.ctrlKey && event.altKey) return;
       const key = event.key.toLowerCase();
@@ -528,7 +528,10 @@ export default function GatewayTerminal({ destinations, onExit, active: isActive
     };
     window.addEventListener("keydown", onShortcut);
     return () => window.removeEventListener("keydown", onShortcut);
-  }, [isActive]);
+  }, [isActive, minimized]);
+
+  useEffect(() => { onMinimizedChange?.(minimized); }, [minimized, onMinimizedChange]);
+  useEffect(() => { if (restoreCount) setMinimized(false); }, [restoreCount]);
 
   const renderSegment = (segment, index) => {
     if (segment.run) return <button key={index} type="button" className="mg-term-run" onClick={() => runQuick(segment.run)}>{segment.text}</button>;

@@ -16,23 +16,10 @@
   outline: 2px solid var(--primary-accent);
   outline-offset: 5px;
 }
-:is(.stats-page,.about-primary-page,.software-page) .primary-home-link {
-  top: max(22px,env(safe-area-inset-top));
-  left: max(var(--primary-pad),env(safe-area-inset-left));
-  min-height: 44px;
-}
-:is(.stats-page,.about-primary-page,.software-page) .primary-menu .staggered-menu-header {
-  padding: max(22px,env(safe-area-inset-top)) max(var(--primary-pad),env(safe-area-inset-right)) 0;
-}
-:is(.stats-page,.about-primary-page,.software-page) .primary-menu .sm-toggle { min-height:44px; }
 .primary-menu .sm-socials-link { min-height:44px; display:inline-flex; align-items:center; }
 .primary-menu .sm-panel-itemWrap { padding:12px 10px; margin:-4px -10px; }
 @media(max-width:600px) {
   :is(.stats-page,.about-primary-page,.software-page) { --primary-pad:20px; }
-  :is(.stats-page,.about-primary-page,.software-page) .primary-menu .staggered-menu-panel {
-    width:100%; padding:110px 28px max(32px,env(safe-area-inset-bottom));
-    background:rgba(5,7,12,.55)!important;
-  }
 }
 @media(max-height:500px) and (orientation:landscape) {
   .primary-menu .staggered-menu-panel { padding-top:84px!important; }

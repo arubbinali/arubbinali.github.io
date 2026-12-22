@@ -1,7 +1,9 @@
 import React from "react";
 import StaggeredMenu from "../@/components/StaggeredMenu";
 import { isComingSoon } from "../data/comingSoon.mjs";
+import { loadTerminal, openTerminal } from "../terminal/openTerminal";
 import "./primaryMenu.css";
+import "./siteHeader.css";
 
 export const PRIMARY_MENU_ITEMS = [
   { label: "Light", ariaLabel: "Open Light", link: "/main", soon: isComingSoon("light") },
@@ -16,8 +18,12 @@ const SOCIAL_ITEMS = [
   { label: "Discord", link: "https://discord.gg/MhAPygZpQQ" },
 ];
 
-export default function PrimaryMenu({ current = "" }) {
-  return <StaggeredMenu
+const preload = () => { loadTerminal().catch(() => {}); };
+
+export default function PrimaryMenu({ current = "", terminal = true }) {
+  return <>
+  {terminal && <button type="button" className="site-terminal-trigger" onPointerEnter={preload} onFocus={preload} onClick={openTerminal}>Terminal</button>}
+  <StaggeredMenu
     position="right"
     items={PRIMARY_MENU_ITEMS.map((item) => item.label.toLowerCase() === current.toLowerCase() ? { ...item, ariaLabel: `${item.ariaLabel} (current page)` } : item)}
     socialItems={SOCIAL_ITEMS}
@@ -31,5 +37,6 @@ export default function PrimaryMenu({ current = "" }) {
     accentColor="#00ffee"
     isFixed
     className="gateway-menu primary-menu"
-  />;
+  />
+  </>;
 }

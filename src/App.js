@@ -11,6 +11,7 @@ import History from "./pages/history";
 import Works from "./pages/works";
 import IntroAnimation from "./components/intro";
 import { installRoutePrefetch } from "./routePrefetch";
+import SiteTerminal from "./components/SiteTerminal";
 import ComingSoon from "./pages/comingSoon";
 import { isComingSoon, lockedSection } from "./data/comingSoon.mjs";
 
@@ -159,6 +160,7 @@ function App() {
       <SitePageTransition />
       <FirstVisitIntro />
       <AnimatedRoutes />
+      <SiteTerminal />
     </Router>
   );
 }

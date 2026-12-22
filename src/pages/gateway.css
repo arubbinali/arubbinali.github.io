@@ -51,17 +51,6 @@
   height: 100%;
   width: 100%;
 }
-
-.gateway-page > .sm-scope {
-  height: 100dvh;
-  inset: 0;
-  pointer-events: none;
-  position: fixed;
-  width: 100vw;
-  z-index: 40;
-}
-
-.gateway-page > .sm-scope:has(.gateway-menu[data-open]) { pointer-events:auto; }
 .gateway-menu::before { backdrop-filter:blur(7px); background:rgba(0,0,0,.14); content:""; inset:0; opacity:0; pointer-events:none; position:fixed; transition:opacity .45s ease; z-index:0; }
 .gateway-menu[data-open]::before { opacity:1; }
 .gateway-menu .sm-logo { visibility: hidden; }
@@ -74,7 +63,6 @@
 .gateway-page .gateway-menu .sm-toggle,
 .gateway-page .gateway-visit-counters,
 .gateway-page .gateway-feature-explorer { animation:gatewayMenuButtonIn 2.8s cubic-bezier(.16,1,.3,1) 1s both; }
-.gateway-page .gateway-menu .sm-toggle { font-size:1rem; font-weight:500; letter-spacing:-.025em; }
 .gateway-menu .staggered-menu-panel { background:transparent !important; border-left:1px solid rgba(255,255,255,.14); box-shadow:-24px 0 70px rgba(0,0,0,.16); color:#fff; font-family:"Montserrat","Helvetica Neue",Arial,sans-serif; -webkit-backdrop-filter:blur(18px) saturate(115%); backdrop-filter:blur(18px) saturate(115%); }
 .gateway-menu .staggered-menu-panel,
 .gateway-menu .staggered-menu-panel a,
