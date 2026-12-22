@@ -11,6 +11,7 @@ import History from "./pages/history";
 import Works from "./pages/works";
 import IntroAnimation from "./components/intro";
 import { installRoutePrefetch } from "./routePrefetch";
+import { setSmoothScroll } from "./smoothScroll";
 import SiteTerminal from "./components/SiteTerminal";
 import ComingSoon from "./pages/comingSoon";
 import { isComingSoon, lockedSection } from "./data/comingSoon.mjs";
@@ -141,6 +142,7 @@ function App() {
       },
     });
 
+    setSmoothScroll(lenis);
     let frameId;
 
     function raf(time) {
@@ -151,6 +153,7 @@ function App() {
     frameId = requestAnimationFrame(raf);
     return () => {
       cancelAnimationFrame(frameId);
+      setSmoothScroll(null);
       lenis.destroy();
     };
   }, []);

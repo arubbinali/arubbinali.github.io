@@ -135,6 +135,14 @@ export default function GatewayTerminal({ destinations, onExit, onNavigate, onMi
     if (document.activeElement !== input) input.focus({ preventScroll: true });
   };
 
+  // True while the reader is at the end of the output. Once they scroll up,
+  // nothing but their own typing or a new command brings them back down.
+  const followsOutput = useRef(true);
+  const onOutputScroll = () => {
+    const scroll = scrollRef.current;
+    if (scroll) followsOutput.current = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 40;
+  };
+
   const scrollToBottom = () => {
     const scroll = scrollRef.current;
     if (scroll) scroll.scrollTop = scroll.scrollHeight;
@@ -290,7 +298,6 @@ export default function GatewayTerminal({ destinations, onExit, onNavigate, onMi
     const selection = window.getSelection();
     if (selection && selection.toString().length) return;
     focusInput();
-    scrollToBottom();
   };
 
   useEffect(() => {
@@ -395,8 +402,9 @@ export default function GatewayTerminal({ destinations, onExit, onNavigate, onMi
     const root = sectionRef.current;
     if (!viewport || !root) return undefined;
     const sync = () => {
+      const follow = followsOutput.current;
       root.style.setProperty("--mg-visual-height", `${viewport.height}px`);
-      scrollToBottom();
+      if (follow) scrollToBottom();
     };
     sync();
     viewport.addEventListener("resize", sync);
@@ -688,7 +696,7 @@ useEffect(() => {
         {chrome}
 
         <div className={`mg-term-swap${switching ? " is-switching" : ""}`}>
-          <div className="mg-term-scroll" ref={scrollRef} data-lenis-prevent onPointerUp={handleBodyPointerUp}>
+          <div className="mg-term-scroll" ref={scrollRef} data-lenis-prevent onScroll={onOutputScroll} onPointerUp={handleBodyPointerUp}>
             <div className="mg-term-log" role="log" aria-live="polite">
               {active.entries.map(renderEntry)}
             </div>
@@ -718,8 +726,15 @@ useEffect(() => {
               pinToBottom();
             }}
             onKeyDown={(event) => {
+              if (event.key === "PageUp" || event.key === "PageDown") {
+                event.preventDefault();
+                scrollRef.current?.scrollBy({ top: (event.key === "PageUp" ? -0.85 : 0.85) * scrollRef.current.clientHeight, behavior: "smooth" });
+                return;
+              }
               onInputKeyDown(event);
-              pinToBottom();
+              // Only keys that edit or recall a command return to the prompt.
+              const edits = (event.key.length === 1 && !event.ctrlKey && !event.metaKey) || ["Enter", "Backspace", "Delete", "Tab", "ArrowUp", "ArrowDown"].includes(event.key);
+              if (edits) pinToBottom();
             }}
             aria-label="Terminal input"
             autoComplete="off"

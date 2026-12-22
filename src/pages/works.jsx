@@ -9,6 +9,7 @@ import PrimaryHomeLink from "../components/PrimaryHomeLink";
 import PrimaryMenu from "../components/PrimaryMenu";
 import DarkVeilPresets from "../components/DarkVeilPresets";
 import { isComingSoon } from "../data/comingSoon.mjs";
+import { onSectionLink, scrollToSection } from "../smoothScroll";
 import ProjectDemo, { DemoClip } from "../demos/ProjectDemo";
 import SearchResults from "../components/SearchResults";
 import AnimatedDetails, { DetailsRevealed } from "../components/AnimatedDetails";
@@ -67,7 +68,7 @@ function WorksSearch({ currentKey, onNavigate, onFocusChange }) {
     if (item.key === currentKey) {
       const targetId = item.id.includes("#") ? item.id.split("#")[1] : "works-page-top";
       window.history.replaceState(window.history.state, "", `${window.location.pathname}#${targetId}`);
-      requestAnimationFrame(() => document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "center" }));
+      requestAnimationFrame(() => scrollToSection(targetId));
       return;
     }
     onNavigate(target);
@@ -97,7 +98,7 @@ const DOC_GROUPS = [
 function CodeLibrary({onNavigate}) {
   const openInternal=(event,path)=>{event.preventDefault();onNavigate(path);};
   return <div className="works-docs-layout">
-    <aside className="works-docs-index"><small>On this page</small>{DOC_GROUPS.map((group,index)=><a key={group.id} href={'#'+group.id}><span>{String(index+1).padStart(2,"0")}</span>{group.title}</a>)}</aside>
+    <aside className="works-docs-index"><small>On this page</small>{DOC_GROUPS.map((group,index)=><a key={group.id} href={'#'+group.id} onClick={onSectionLink}><span>{String(index+1).padStart(2,"0")}</span>{group.title}</a>)}</aside>
     <div className="works-code-library">{DOC_GROUPS.map((group,groupIndex)=>{const snippets=WORKS_CODE_SNIPPETS.filter((item)=>item.section===group.id.replace(/-/g," "));return <React.Fragment key={group.id}>
       {(groupIndex===0||groupIndex===4)&&<header className={`works-docs-chapter ${groupIndex===4?"is-certifications":"is-projects"}`}><small>{groupIndex===0?"Original builds":"Certification notes"}</small><h2>{groupIndex===0?"Projects":"Certifications"}</h2><span>{groupIndex===0?"Source preserved project by project.":"Study notes retained with their original credentials."}</span></header>}
       <section className="works-code-group" id={group.id}><header><small>{group.eyebrow}</small><h2>{group.title}</h2><p>{group.note}</p></header>
@@ -174,7 +175,7 @@ const PROJECT_SECTIONS = [
 function ProjectsPage({onNavigate}) {
   const internal = (event, path) => { event.preventDefault(); onNavigate(path); };
   return <PageFrame kicker="Work, with its history intact" title="Projects" intro="A showcase of my original projects, their development history, demonstrations, and documentation."><div className="works-docs-layout">
-    <aside className="works-docs-index"><small>On this page</small>{PROJECT_SECTIONS.map((section,index)=><a key={section.id} href={'#'+section.id}><span>{String(index+1).padStart(2,"0")}</span>{section.title}</a>)}</aside>
+    <aside className="works-docs-index"><small>On this page</small>{PROJECT_SECTIONS.map((section,index)=><a key={section.id} href={'#'+section.id} onClick={onSectionLink}><span>{String(index+1).padStart(2,"0")}</span>{section.title}</a>)}</aside>
     <div className="works-project-list">
     <article id="school">
       <small>01 · Website · approved 16 November 2024</small>
@@ -255,7 +256,17 @@ export default function Works() {
   const [leaving, setLeaving] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const timerRef = useRef(null);
-  useEffect(() => { setLeaving(false); setShowContent(true); window.scrollTo({ top: 0, behavior: "auto" }); if(location.hash){window.setTimeout(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:"smooth",block:"start"}),80);} }, [location.pathname, location.hash]);
+  const shownPath = useRef(null);
+  useEffect(() => {
+    setLeaving(false);
+    setShowContent(true);
+    // Start at the top only on a new page, never for a link within this one.
+    if (shownPath.current !== location.pathname) window.scrollTo({ top: 0, behavior: "auto" });
+    shownPath.current = location.pathname;
+    if (!location.hash) return undefined;
+    const timer = window.setTimeout(() => scrollToSection(location.hash.slice(1)), 120);
+    return () => window.clearTimeout(timer);
+  }, [location.pathname, location.hash]);
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
   useEffect(() => {
     if (!showContent || isHome) return undefined;

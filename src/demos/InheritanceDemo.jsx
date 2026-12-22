@@ -21,7 +21,7 @@ function loadRuntime(onStep) {
       const pyodide = await window.loadPyodide({ indexURL: PYODIDE });
       onStep("Installing rich and art…");
       await pyodide.loadPackage("micropip");
-      await pyodide.runPythonAsync("import micropip\nawait micropip.install(['rich', 'art'])");
+      await pyodide.runPythonAsync("import micropip\nawait micropip.install(['rich==15.0.0', 'art==6.5'])");
       return pyodide;
     })();
     runtime.catch(() => { runtime = null; });
