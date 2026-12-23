@@ -1,17 +1,4 @@
-/* Homepage intro: who this is and where to go next, under the doaor wordmark. */
-.mg-intro {
-  animation: mgIntroIn 1s cubic-bezier(.16, 1, .3, 1) .35s both;
-  color: rgba(244, 246, 248, .78);
-  font-family: "Montserrat", "Helvetica Neue", Arial, sans-serif;
-  font-size: clamp(.86rem, 1.3vw, 1.05rem);
-  font-weight: 400;
-  letter-spacing: .02em;
-  line-height: 1.6;
-  margin: .4rem auto 1.6rem;
-  max-width: 36rem;
-  text-align: center;
-}
-.mg-intro span { color: #00ffee; margin: 0 .35em; }
+/* Homepage buttons: where to go next, under the doaor wordmark. */
 .mg-cta {
   animation: mgIntroIn 1s cubic-bezier(.16, 1, .3, 1) .55s both;
   display: flex;
@@ -53,4 +40,4 @@
 .mg-cta a:hover .mg-cta-icon, .mg-cta a:focus-visible .mg-cta-icon { transform: translateX(3px); }
 .mg-cta a[target="_blank"]:hover .mg-cta-icon, .mg-cta a[target="_blank"]:focus-visible .mg-cta-icon { transform: translate(2px, -2px); }
 @keyframes mgIntroIn { from { filter: blur(6px); opacity: 0; transform: translateY(12px); } to { filter: none; opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .mg-intro, .mg-cta { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mg-cta { animation: none; } }
