@@ -60,7 +60,7 @@ function createTab() {
   };
 }
 
-export default function GatewayTerminal({ destinations, onExit, onNavigate, onMinimizedChange, restoreCount = 0, active: isActive = true }) {
+export default function GatewayTerminal({ destinations, onExit, onCloseStart, onNavigate, onMinimizedChange, restoreCount = 0, active: isActive = true }) {
   const navigate = useNavigate();
   const sections = useMemo(() => makeSections(destinations), [destinations]);
 
@@ -177,6 +177,7 @@ export default function GatewayTerminal({ destinations, onExit, onNavigate, onMi
     if (closing) return;
     if (!isActive) return;
     setClosing(true);
+    onCloseStart?.();
     window.clearTimeout(closingTimer.current);
     closingTimer.current = window.setTimeout(() => {
       if (!isActive) { setClosing(false); return; }
