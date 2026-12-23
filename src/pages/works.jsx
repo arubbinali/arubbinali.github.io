@@ -1,10 +1,12 @@
 import React, { memo, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import Lenis from "lenis";
 import "../App.css";
 import "./gateway.css";
 import "./works.css";
 import "./works-primary.css";
+import "./works-search.css";
 import PrimaryHomeLink from "../components/PrimaryHomeLink";
 import PrimaryMenu from "../components/PrimaryMenu";
 import DarkVeilPresets from "../components/DarkVeilPresets";
@@ -54,16 +56,56 @@ const SEARCH_ITEMS = [
 
 function SearchIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.4"/><path d="m16 16 4 4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>; }
 
-function WorksSearch({ currentKey, onNavigate, onFocusChange }) {
+const IS_APPLE = typeof navigator !== "undefined" && /mac|iphone|ipad|ipod/i.test(navigator.userAgentData?.platform || navigator.platform || "");
+
+// `expandable` starts as a round icon that unrolls into the bar (works-search.css).
+// Without it the bar is always open, as on the main Works page.
+function WorksSearch({ currentKey, onNavigate, onFocusChange, expandable = false }) {
+  const [expanded, setExpanded] = useState(!expandable);
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const shellRef = useRef(null);
+  const inputRef = useRef(null);
+  const triggerRef = useRef(null);
   const normalized = query.trim().toLowerCase();
   const results = useMemo(() => normalized ? SEARCH_ITEMS.filter((item) => `${item.title} ${item.summary}`.toLowerCase().includes(normalized)).slice(0, 10) : [], [normalized]);
-  useEffect(() => { const close = (event) => { if (!shellRef.current?.contains(event.target)) setFocused(false); }; document.addEventListener("pointerdown", close); return () => document.removeEventListener("pointerdown", close); }, []);
+  // Rendered synchronously so the field takes focus inside the tap or key press;
+  // phones only show their keyboard when that happens.
+  const expand = () => {
+    flushSync(() => setExpanded(true));
+    inputRef.current?.focus({ preventScroll: true });
+  };
+  // Only an empty bar rolls back up; typed text always stays visible.
+  const collapse = () => {
+    if (!expandable || normalized) return false;
+    setQuery("");
+    setExpanded(false);
+    return true;
+  };
+  const collapseRef = useRef(collapse);
+  collapseRef.current = collapse;
+  useEffect(() => {
+    const close = (event) => {
+      if (shellRef.current?.contains(event.target)) return;
+      setFocused(false);
+      collapseRef.current();
+    };
+    const shortcut = (event) => {
+      const combo = IS_APPLE ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+      if (!combo || event.shiftKey || event.altKey || event.key.toLowerCase() !== "k" || event.defaultPrevented) return;
+      // Leave it alone while the terminal or the menu covers the page.
+      if (shellRef.current?.closest("[inert]") || document.querySelector(".primary-menu[data-open]")) return;
+      event.preventDefault();
+      expand();
+      inputRef.current?.select();
+    };
+    document.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", shortcut);
+    return () => { document.removeEventListener("pointerdown", close); window.removeEventListener("keydown", shortcut); };
+  }, []);
   useEffect(() => { if (onFocusChange) onFocusChange(focused); }, [focused, onFocusChange]);
   const open = (item) => {
-    setFocused(false); setQuery("");
+    setFocused(false); setQuery(""); setExpanded(!expandable);
     const target = `/works/${item.id}`;
     if (item.key === currentKey) {
       const targetId = item.id.includes("#") ? item.id.split("#")[1] : "works-page-top";
@@ -73,11 +115,28 @@ function WorksSearch({ currentKey, onNavigate, onFocusChange }) {
     }
     onNavigate(target);
   };
-  return <div className={`light-search-shell works-search-shell ${focused ? "has-results" : ""}`} ref={shellRef}
-    onFocus={() => setFocused(true)}
-    onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
-    onKeyDown={(event) => { if (event.key === "Escape") { setFocused(false); event.target.blur(); } }}>
-    <label className="light-search"><SearchIcon/><input type="search" value={query} onClick={() => setFocused(true)} onChange={(event) => { setQuery(event.target.value); setFocused(true); }} placeholder="Search the portfolio" aria-label="Search the portfolio"/>{query && <button type="button" aria-label="Clear search" onClick={() => setQuery("")}>×</button>}</label>
+  const onKeyDown = (event) => {
+    if (event.key !== "Escape" || !expanded) return;
+    if (!expandable) { setFocused(false); event.target.blur(); return; }
+    event.preventDefault();
+    // First Esc clears what was typed, the next one closes the bar.
+    if (normalized) { setQuery(""); inputRef.current?.focus({ preventScroll: true }); return; }
+    setFocused(false);
+    flushSync(collapse);
+    triggerRef.current?.focus({ preventScroll: true });
+  };
+  const shortcutKeys = IS_APPLE ? "Meta+K" : "Control+K";
+  return <div className={`light-search-shell works-search-shell ${expandable ? "is-expandable" : ""} ${expanded ? "is-expanded" : ""} ${focused ? "has-results" : ""}`} ref={shellRef} role="search"
+    onFocus={(event) => { if (event.target !== triggerRef.current) setFocused(true); }}
+    onBlur={(event) => { if (event.currentTarget.contains(event.relatedTarget)) return; setFocused(false); if (event.relatedTarget) collapse(); }}
+    onKeyDown={onKeyDown}>
+    {!expanded && <button ref={triggerRef} className="works-search-trigger" type="button" aria-label="Search the portfolio" aria-expanded="false" aria-keyshortcuts={shortcutKeys} onClick={expand}/>}
+    <label className="light-search" inert={!expanded}>
+      <SearchIcon/>
+      <input ref={inputRef} type="search" value={query} onClick={() => setFocused(true)} onChange={(event) => { setQuery(event.target.value); setFocused(true); }} placeholder="Search the portfolio" aria-label="Search the portfolio" aria-keyshortcuts={shortcutKeys}/>
+      {query ? <button type="button" aria-label="Clear search" onClick={() => { setQuery(""); inputRef.current?.focus({ preventScroll: true }); }}>×</button> : <kbd aria-hidden="true">{IS_APPLE ? "⌘K" : "Ctrl K"}</kbd>}
+    </label>
+    <span className="works-search-status" role="status">{focused && normalized ? `${results.length} ${results.length === 1 ? "result" : "results"}` : ""}</span>
     <SearchResults open={focused && (Boolean(normalized) || !isComingSoon("light"))} className="light-search-results works-search-results">
       {!normalized && !isComingSoon("light") && <button className="light-search-result is-available is-pinned" type="button" onClick={() => { setFocused(false); onNavigate("/light"); }}><strong>Light</strong><span>Open the writing and da'wah library.</span><small>∞</small></button>}
       {normalized && results.map((item, index) => <button className="light-search-result is-available" key={`${item.id}-${item.title}`} style={{ "--result-index": index }} type="button" onClick={() => open(item)}><strong>{item.title}</strong><span>{item.summary}</span><small>↗</small></button>)}
@@ -296,7 +355,7 @@ export default function Works() {
       <PrimaryMenu current="my works" />
     </>}
     <div className={`main-content works-stage ${showContent ? "fade-in" : "hidden"} ${leaving ? "is-leaving" : ""}`} data-search-focused={searchFocused}>
-      <WorksSearch currentKey={key} onNavigate={enterRoute} onFocusChange={setSearchFocused}/>
+      <WorksSearch expandable={!isHome} currentKey={key} onNavigate={enterRoute} onFocusChange={setSearchFocused}/>
       <div className="works-search-content search-focus-content">{!isHome && <WorksNav currentKey={key} onNavigate={enterRoute}/>}{page}{!isHome && <WorksFooter onNavigate={enterRoute}/>}</div>
     </div>
   </div>;
