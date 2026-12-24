@@ -1,0 +1,23 @@
+[
+  {
+    "id": "raptor",
+    "name": "Raptor",
+    "line": "F-22 dogfights over an island chain",
+    "cover": "covers/raptor.jpg",
+    "ready": true
+  },
+  {
+    "id": "guns",
+    "name": "Guns",
+    "line": "Eight guns and a range out to 1000 m",
+    "cover": "covers/guns.jpg",
+    "ready": true
+  },
+  {
+    "id": "bulwark",
+    "name": "Bulwark",
+    "line": "Tank battles on five maps, any hull with any gun",
+    "cover": "covers/bulwark.jpg",
+    "ready": true
+  }
+]
