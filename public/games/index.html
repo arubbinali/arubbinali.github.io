@@ -8,8 +8,9 @@
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:500 14px/1.55 Montserrat,sans-serif;overflow-x:hidden}
 #art{position:fixed;inset:0;overflow:hidden}
-#art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% 50%;opacity:0;transition:opacity .6s;animation:drift 24s ease-in-out infinite alternate}
-#art img.on{opacity:1}
+#art img,#art video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% 50%;opacity:0;transition:opacity .6s}
+#art img{animation:drift 24s ease-in-out infinite alternate}
+#art img.on,#art video.on{opacity:1}
 #art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,6,10,.86),rgba(3,6,10,.5) 38%,transparent 68%)}
 @keyframes drift{to{transform:scale(1.05)}}
 main{position:relative;min-height:100vh;display:flex;align-items:center;padding:32px clamp(24px,6vw,96px)}
@@ -30,10 +31,15 @@ span.go{color:var(--dim)}
 <main><div class="col"><h1>GAMES</h1><p>Little games that run in your browser. Pick one and play.</p><ul id="list"></ul><p class="note">yes these are vibe coded and are still under development :)</p></div></main>
 <script>
 fetch('games.json').then(r=>r.json()).then(games=>{
-  const art=document.querySelector('#art'),list=document.querySelector('#list'),covers={};
-  const show=id=>{if(covers[id])for(const k in covers)covers[k].classList.toggle('on',k===id);};
+  const art=document.querySelector('#art'),list=document.querySelector('#list'),covers={},clips={};
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData;
+  // the cover shows at once, the moving clip loads when a game is picked and fades in over it
+  let now;
+  const show=id=>{if(!covers[id]||id===now)return;now=id;for(const k in covers)covers[k].classList.toggle('on',k===id);
+    for(const k in clips){const v=clips[k];if(k===id){if(!v.src)v.src=v.dataset.src;v.play().then(()=>{if(now===k)v.classList.add('on');}).catch(()=>{});}else{v.classList.remove('on');v.pause();}}};
   for(const g of games){
-    if(g.ready&&g.cover){const i=new Image();i.alt='';i.src=g.cover;covers[g.id]=i;art.append(i);}
+    if(g.ready&&g.cover){const i=new Image();i.alt='';i.src=g.cover;covers[g.id]=i;art.append(i);
+      if(g.clip&&!still){const v=document.createElement('video');v.muted=v.loop=v.playsInline=true;v.preload='none';v.dataset.src=g.clip;clips[g.id]=v;art.append(v);}}
     const li=document.createElement('li'),row=document.createElement(g.ready?'a':'span'),line=document.createElement('small');
     row.className='go';line.textContent=g.line;row.append(g.name,line);
     if(g.ready){row.href=`${g.id}/`;row.onmouseenter=row.onfocus=()=>show(g.id);}
