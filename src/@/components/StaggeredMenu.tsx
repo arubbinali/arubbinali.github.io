@@ -31,6 +31,14 @@ export interface StaggeredMenuProps {
   onMenuClose?: () => void;
 }
 
+// Touch screens have no hover, so a tap shows "Coming soon" for a moment.
+const peekSoon = (event: React.MouseEvent<HTMLButtonElement>) => {
+  const item = event.currentTarget;
+  window.clearTimeout(Number(item.dataset.peek));
+  item.classList.add('is-peeked');
+  item.dataset.peek = String(window.setTimeout(() => item.classList.remove('is-peeked'), 1600));
+};
+
 export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
   position = 'right',
   colors = ['#B497CF', '#5227FF'],
@@ -577,9 +585,15 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
                       aria-label={`${it.label}, coming soon`}
                       aria-disabled="true"
                       data-index={idx + 1}
+                      onClick={peekSoon}
                     >
-                      <span className="sm-panel-itemLabel">{it.label}</span>
-                      <span className="sm-panel-soon" aria-hidden="true">Coming soon</span>
+                      <span className="sm-soon-front">
+                        <span className="sm-panel-itemLabel">
+                          {it.label}
+                          <svg className="sm-soon-lock" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+                        </span>
+                      </span>
+                      <span className="sm-soon-back" aria-hidden="true">Coming soon</span>
                     </button> : <a
                       className="sm-panel-item relative text-black font-semibold text-[4rem] cursor-pointer leading-none tracking-[-2px] uppercase transition-[background,color] duration-150 ease-linear inline-block no-underline pr-[1.4em]"
                       href={it.link}
