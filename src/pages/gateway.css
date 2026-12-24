@@ -62,7 +62,7 @@
 .gateway-menu .staggered-menu-header { font-family:"Montserrat","Helvetica Neue",Arial,sans-serif; }
 .gateway-page .gateway-menu .sm-toggle,
 .gateway-page .gateway-visit-counters,
-.gateway-page .gateway-feature-explorer { animation:gatewayMenuButtonIn 2.8s cubic-bezier(.16,1,.3,1) 1s both; }
+.gateway-page .gateway-feature-explorer { animation:gatewayMenuButtonIn 2.8s cubic-bezier(.16,1,.3,1) 1s backwards; }
 .gateway-menu .staggered-menu-panel { background:transparent !important; border-left:1px solid rgba(255,255,255,.14); box-shadow:-24px 0 70px rgba(0,0,0,.16); color:#fff; font-family:"Montserrat","Helvetica Neue",Arial,sans-serif; -webkit-backdrop-filter:blur(18px) saturate(115%); backdrop-filter:blur(18px) saturate(115%); }
 .gateway-menu .staggered-menu-panel,
 .gateway-menu .staggered-menu-panel a,

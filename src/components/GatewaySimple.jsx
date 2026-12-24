@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import LogoLoop from "../@/components/LogoLoop";
 import { Link } from "react-router-dom";
 import { SiCplusplus, SiJavascript, SiLinux, SiPython, SiReact, SiTailwindcss, SiTypescript } from "react-icons/si";
@@ -24,12 +24,14 @@ const ease = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 -
 // The heading with the tech logo loop and the buttons under it. Scrolling takes it apart:
 // the heading goes to the top of the screen and the buttons to the bottom.
 export default function GatewaySimple({ active = true, stage }) {
-  const root = useRef(null), brand = useRef(null), cta = useRef(null);
+  const root = useRef(null), brand = useRef(null), word = useRef(null), logos = useRef(null), cta = useRef(null);
+  const [docked, setDocked] = useState(false);
 
   useEffect(() => {
     const node = root.current;
-    let dock = -1, half = 0;
+    let dock = -1, half = 0, shine = 0, since = 0;
     const measure = () => {
+      if (!brand.current) return; // the page is on its way out
       const middle = (el) => el.offsetTop + el.offsetHeight / 2;
       const width = window.innerWidth, gutter = brand.current.closest("main").querySelector(".mg-mode").offsetLeft;
       const row = cta.current.firstElementChild.offsetWidth * DOCKED, left = document.querySelector(".gateway-breathing")?.getBoundingClientRect().right || 0;
@@ -42,12 +44,22 @@ export default function GatewaySimple({ active = true, stage }) {
     };
     const size = new ResizeObserver(measure);
     [node, brand.current, cta.current].forEach((el) => size.observe(el));
-    const stop = stage.watch(() => {
+    const stop = stage.watch((_, dt) => {
       const next = ease((stage.p - 0.04) / 0.5);
-      if (Math.abs(next - dock) > 0.0005) {
+      const there = next === 0 || next === 1;
+      if (Math.abs(next - dock) > (there ? 0 : 0.0005)) {
         dock = next;
-        node.style.setProperty("--dock", dock.toFixed(4));
-        node.classList.toggle("is-docked", dock > 0.5);
+        for (const { current } of [brand, logos, cta]) current.style.setProperty("--dock", dock.toFixed(4));
+        node.toggleAttribute("data-moving", !there);
+        setDocked(dock > 0.5);
+      }
+      // A light goes through the word. Each step draws the letters and their glow again, so
+      // it takes no more of them than the eye needs, together with the scene's pictures.
+      since += dt;
+      if (since > 0.06 && stage.kind === "live" && !stage.holding && !stage.paused) {
+        shine = (shine + since / 6) % 1;
+        since = 0;
+        word.current.style.backgroundPosition = `${(shine * 200).toFixed(1)}% 50%`;
       }
       // The line of dust leaves room for the words.
       const { scene } = stage;
@@ -58,15 +70,15 @@ export default function GatewaySimple({ active = true, stage }) {
 
   return <section
     ref={root}
-    className={`mg-index${active ? "" : " is-inactive"}`}
+    className={`mg-index${active ? "" : " is-inactive"}${docked ? " is-docked" : ""}`}
     aria-hidden={!active}
     inert={!active || undefined}>
     <div className="mg-index-inner">
-      <div className="mg-brand-wrap" ref={brand}><h1 className="mg-brand">doaor</h1></div>
-      <div className="mg-dock-logos"><div className="mg-logos">
+      <div className="mg-brand-wrap" ref={brand}><h1 className="mg-brand" ref={word}>doaor</h1></div>
+      <div className="mg-dock-logos" ref={logos}><div className="mg-logos">
         <LogoLoop
           logos={TECH_LOGOS}
-          speed={100}
+          speed={active && !docked ? 100 : 0}
           direction="left"
           logoHeight={48}
           gap={56}
