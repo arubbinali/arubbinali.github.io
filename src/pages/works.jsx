@@ -2,6 +2,7 @@ import React, { memo, useContext, useEffect, useMemo, useRef, useState } from "r
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import Lenis from "lenis";
+import { FiArrowRight } from "react-icons/fi";
 import "../App.css";
 import "./gateway.css";
 import "./works.css";
@@ -53,6 +54,9 @@ const SEARCH_ITEMS = [
   { id: "projects.html#mysql", key: "projects", title: "SQL Query Executor", summary: "The original MySQL Query Executor and Visualizer prototype." },
   { id: "projects.html#bonus", key: "projects", title: "Bonus projects", summary: "Khan Academy JavaScript projects and this digital portfolio." },
 ];
+
+// The same arrow as the main page buttons, on every Works pill button.
+function ActionArrow() { return <FiArrowRight aria-hidden="true" className="works-action-arrow"/>; }
 
 function SearchIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.4"/><path d="m16 16 4 4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>; }
 
@@ -162,7 +166,7 @@ function CodeLibrary({onNavigate}) {
       {(groupIndex===0||groupIndex===4)&&<header className={`works-docs-chapter ${groupIndex===4?"is-certifications":"is-projects"}`}><small>{groupIndex===0?"Original builds":"Certification notes"}</small><h2>{groupIndex===0?"Projects":"Certifications"}</h2><span>{groupIndex===0?"Source preserved project by project.":"Study notes retained with their original credentials."}</span></header>}
       <section className="works-code-group" id={group.id}><header><small>{group.eyebrow}</small><h2>{group.title}</h2><p>{group.note}</p></header>
         {snippets.map((item,index)=><AnimatedDetails className={`works-code-widget ${group.id==="school-docs"?"is-preview-only":""} ${item.code.split("\n").length>400?"is-large":""}`} key={item.id} style={{ "--card-index": groupIndex+index }} summary={<><span><small>{String(index+1).padStart(2,"0")} · Source file</small><strong>{item.title}</strong></span><em>{item.language}</em><i aria-hidden="true">+</i></>}><CodePane item={item} previewOnly={group.id==="school-docs"}/></AnimatedDetails>)}
-        <div className="works-docs-actions">{group.source&&<a href={group.source} target="_blank" rel="noreferrer">GitHub source ↗</a>}<a href={group.project} onClick={(event)=>openInternal(event,group.project)}>{groupIndex<4?"View project":"View certification"} →</a></div>
+        <div className="works-docs-actions">{group.source&&<a href={group.source} target="_blank" rel="noreferrer">GitHub source <ActionArrow/></a>}<a href={group.project} onClick={(event)=>openInternal(event,group.project)}>{groupIndex<4?"View project":"View certification"} <ActionArrow/></a></div>
       </section>
     </React.Fragment>})}</div>
   </div>;
@@ -215,7 +219,7 @@ function AboutPage({onNavigate}) {
 
 function LearningPage() { return <PageFrame kicker="A learning trail" title="Learning Sources" intro="The languages, platforms, tools, and communities that have shaped how I build."><div className="works-learning-grid">{LEARNING_GROUPS.map((group, index) => <section className="works-learning-card" key={group.title} style={{ "--card-index": index }}><small>{String(index + 1).padStart(2, "0")}</small><h2>{group.title}</h2><div>{group.items.map(([label, href]) => <a href={href} target="_blank" rel="noreferrer" key={label}>{label}<i>↗</i></a>)}</div></section>)}</div></PageFrame>; }
 
-function CertificationsPage({onNavigate}) { return <PageFrame kicker="Credentials, with context" title="Certifications" intro="A concise record of professional programs and verified Python foundations."><div className="works-cert-list">{CERTIFICATIONS.map((cert, index) => <article id={cert.id} key={cert.id} style={{ "--card-index": index }}><div className="works-cert-copy"><small>{cert.short} · {cert.date}</small><h2>{cert.title}</h2><p>{cert.body}</p><div className="works-docs-actions works-cert-actions"><a href={cert.href} target="_blank" rel="noreferrer">View credential ↗</a>{cert.docs !== false && cert.id !== "ibm" && <a href={`/works/docs.html#${cert.id}-docs`} onClick={(event)=>{event.preventDefault();onNavigate(`/works/docs.html#${cert.id}-docs`)}}>Docs →</a>}</div></div><img src={cert.image} alt={`${cert.title} certificate`} loading="lazy"/></article>)}</div></PageFrame>; }
+function CertificationsPage({onNavigate}) { return <PageFrame kicker="Credentials, with context" title="Certifications" intro="A concise record of professional programs and verified Python foundations."><div className="works-cert-list">{CERTIFICATIONS.map((cert, index) => <article id={cert.id} key={cert.id} style={{ "--card-index": index }}><div className="works-cert-copy"><small>{cert.short} · {cert.date}</small><h2>{cert.title}</h2><p>{cert.body}</p><div className="works-docs-actions works-cert-actions"><a href={cert.href} target="_blank" rel="noreferrer">View credential <ActionArrow/></a>{cert.docs !== false && cert.id !== "ibm" && <a href={`/works/docs.html#${cert.id}-docs`} onClick={(event)=>{event.preventDefault();onNavigate(`/works/docs.html#${cert.id}-docs`)}}>Docs <ActionArrow/></a>}</div></div><img src={cert.image} alt={`${cert.title} certificate`} loading="lazy"/></article>)}</div></PageFrame>; }
 
 function ProjectVideo({src,title,poster}) { return <AnimatedDetails className="works-media-widget" summary={<><span><small>Original application</small><strong>{title}</strong></span><i>+</i></>}><div><video controls playsInline preload="metadata" poster={poster ? legacyAsset(`img/${poster}`) : undefined}><source src={legacyAsset(src)} type="video/mp4"/>Your browser does not support embedded video.</video></div></AnimatedDetails>; }
 
@@ -243,7 +247,7 @@ function ProjectsPage({onNavigate}) {
       <p>The complete main page is embedded below so it can be explored directly and compared with the school's website as it appeared on that date.</p>
       <div className="school-site-frame"><iframe src={legacyAsset("for%20site/move/main.html")} title="School website project" loading="lazy"/></div>
       <ProjectFacts duration="150+ hours · 2.5 months"><ul><li>Dark mode</li><li>Interactive navigation, buttons, and footer</li><li>Modern widget shadows and visual system</li><li>Smoother transitions and fluid animations</li><li>Color variants and enhanced typography</li></ul></ProjectFacts>
-      <div className="works-actions"><a href={legacyAsset("for%20site/move/main.html")} target="_blank" rel="noreferrer">See Website ↗</a><a href="https://web.archive.org/web/20241116012342/https://pisjes.edu.sa/" target="_blank" rel="noreferrer">16 November 2024 archive ↗</a><a href="/works/docs.html#school-docs" onClick={(event)=>internal(event,"/works/docs.html#school-docs")}>Docs →</a></div>
+      <div className="works-actions"><a href={legacyAsset("for%20site/move/main.html")} target="_blank" rel="noreferrer">See Website <ActionArrow/></a><a href="https://web.archive.org/web/20241116012342/https://pisjes.edu.sa/" target="_blank" rel="noreferrer">16 November 2024 archive <ActionArrow/></a><a href="/works/docs.html#school-docs" onClick={(event)=>internal(event,"/works/docs.html#school-docs")}>Docs <ActionArrow/></a></div>
     </article>
     <article id="inheritance">
       <small>02 · Python · November 2021 · Grade 9</small>
@@ -255,7 +259,7 @@ function ProjectsPage({onNavigate}) {
       <ProjectVideo src="vid/inheritance.mp4" poster="inheritance.webp" title="Original Inheritance Calculator"/>
       <div className="works-detail-grid"><LegacyDetail title="Input Details"><p>The program prompts you to indicate the following:</p><ul><li>13 inputs on relationship count (spouse, children, grandchildren, siblings, etc.)</li><li>Wealth</li><li>Zakat</li><li>Mehr</li><li>Loan</li><li>Will</li></ul></LegacyDetail><LegacyDetail title="Display Layouts"><p>The shares of the heirs are presented as:</p><ul><li>Text</li><li>Percentages and fractions of each heir's share</li><li>Tree structure</li><li>Table structure</li><li>Array format</li><li>Pie chart</li></ul></LegacyDetail><LegacyDetail title="Project Features"><ul><li>Complex validations and exceptions</li><li>Multiple libraries for a graphical, user-friendly terminal interface</li><li>Loading bars, colors, and emojis</li><li>Accurately implemented Islamic inheritance laws</li></ul></LegacyDetail></div>
       <ProjectFacts duration="90+ hours · 29 days"/>
-      <div className="works-actions"><a href="/works/docs.html#inheritance-docs" onClick={(event)=>internal(event,"/works/docs.html#inheritance-docs")}>Docs →</a></div>
+      <div className="works-actions"><a href="/works/docs.html#inheritance-docs" onClick={(event)=>internal(event,"/works/docs.html#inheritance-docs")}>Docs <ActionArrow/></a></div>
     </article>
     <article id="mathlab">
       <small>03 · Python · Tkinter · November 2023 · Grade 11</small>
@@ -266,7 +270,7 @@ function ProjectsPage({onNavigate}) {
       <ProjectDemo id="mathlab" file="MathLab-GUI.exe"/>
       <div className="works-media-grid"><ProjectVideo src="vid/gui_main.mp4" poster="mathlabgui.webp" title="About the original application"/><ProjectVideo src="vid/gui_code.mp4" poster="mathlabgui.webp" title="Original code overview"/><ProjectVideo src="vid/mathlabgui.mp4" poster="mathlabgui.webp" title="Original MathLab GUI"/></div>
       <ProjectFacts duration="120+ hours · 2 months"/>
-      <div className="works-actions"><a href="/works/docs.html#gui-docs" onClick={(event)=>internal(event,"/works/docs.html#gui-docs")}>Docs →</a></div>
+      <div className="works-actions"><a href="/works/docs.html#gui-docs" onClick={(event)=>internal(event,"/works/docs.html#gui-docs")}>Docs <ActionArrow/></a></div>
     </article>
     <article id="mysql">
       <small>04 · Python · CustomTkinter · SQL · September 2024</small>
@@ -277,7 +281,7 @@ function ProjectsPage({onNavigate}) {
       <ProjectDemo id="mysql" file="MySQL-Query-Visualizer.exe"/>
       <div className="works-media-grid"><ProjectVideo src="vid/dmlexecutor.mp4" poster="dbgui.webp" title="Original DML Executor"/><ProjectVideo src="vid/dqlexecutor.mp4" poster="dbgui.webp" title="Original DQL Executor"/><ProjectVideo src="vid/tabledescription.mp4" poster="dbgui.webp" title="Original Table Description"/></div>
       <ProjectFacts duration="100+ hours · 1.5 months"/>
-      <div className="works-actions"><a href="/works/docs.html#mysql-docs" onClick={(event)=>internal(event,"/works/docs.html#mysql-docs")}>Docs →</a></div>
+      <div className="works-actions"><a href="/works/docs.html#mysql-docs" onClick={(event)=>internal(event,"/works/docs.html#mysql-docs")}>Docs <ActionArrow/></a></div>
     </article>
     <article id="bonus">
       <small>05 · Archive · 2017—present</small>
@@ -288,7 +292,7 @@ function ProjectsPage({onNavigate}) {
       <h3 className="works-project-subtitle">My Digital Portfolio (This Website)</h3>
       <p>A compilation showcasing all my professional <strong>solo projects</strong>, <strong>group projects</strong>, <strong>certifications</strong> and <strong>docs</strong>. Learn more <a href="/works/about.html" onClick={(event)=>internal(event,"/works/about.html")}>about</a> the website.</p>
       <p>All showcased work on the website is from <strong>2017 to the present day</strong>.</p>
-      <div className="works-actions"><a href="https://www.khanacademy.org/computer-programming/a-compilation-of-my-mini-js-programs-2017-2020/6623482539327488" target="_blank" rel="noreferrer">Open compilation ↗</a><a href="/works/about.html" onClick={(event)=>internal(event,"/works/about.html")}>About this portfolio →</a></div>
+      <div className="works-actions"><a href="https://www.khanacademy.org/computer-programming/a-compilation-of-my-mini-js-programs-2017-2020/6623482539327488" target="_blank" rel="noreferrer">Open compilation <ActionArrow/></a><a href="/works/about.html" onClick={(event)=>internal(event,"/works/about.html")}>About this portfolio <ActionArrow/></a></div>
     </article>
     </div>
   </div></PageFrame>;
