@@ -22,4 +22,7 @@ The text of every page in one file: https://doaor.com/llms-full.txt
 - [Email](mailto:arubbinali@outlook.com): arubbinali@outlook.com
 - [LinkedIn](https://www.linkedin.com/in/arubbinali/): linkedin.com/in/arubbinali
 - [GitHub](https://github.com/arubbinali): github.com/arubbinali
-- [Project source code](https://github.com/arubbinali/github-projects)
+- [Source code: Islamic Inheritance Calculator](https://github.com/arubbinali/islamic-inheritance-calculator)
+- [Source code: Mathematical & Utility GUI](https://github.com/arubbinali/mathlab-gui)
+- [Source code: MySQL Query Executor & Visualizer](https://github.com/arubbinali/query-visualizer)
+- [Source code: This website](https://github.com/arubbinali/arubbinali.github.io)

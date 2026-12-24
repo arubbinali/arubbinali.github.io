@@ -51,6 +51,21 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
+    "hash": "3093757",
+    "date": "2026-12-24T17:23:58+05:00",
+    "message": "style: keep the doaor wordmark readable over every veil colour"
+  },
+  {
+    "hash": "c115151",
+    "date": "2026-12-24T17:23:57+05:00",
+    "message": "style: use the main page arrow on every Works button"
+  },
+  {
+    "hash": "0f29d85",
+    "date": "2026-12-24T15:04:12+05:00",
+    "message": "deploy: expanding search, About button, terminal close fade"
+  },
+  {
     "hash": "7fb78e9",
     "date": "2026-12-23T10:20:35+05:00",
     "message": "fix: fade the terminal out when it closes over a page"
@@ -94,20 +109,5 @@ export const SITE_COMMITS = [
     "hash": "0651ecb",
     "date": "2026-12-22T13:14:38Z",
     "message": "feat: main page terminal upgrade, menu gutter fix, and Light/Software marked coming soon site-wide"
-  },
-  {
-    "hash": "d6f78e9",
-    "date": "2026-12-22T13:01:34Z",
-    "message": "feat: 'On this page' sidebar on Projects; fix sticky positioning site-wide"
-  },
-  {
-    "hash": "9774971",
-    "date": "2026-12-22T06:43:34Z",
-    "message": "tidy: polynomial solver lint"
-  },
-  {
-    "hash": "b329249",
-    "date": "2026-12-22T06:41:04Z",
-    "message": "redesign round 3: live project demos, preview clips, Windows app builds, works page nav and header fixes"
   }
 ];

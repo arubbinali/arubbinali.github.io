@@ -138,7 +138,7 @@ Project Features
 
 Project duration 90+ hours · 29 days
 
-[Docs](https://doaor.com/works/docs.html#inheritance-docs)
+[GitHub source](https://github.com/arubbinali/islamic-inheritance-calculator) [Docs](https://doaor.com/works/docs.html#inheritance-docs)
 
 03 · Python · Tkinter · November 2023 · Grade 11
 
@@ -150,7 +150,7 @@ I presented it with [Shariq](https://github.com/shariqnauman/) and [Ahmad](https
 
 Project duration 120+ hours · 2 months
 
-[Docs](https://doaor.com/works/docs.html#gui-docs)
+[GitHub source](https://github.com/arubbinali/mathlab-gui) [Docs](https://doaor.com/works/docs.html#gui-docs)
 
 04 · Python · CustomTkinter · SQL · September 2024
 
@@ -162,7 +162,7 @@ This was a private group project completed with [Ahmad](https://github.com/Badar
 
 Project duration 100+ hours · 1.5 months
 
-[Docs](https://doaor.com/works/docs.html#mysql-docs)
+[GitHub source](https://github.com/arubbinali/query-visualizer) [Docs](https://doaor.com/works/docs.html#mysql-docs)
 
 05 · Archive · 2017—present
 
@@ -180,7 +180,7 @@ A compilation showcasing all my professional solo projects, group projects, cert
 
 All showcased work on the website is from 2017 to the present day.
 
-[Open compilation](https://www.khanacademy.org/computer-programming/a-compilation-of-my-mini-js-programs-2017-2020/6623482539327488) [About this portfolio](https://doaor.com/works/about.html)
+[Open compilation](https://www.khanacademy.org/computer-programming/a-compilation-of-my-mini-js-programs-2017-2020/6623482539327488) [About this portfolio](https://doaor.com/works/about.html) [GitHub source](https://github.com/arubbinali/arubbinali.github.io)
 
 ---
 
@@ -222,7 +222,7 @@ Inheritance.py · 2,222 source lines
 
 Inheritance.py python
 
-[GitHub source](https://github.com/arubbinali/github-projects/blob/main/Islamic%20Inheritance%20Calculator/Inheritance.py) [View project](https://doaor.com/works/projects.html#inheritance)
+[GitHub source](https://github.com/arubbinali/islamic-inheritance-calculator) [View project](https://doaor.com/works/projects.html#inheritance)
 
 Python · Tkinter
 
@@ -232,7 +232,7 @@ MathLab GUI.py · 2,334 source lines
 
 MathLab GUI.py python
 
-[GitHub source](https://github.com/arubbinali/github-projects/blob/main/Mathematical%20%26%20Utility%20GUI%20software/MathLab%20GUI.py) [View project](https://doaor.com/works/projects.html#mathlab)
+[GitHub source](https://github.com/arubbinali/mathlab-gui) [View project](https://doaor.com/works/projects.html#mathlab)
 
 Python · SQL
 
@@ -248,7 +248,7 @@ DMLExecutor.py python
 
 TableDescription.py python
 
-[GitHub source](https://github.com/arubbinali/github-projects/tree/main/MySQL%20Workbench%20(Prototype)) [View project](https://doaor.com/works/projects.html#mysql)
+[GitHub source](https://github.com/arubbinali/query-visualizer) [View project](https://doaor.com/works/projects.html#mysql)
 
 Certification notes
 
