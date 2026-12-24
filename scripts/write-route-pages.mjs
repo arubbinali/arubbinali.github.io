@@ -7,6 +7,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { REPOS } from "../src/data/repos.mjs";
 import { lockedSection } from "../src/data/comingSoon.mjs";
 import { PROFILE } from "../src/terminal/site.mjs";
 import { contentSecurityPolicy } from "./security.mjs";
@@ -104,7 +105,7 @@ for (const [file, path, openTitle, openDescription] of ROUTES) {
 }
 
 const summary = open.map(([, path, title, description]) => `- [${path === "/" ? "Home" : title.split(" | ")[0]}](${SITE}${path}): ${description}`).join("\n");
-await writeFile(join(build, "llms.txt"), `# doaor: ${PROFILE.name}\n\n> ${PROFILE.headline}. ${PROFILE.bio.join(" ")}\n\nThe text of every page in one file: ${SITE}/llms-full.txt\n\n## Pages\n\n${summary}\n\n## Elsewhere\n\n${PROFILE.contact.filter(([, , href]) => href).map(([label, value, href]) => `- [${label}](${href}): ${value}`).join("\n")}\n- [Project source code](https://github.com/arubbinali/github-projects)\n`);
+await writeFile(join(build, "llms.txt"), `# doaor: ${PROFILE.name}\n\n> ${PROFILE.headline}. ${PROFILE.bio.join(" ")}\n\nThe text of every page in one file: ${SITE}/llms-full.txt\n\n## Pages\n\n${summary}\n\n## Elsewhere\n\n${PROFILE.contact.filter(([, , href]) => href).map(([label, value, href]) => `- [${label}](${href}): ${value}`).join("\n")}\n${Object.values(REPOS).map(({ title, url }) => `- [Source code: ${title}](${url})`).join("\n")}\n`);
 await writeFile(join(build, "llms-full.txt"), `${full.join("\n\n---\n\n")}\n`);
 await writeFile(join(build, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${open.map(([, path]) => `  <url><loc>${SITE}${path}</loc></url>`).join("\n")}\n</urlset>\n`);
 console.log(`Wrote ${ROUTES.length} route pages, llms.txt, llms-full.txt and sitemap.xml.`);

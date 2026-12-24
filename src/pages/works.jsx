@@ -12,6 +12,7 @@ import PrimaryHomeLink from "../components/PrimaryHomeLink";
 import PrimaryMenu from "../components/PrimaryMenu";
 import DarkVeilPresets from "../components/DarkVeilPresets";
 import { isComingSoon } from "../data/comingSoon.mjs";
+import { REPOS } from "../data/repos.mjs";
 import { onSectionLink, scrollToSection } from "../smoothScroll";
 import ProjectDemo, { DemoClip } from "../demos/ProjectDemo";
 import SearchResults from "../components/SearchResults";
@@ -57,6 +58,7 @@ const SEARCH_ITEMS = [
 
 // The same arrow as the main page buttons, on every Works pill button.
 function ActionArrow() { return <FiArrowRight aria-hidden="true" className="works-action-arrow"/>; }
+function GitHubSource({repo}) { return <a href={repo.url} target="_blank" rel="noreferrer" aria-label={`GitHub source: ${repo.title}`}>GitHub source <ActionArrow/></a>; }
 
 function SearchIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.4"/><path d="m16 16 4 4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>; }
 
@@ -151,9 +153,9 @@ function WorksSearch({ currentKey, onNavigate, onFocusChange, expandable = false
 
 const DOC_GROUPS = [
   { id:"school-docs", icon:"project", eyebrow:"Web project", title:"My School's Revamped Website", note:"HTML, CSS, and JavaScript · 3,270 source lines", project:"/works/projects.html#school" },
-  { id:"inheritance-docs", icon:"python", eyebrow:"Python project", title:"Islamic Inheritance Calculator", note:"Inheritance.py · 2,222 source lines", source:"https://github.com/arubbinali/github-projects/blob/main/Islamic%20Inheritance%20Calculator/Inheritance.py", project:"/works/projects.html#inheritance" },
-  { id:"gui-docs", icon:"python", eyebrow:"Python · Tkinter", title:"Mathematical & Utility GUI", note:"MathLab GUI.py · 2,334 source lines", source:"https://github.com/arubbinali/github-projects/blob/main/Mathematical%20%26%20Utility%20GUI%20software/MathLab%20GUI.py", project:"/works/projects.html#mathlab" },
-  { id:"mysql-docs", icon:"server", eyebrow:"Python · SQL", title:"MySQL Query Executor & Visualizer", note:"Four modules · 731 source lines", source:"https://github.com/arubbinali/github-projects/tree/main/MySQL%20Workbench%20(Prototype)", project:"/works/projects.html#mysql" },
+  { id:"inheritance-docs", icon:"python", eyebrow:"Python project", title:"Islamic Inheritance Calculator", note:"Inheritance.py · 2,222 source lines", source:REPOS.inheritance.url, project:"/works/projects.html#inheritance" },
+  { id:"gui-docs", icon:"python", eyebrow:"Python · Tkinter", title:"Mathematical & Utility GUI", note:"MathLab GUI.py · 2,334 source lines", source:REPOS.mathlab.url, project:"/works/projects.html#mathlab" },
+  { id:"mysql-docs", icon:"server", eyebrow:"Python · SQL", title:"MySQL Query Executor & Visualizer", note:"Four modules · 731 source lines", source:REPOS.mysql.url, project:"/works/projects.html#mysql" },
   { id:"pcap-docs", icon:"certification", eyebrow:"Certification notes", title:"PCAP", note:"Associate Python notes · 6,257 source lines", source:"https://github.com/arubbinali/docs/blob/main/Python%20Institute/PCAP/PCAP.py", project:"/works/certifications.html#pcap" },
   { id:"pcep-docs", icon:"certification", eyebrow:"Certification notes", title:"PCEP", note:"Entry-level Python notes · 1,541 source lines", source:"https://github.com/arubbinali/docs/blob/main/Python%20Institute/PCEP/PCEP.py", project:"/works/certifications.html#pcep" },
 ];
@@ -259,7 +261,7 @@ function ProjectsPage({onNavigate}) {
       <ProjectVideo src="vid/inheritance.mp4" poster="inheritance.webp" title="Original Inheritance Calculator"/>
       <div className="works-detail-grid"><LegacyDetail title="Input Details"><p>The program prompts you to indicate the following:</p><ul><li>13 inputs on relationship count (spouse, children, grandchildren, siblings, etc.)</li><li>Wealth</li><li>Zakat</li><li>Mehr</li><li>Loan</li><li>Will</li></ul></LegacyDetail><LegacyDetail title="Display Layouts"><p>The shares of the heirs are presented as:</p><ul><li>Text</li><li>Percentages and fractions of each heir's share</li><li>Tree structure</li><li>Table structure</li><li>Array format</li><li>Pie chart</li></ul></LegacyDetail><LegacyDetail title="Project Features"><ul><li>Complex validations and exceptions</li><li>Multiple libraries for a graphical, user-friendly terminal interface</li><li>Loading bars, colors, and emojis</li><li>Accurately implemented Islamic inheritance laws</li></ul></LegacyDetail></div>
       <ProjectFacts duration="90+ hours · 29 days"/>
-      <div className="works-actions"><a href="/works/docs.html#inheritance-docs" onClick={(event)=>internal(event,"/works/docs.html#inheritance-docs")}>Docs <ActionArrow/></a></div>
+      <div className="works-actions"><GitHubSource repo={REPOS.inheritance}/><a href="/works/docs.html#inheritance-docs" onClick={(event)=>internal(event,"/works/docs.html#inheritance-docs")}>Docs <ActionArrow/></a></div>
     </article>
     <article id="mathlab">
       <small>03 · Python · Tkinter · November 2023 · Grade 11</small>
@@ -270,7 +272,7 @@ function ProjectsPage({onNavigate}) {
       <ProjectDemo id="mathlab" file="MathLab-GUI.exe"/>
       <div className="works-media-grid"><ProjectVideo src="vid/gui_main.mp4" poster="mathlabgui.webp" title="About the original application"/><ProjectVideo src="vid/gui_code.mp4" poster="mathlabgui.webp" title="Original code overview"/><ProjectVideo src="vid/mathlabgui.mp4" poster="mathlabgui.webp" title="Original MathLab GUI"/></div>
       <ProjectFacts duration="120+ hours · 2 months"/>
-      <div className="works-actions"><a href="/works/docs.html#gui-docs" onClick={(event)=>internal(event,"/works/docs.html#gui-docs")}>Docs <ActionArrow/></a></div>
+      <div className="works-actions"><GitHubSource repo={REPOS.mathlab}/><a href="/works/docs.html#gui-docs" onClick={(event)=>internal(event,"/works/docs.html#gui-docs")}>Docs <ActionArrow/></a></div>
     </article>
     <article id="mysql">
       <small>04 · Python · CustomTkinter · SQL · September 2024</small>
@@ -281,7 +283,7 @@ function ProjectsPage({onNavigate}) {
       <ProjectDemo id="mysql" file="MySQL-Query-Visualizer.exe"/>
       <div className="works-media-grid"><ProjectVideo src="vid/dmlexecutor.mp4" poster="dbgui.webp" title="Original DML Executor"/><ProjectVideo src="vid/dqlexecutor.mp4" poster="dbgui.webp" title="Original DQL Executor"/><ProjectVideo src="vid/tabledescription.mp4" poster="dbgui.webp" title="Original Table Description"/></div>
       <ProjectFacts duration="100+ hours · 1.5 months"/>
-      <div className="works-actions"><a href="/works/docs.html#mysql-docs" onClick={(event)=>internal(event,"/works/docs.html#mysql-docs")}>Docs <ActionArrow/></a></div>
+      <div className="works-actions"><GitHubSource repo={REPOS.mysql}/><a href="/works/docs.html#mysql-docs" onClick={(event)=>internal(event,"/works/docs.html#mysql-docs")}>Docs <ActionArrow/></a></div>
     </article>
     <article id="bonus">
       <small>05 · Archive · 2017—present</small>
@@ -292,7 +294,7 @@ function ProjectsPage({onNavigate}) {
       <h3 className="works-project-subtitle">My Digital Portfolio (This Website)</h3>
       <p>A compilation showcasing all my professional <strong>solo projects</strong>, <strong>group projects</strong>, <strong>certifications</strong> and <strong>docs</strong>. Learn more <a href="/works/about.html" onClick={(event)=>internal(event,"/works/about.html")}>about</a> the website.</p>
       <p>All showcased work on the website is from <strong>2017 to the present day</strong>.</p>
-      <div className="works-actions"><a href="https://www.khanacademy.org/computer-programming/a-compilation-of-my-mini-js-programs-2017-2020/6623482539327488" target="_blank" rel="noreferrer">Open compilation <ActionArrow/></a><a href="/works/about.html" onClick={(event)=>internal(event,"/works/about.html")}>About this portfolio <ActionArrow/></a></div>
+      <div className="works-actions"><a href="https://www.khanacademy.org/computer-programming/a-compilation-of-my-mini-js-programs-2017-2020/6623482539327488" target="_blank" rel="noreferrer">Open compilation <ActionArrow/></a><a href="/works/about.html" onClick={(event)=>internal(event,"/works/about.html")}>About this portfolio <ActionArrow/></a><GitHubSource repo={REPOS.portfolio}/></div>
     </article>
     </div>
   </div></PageFrame>;
