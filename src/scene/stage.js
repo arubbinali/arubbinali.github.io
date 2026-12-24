@@ -1,135 +1,315 @@
 // The link between the page and the scene. It knows how far the page is scrolled, starts
 // the scene once the page itself is there, and tells everyone who asks about each frame.
-import { LENGTH, fronts } from "./timeline.js";
-import { pickLevel } from "./quality.js";
+import { CHAPTERS, LENGTH, fronts } from "./timeline.js";
+import { Pace, RUNGS, limitsHere, ratioFor, tryOut } from "./quality.js";
+import { buildFirst } from "../idle.js";
+
+// While working on it: a running scene cannot take over new code, so the page starts over.
+if (process.env.NODE_ENV !== "production" && module.hot) module.hot.decline();
 
 const idle = (run) => (window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 600 }) : window.setTimeout(run, 120));
+const code = () => import("./index.js");
+
+// There is one scene, and it outlives the page a little: whoever opens another page often
+// comes back soon, and then finds it as it was.
+let making = null, farewell = 0;
+async function make() {
+  const [{ LivingScene }, limits] = await Promise.all([code(), limitsHere()]);
+  const canvas = document.createElement("canvas"), scene = new LivingScene({ canvas, count: RUNGS[limits.top].count });
+  try { await scene.init(); } catch (error) { scene.dispose(); throw error; }
+  return { scene, canvas, limits, found: null, interval: 0, moment: { time: 0, clock: 0, breath: 0 } };
+}
+function borrow() {
+  window.clearTimeout(farewell);
+  if (!making) { making = make(); making.catch(() => { making = null; }); }
+  return making;
+}
+function letGo() { const was = making; making = null; was?.then(({ scene }) => scene.dispose(), () => {}); }
+function giveBack() { window.clearTimeout(farewell); farewell = window.setTimeout(letGo, 120000); }
+
+// How the page shows the scene, and how many screens of scrolling that takes:
+//   live   it moves with the scroll and by itself
+//   still  one still for each chapter, for whoever asked their device for less motion, and
+//          for devices that are too slow for the real thing
+//   flat   a picture, where there is no graphics card to draw with
+export const SCREENS = { live: LENGTH + 1, still: CHAPTERS.length, flat: 1 };
+
+// With stills, each chapter has the same share of the way.
+const STOPS = CHAPTERS.map((chapter) => chapter.at), PARTS = STOPS.length - 1;
+const placeAt = (part) => { const i = Math.min(PARTS - 1, Math.floor(part)); return STOPS[i] + (STOPS[i + 1] - STOPS[i]) * (part - i); };
+const partAt = (p) => { let i = 0; while (i < PARTS - 1 && p > STOPS[i + 1]) i += 1; return i + (p - STOPS[i]) / (STOPS[i + 1] - STOPS[i]); };
 
 export class Stage {
   constructor() {
     this.p = 0; // 0 … LENGTH
+    this.kind = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "still" : "live";
+    this.onKind = () => {};
     this.scene = null;
     this.paused = false; // the terminal is in front
     this.holding = false; // the visitor asked it to hold its breath
     this.breath = 0.5; // 0 out … 1 in
     this.watchers = new Set();
     this.pointer = { x: 0, y: 0 };
+    this.top = null; // of the page, as far as it is scrolled
+    this.way = 0;
   }
+
+  become(kind) { if (kind !== this.kind) { this.kind = kind; this.way = 0; this.onKind(kind); } }
 
   // Calls back once per frame. Returns how to stop.
   watch(fn) { this.watchers.add(fn); return () => this.watchers.delete(fn); }
 
-  room() { return Math.max(1, document.documentElement.scrollHeight - window.innerHeight); }
+  // How far the page can scroll, and how far it is. Asking the browser makes it finish its
+  // layout there and then, so it is only asked when something changed.
+  room() { return this.way || (this.way = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)); }
 
-  scrolled() { return Math.min(LENGTH, Math.max(0, (window.scrollY / this.room()) * LENGTH)); }
+  scrolled() {
+    if (this.top === null) this.top = window.scrollY;
+    const share = this.kind === "flat" ? 0 : Math.min(1, Math.max(0, this.top / this.room()));
+    return this.kind === "still" ? placeAt(share * PARTS) : share * LENGTH;
+  }
 
-  scrollTop(p) { return (p / LENGTH) * this.room(); }
+  scrollTop(p) { return (this.kind === "still" ? partAt(p) / PARTS : p / LENGTH) * this.room(); }
 
-  // Is the screen paper at this place? (Pixels from the middle of the screen.)
-  onPaper(x, y) {
-    const shot = this.scene?.shot;
-    if (!shot || !shot.flood) return false;
-    const far = Math.hypot(x, y) * ((2 * Math.tan((shot.fov * Math.PI) / 360) * shot.distance) / window.innerHeight);
-    const { paper, dark } = fronts(shot);
-    return paper > far && dark < far;
+  // Is the screen paper at this place, and is the edge of the paper passing there right now?
+  // `away` is in pixels from the middle of the screen.
+  groundAt(away) {
+    const { shot, height } = this.scene, { paper, dark } = fronts(shot);
+    const far = away * ((2 * Math.tan((shot.fov * Math.PI) / 360) * shot.distance) / height);
+    const passing = (front) => Math.min(1, Math.max(0, 4 - (3 * Math.abs(far - front)) / (0.45 * Math.max(0, front) + 5)));
+    return { onPaper: paper > far && dark < far, firm: Math.max(passing(paper), passing(dark)) };
   }
 
   // Keeps data-tone on each part of the page in step with what is behind it: "dark", or
-  // "paper" while the scene shows as a negative. A part is a selector, or a pair of the
-  // element to mark and the element to look behind.
+  // "paper" while the scene shows as a negative. `look` says which elements to look behind,
+  // if not the marked one, and `solid` that a part brings its own ground.
   tint(root, parts) {
-    const marks = parts.map((part) => ({ mark: [].concat(part)[0], look: [].concat(part).pop(), tone: "", at: null }));
+    const marks = parts.map((part) => ({ look: part.mark, ...part, tone: "", at: null, ground: 0 }));
     const forget = () => { for (const m of marks) m.at = null; };
     window.addEventListener("resize", forget);
-    const stop = this.watch(() => {
+    let left = 0, marked = false;
+    const stop = this.watch((_, dt) => {
       const flipping = !this.paused && this.scene?.shot?.flood > 0;
-      for (const m of marks) {
-        let tone = "dark";
+      left = flipping ? 0.5 : left - dt;
+      if (left > 0 !== marked) { marked = left > 0; root.toggleAttribute("data-flipping", marked); }
+      marks.forEach((m, i) => {
+        let tone = "dark", firm = 0;
         if (flipping) {
           if (!m.at) {
-            const box = root.querySelector(m.look)?.getBoundingClientRect();
-            if (box) m.at = [box.left + box.width / 2 - window.innerWidth / 2, box.top + box.height / 2 - window.innerHeight / 2];
+            const seen = [...root.querySelectorAll(m.look)].filter((node) => window.getComputedStyle(node).visibility !== "hidden");
+            const boxes = seen.map((node) => node.getBoundingClientRect()), { width, height } = this.scene;
+            const [left, top, right, bottom] = ["left", "top", "right", "bottom"].map((side, k) => Math[k < 2 ? "min" : "max"](...boxes.map((box) => box[side])));
+            const x = (left + right - width) / 2, y = (top + bottom - height) / 2, w = (right - left) / 2, h = (bottom - top) / 2;
+            // Words close together turn at the same moment.
+            const beside = marks.find(({ at }) => at?.w && Math.abs(at.x - x) < at.w + w && Math.abs(at.y - y) < at.h + h + 40);
+            // Most of these are higher than their words, to be easy to touch.
+            m.at = boxes.length ? { x, y, w, h: Math.min(h, Math.max(8, h - 12)), away: beside ? beside.at.away : Math.hypot(x, y) } : { w: 0, away: 0 };
           }
-          if (m.at && this.onPaper(...m.at)) tone = "paper";
-        } else m.at = null;
-        if (tone === m.tone) continue;
+          const here = this.groundAt(m.at.away);
+          if (here.onPaper) tone = "paper";
+          if (m.at.w && !m.solid) firm = here.firm;
+          m.ground += ((here.onPaper ? 1 : 0) - m.ground) * (1 - Math.exp(-dt * 14));
+          this.scene.keepQuiet(i, m.at, m.ground, firm);
+        } else { m.at = null; m.ground = 0; }
+        if (tone === m.tone) return;
         const node = root.querySelector(m.mark);
         if (node) { node.dataset.tone = tone; m.tone = tone; }
-      }
+      });
     });
     return () => { stop(); window.removeEventListener("resize", forget); };
   }
 
   mount(host) {
-    let gone = false, frame = 0, last = 0;
-    const canvas = document.createElement("canvas");
-    host.append(canvas);
+    let gone = false, frame = 0, last = 0, resized = false, starts = 0;
+    let interval = 1000 / 60, quick = Infinity, phone = false, pace = null, touched = 0;
+    let moving = null, finest = null; // the rungs for a scene that moves, and for a still
+    if (process.env.NODE_ENV !== "production") window.doaorStage = this; // for measuring
 
     const fit = () => {
-      if (!this.scene?.ready) return;
-      const { clientWidth: w, clientHeight: h } = host;
-      if (w && h) this.scene.resize(w, h, Math.min(window.devicePixelRatio || 1, this.level.ratio));
+      const { clientWidth: w, clientHeight: h } = host, { scene, level } = this;
+      resized = false;
+      if (!scene?.ready || !w || !h) return;
+      scene.resize(w, h, ratioFor(level, w, h), level.trace);
+      if (pace) pace.size = [w, h];
     };
+    const use = (level) => { this.level = level; host.dataset.level = level.name; this.scene.setCount(level.count); fit(); };
+    const tell = (dt) => { for (const fn of this.watchers) fn(this, dt); };
+    // Screens faster than about 90 Hz are not filled, unless there is time to spare. On a
+    // phone that would only make it warm.
+    const spacing = () => (interval > 9.5 || (quick < interval * 0.55 && !phone) ? 0 : 9.5);
+    // The time there is for one picture: a whole number of the screen's own steps.
+    const goal = () => interval * Math.max(1, Math.ceil(spacing() / interval - 0.01));
+
+    const resting = (now) => phone && now - touched > 10000; // half as many pictures keep a phone cool
+    let drawn = 0;
+    const live = (now, gap, dt) => {
+      const { scene } = this;
+      const next = resting(now) ? null : pace.frame(gap, goal());
+      if (next) use(next);
+      scene.goal = this.scrolled();
+      scene.pointer.x = this.pointer.x;
+      scene.pointer.y = this.pointer.y;
+      scene.breathing = !this.holding;
+      scene.update(dt);
+      this.p = scene.camera.value;
+      this.breath = scene.breath;
+      tell(dt);
+      drawn += 1;
+      const { p } = this, { rung } = pace;
+      if (drawn % 15 || !scene.canTime) scene.draw();
+      else scene.timed().then((ms) => { if (pace.rung === rung && ms > 0) pace.took(ms, p); });
+    };
+
+    // Stills change with a soft fade. Whoever lets them breathe gets the idle motion too.
+    let shown = null, fading = 0;
+    const still = (now, dt) => {
+      const { scene } = this, { guest, stars } = scene, level = this.holding ? finest : moving;
+      if (level !== this.level) { use(level); resized = true; }
+      const want = { p: STOPS[Math.round(partAt(this.scrolled()))], visit: guest.id, point: stars.pointed };
+      const other = shown && (want.p !== shown.p || want.visit !== shown.visit);
+      if (other && !fading) { fading = now + 340; host.dataset.fading = ""; }
+      const turn = !shown || (other && now >= fading), again = !other && want.point !== shown?.point;
+      if (turn || resized || (again && this.holding)) {
+        if (turn) { shown = want; fading = 0; delete host.dataset.fading; }
+        shown.point = want.point;
+        if (resized) fit();
+        scene.pose({ ...shown, time: scene.time, clock: scene.clock, breath: scene.breathTime });
+        this.p = shown.p;
+        tell(dt);
+        scene.draw();
+      } else if (!this.holding && !other) {
+        scene.goal = shown.p;
+        scene.breathing = true;
+        scene.update(dt);
+        this.breath = scene.breath;
+        tell(dt);
+        scene.draw();
+      } else tell(dt);
+    };
+
+    // The time between two steps of this screen. While the page is busy it looks longer than
+    // it is, so it keeps being measured, and only ever gets shorter.
+    let before = 0, gaps = [], heard = null;
+    const listening = new Promise((done) => { heard = done; });
+    const listen = (now) => {
+      if (before) gaps.push(now - before);
+      before = now;
+      if (gaps.length < 30) return;
+      const step = Math.min(34, Math.max(4, gaps.sort((a, b) => a - b)[4]));
+      interval = heard ? step : Math.min(interval, step);
+      heard?.();
+      heard = null;
+      gaps = [];
+    };
+
     const loop = (now) => {
       frame = window.requestAnimationFrame(loop);
-      const dt = Math.min(0.05, (now - last) / 1000 || 0);
+      listen(now);
+      const gap = now - last;
+      if (gap < (resting(now) ? 28 : spacing())) return;
       last = now;
-      const goal = this.scrolled(), scene = this.scene;
-      if (scene?.ready && !this.paused && !document.hidden) {
-        scene.goal = goal;
-        scene.pointer.x = this.pointer.x;
-        scene.pointer.y = this.pointer.y;
-        scene.breathing = !this.holding;
-        scene.update(dt);
-        this.p = scene.camera.value;
-        this.breath = scene.breath;
-        for (const fn of this.watchers) fn(this, dt);
-        scene.draw();
-      } else {
-        this.p = goal;
-        for (const fn of this.watchers) fn(this, dt);
-      }
+      const dt = Math.min(0.2, gap / 1000 || 0);
+      if (!this.scene?.ready || this.paused || document.hidden) {
+        if (this.kind !== "still" || !this.scene) this.p = this.scrolled();
+        tell(dt);
+      } else if (this.kind === "still") still(now, dt);
+      else { if (resized) fit(); live(now, gap, dt); }
     };
+
+    const clear = () => {
+      this.scene = shown = null;
+      fading = 0;
+      for (const mark of ["ready", "level", "fading", "failed"]) delete host.dataset[mark];
+      host.replaceChildren();
+    };
+    let one = null;
+    const start = async () => {
+      if (gone) return;
+      try {
+        one = await borrow();
+        // A browser in the background takes its time with this, and it can also be found out later.
+        if (one.interval) interval = one.interval; else await Promise.race([listening, new Promise((done) => { window.setTimeout(done, 700); })]);
+        if (gone) return;
+        const { scene, canvas, limits } = one;
+        phone = limits.phone;
+        host.replaceChildren(canvas);
+        if (!one.found) {
+          one.found = await tryOut(scene, limits, goal(), (level) => {
+            const { clientWidth: w, clientHeight: h } = host;
+            scene.setCount(level.count);
+            scene.resize(w || 1, h || 1, ratioFor(level, w || 1, h || 1), level.trace);
+          });
+          if (gone) return;
+        }
+        const { found } = one;
+        if (found.ms > 600) throw new Error(`One picture takes ${Math.round(found.ms)} ms`);
+        if (found.ms > 45) this.become("still");
+        quick = found.ms;
+        pace = this.pace = new Pace(found.rung, found.top);
+        moving = RUNGS[found.rung];
+        finest = RUNGS[limits.top];
+        this.scene = scene;
+        use(this.kind === "still" ? finest : moving);
+        scene.pose(this.kind === "still" ? {} : { p: this.scrolled(), ...one.moment });
+        // A graphics driver can start over, after sleep for example. Then so does the scene.
+        scene.renderer.onDeviceLost = () => {
+          if (gone || this.scene !== scene) return;
+          clear();
+          letGo();
+          starts += 1;
+          if (starts < 3) start(); else fail(new Error("The graphics card keeps going away"));
+        };
+        touched = performance.now();
+        host.dataset.ready = "";
+      } catch (error) { if (!gone) fail(error); }
+    };
+    const fail = (error) => {
+      clear();
+      letGo();
+      host.dataset.failed = "";
+      this.become("flat");
+      if (process.env.NODE_ENV !== "production") console.warn("The scene could not start:", error);
+    };
+    const leave = () => {
+      const { scene } = this;
+      if (scene) {
+        one.moment = { time: scene.time, clock: scene.clock, breath: scene.breathTime };
+        one.found.rung = pace.rung;
+        one.interval = interval;
+        scene.visit(null);
+        scene.stars.point(null);
+        scene.renderer.onDeviceLost = letGo;
+      }
+      clear();
+      giveBack();
+    };
+
     const move = (event) => {
+      touched = performance.now();
       if (event.pointerType === "touch") return;
       this.pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
       this.pointer.y = 1 - (event.clientY / window.innerHeight) * 2;
     };
-
-    const start = async () => {
-      try {
-        const { LivingScene } = await import("./index.js");
-        if (gone) return;
-        this.level = await pickLevel();
-        const scene = new LivingScene({ canvas, count: this.level.count, traceScale: this.level.trace, scale: 1 });
-        await scene.init();
-        if (gone) { scene.dispose(); return; }
-        scene.setCount(this.level.count);
-        this.scene = scene;
-        fit();
-        for (const f of [scene.camera, scene.fast, scene.slow]) f.jump(this.scrolled());
-        host.dataset.ready = "";
-      } catch (error) {
-        host.dataset.failed = "";
-        if (process.env.NODE_ENV !== "production") console.error("The scene could not start", error);
-      }
-    };
-
-    const size = new ResizeObserver(fit);
+    const touch = () => { touched = performance.now(); };
+    const scroll = () => { touch(); this.top = window.scrollY; };
+    const size = new ResizeObserver(() => { resized = true; this.way = 0; this.top = null; });
     size.observe(host);
+    size.observe(document.documentElement);
     window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("scroll", scroll, { passive: true });
+    window.addEventListener("pointerdown", touch, { passive: true });
     frame = window.requestAnimationFrame(loop);
-    idle(start);
+    code().catch(() => {}); // on its way while the page settles
+    if (making) start(); else buildFirst(new Promise((done) => { idle(() => start().then(done)); }));
 
     return () => {
       gone = true;
       window.cancelAnimationFrame(frame);
       window.removeEventListener("pointermove", move);
+      window.removeEventListener("scroll", scroll);
+      window.removeEventListener("pointerdown", touch);
       size.disconnect();
-      this.scene?.dispose();
-      this.scene = null;
-      delete host.dataset.ready;
-      canvas.remove();
+      leave();
     };
   }
 }

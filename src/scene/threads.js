@@ -9,13 +9,13 @@ import { DataTexture, FloatType, NearestFilter, RGBAFormat } from "three/webgpu"
 
 export const THREADS = 256, STEPS = 768, TURNS = 32; // turns around the axis in one thread
 
-export function aizawaPaths() {
-  const data = new Float32Array(THREADS * STEPS * 4);
+export function aizawaPaths(threads = THREADS) {
+  const data = new Float32Array(threads * STEPS * 4);
   let seed = 1234567;
   const random = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
   const h = (Math.PI * 2 * TURNS) / 3.5 / STEPS / 2, turn = 3.5 * h;
   const climb = (r, z, x) => 0.6 + 0.95 * z - (z * z * z) / 3 - r * r * (1 + 0.25 * z) + 0.1 * z * x * x * x;
-  for (let k = 0; k < THREADS; k += 1) {
+  for (let k = 0; k < threads; k += 1) {
     let r = 0.3 + random() * 0.6, z = random() * 1.2, angle = 0;
     const step = () => {
       const c0 = Math.cos(angle), c1 = Math.cos(angle + turn / 2), c2 = Math.cos(angle + turn);
@@ -38,7 +38,7 @@ export function aizawaPaths() {
       step(); step();
     }
   }
-  const texture = new DataTexture(data, STEPS, THREADS, RGBAFormat, FloatType);
+  const texture = new DataTexture(data, STEPS, threads, RGBAFormat, FloatType);
   texture.minFilter = texture.magFilter = NearestFilter;
   texture.generateMipmaps = false;
   texture.needsUpdate = true;

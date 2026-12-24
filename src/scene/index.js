@@ -3,16 +3,18 @@ import {
   LinearSRGBColorSpace, Mesh, NodeMaterial, NoToneMapping, PlaneGeometry, QuadMesh, Vector2, Vector3, WebGPURenderer,
 } from "three/webgpu";
 import {
-  Fn, dot, exp, float, length, max, mix, positionGeometry, pow, screenCoordinate, screenUV, select, smoothstep, texture, uint, uniform, uvec2, vec2, vec3, vec4,
+  Fn, If, dot, exp, float, length, max, mix, positionGeometry, pow, screenCoordinate, screenUV, smoothstep, texture, uint, uniform, uvec2, vec2, vec3, vec4,
 } from "three/tsl";
+import { Builder, breathe } from "./build.js";
 import { bakeFlow, bakeRough, bakeSky, pcg2 } from "./noise.js";
 import { bakeGalaxy, traceGalaxy } from "./galaxy.js";
 import { THREADS, aizawaPaths } from "./threads.js";
 import { traceHole } from "./hole.js";
 import { Lens } from "./lens.js";
+import { Stars } from "./stars.js";
 import { FULL, Particles } from "./particles.js";
 import { Glow, film, target } from "./post.js";
-import { paperAt } from "./paper.js";
+import { paperAt, quietSpots } from "./paper.js";
 import { BURST, ease, fronts, shotAt } from "./timeline.js";
 
 const DEG = Math.PI / 180;
@@ -29,6 +31,9 @@ class Follow {
   }
 }
 
+// How many threads the attractor has: as many as the grains can draw without gaps.
+const threadsFor = (count) => Math.min(THREADS, Math.max(24, Math.round(count / 3400)));
+
 function sceneUniforms() {
   const v3 = () => uniform(new Vector3()), v2 = () => uniform(new Vector2()), n = (x = 0) => uniform(x);
   return {
@@ -37,7 +42,7 @@ function sceneUniforms() {
     inner: n(3), outer: n(30), gain: n(4), falloff: n(3), mass: n(), tear: n(), disc: n(1), ring: n(), sky: n(), lift: n(), thickness: n(0.1),
     unwind: n(), turn: n(), flash: n(), galaxy: n(), core: n(0.3), paper: n(-4), dark: n(-6),
     screen: v2(), pixel: n(0.001), trace: n(0.001), shift: v2(), plane: v2(), dot: n(1), focus: n(50), aperture: n(0), widest: n(30), longest: n(90),
-    share: n(1), hush: n(0.06), gap: n(0), grain: n(1), frame: n(), exposure: n(1), threads: n(120), reach: n(0.0003), bar: n(90),
+    share: n(1), hush: n(0.06), gap: n(0), grain: n(1), frame: n(), exposure: n(1), threads: n(120), reach: n(0.0003), strands: n(700), bar: n(90), room: n(110),
   };
 }
 
@@ -45,7 +50,7 @@ export class LivingScene {
   constructor({ canvas, count = 262144, traceScale = 0.75, scale = 1, forceWebGL = false, track = false, breathe = true }) {
     this.canvas = canvas;
     this.options = { count, traceScale, scale, track };
-    this.renderer = new WebGPURenderer({ canvas, antialias: false, depth: false, stencil: false, alpha: false, trackTimestamp: track, forceWebGL });
+    this.renderer = new WebGPURenderer({ canvas, antialias: false, depth: false, stencil: false, alpha: false, trackTimestamp: true, forceWebGL });
     this.u = sceneUniforms();
     this.goal = 0;
     this.camera = new Follow(8);
@@ -57,27 +62,32 @@ export class LivingScene {
     this.breathing = breathe;
     this.breathTime = 0;
     this.width = this.height = 0;
+    this.stars = new Stars(this.u);
+    this.quiet = quietSpots();
+    // A visit to one of the named stars: how far we are there, and where it is.
+    this.guest = { id: null, near: new Follow(2.7), at: [new Follow(3.4), new Follow(3.4), new Follow(3.4)] };
   }
 
   async init() {
     const { renderer, u, options } = this;
     await renderer.init();
-    this.webgpu = renderer.backend.isWebGPUBackend === true;
+    const { backend } = renderer;
+    this.webgpu = backend.isWebGPUBackend === true;
+    this.canTime = this.webgpu && backend.trackTimestamp === true; // some graphics cards tell how long they work
+    backend.trackTimestamp = options.track && backend.trackTimestamp;
     renderer.toneMapping = NoToneMapping;
     renderer.outputColorSpace = LinearSRGBColorSpace;
     renderer.autoClear = false;
+    const make = new Builder(renderer);
     const big = options.count >= 200000;
-    const maps = {
-      rough: bakeRough(renderer, 512).texture,
-      gas: bakeFlow(renderer, big ? 2048 : 1024, this.webgpu || big ? 8 : 4).texture,
-      sky: bakeSky(renderer, big ? 2048 : 1024).texture,
-      galaxy: bakeGalaxy(renderer, big ? 2048 : 1024).texture,
-    };
-    this.maps = maps;
+    const baked = [bakeRough(512), bakeFlow(big ? 2048 : 1024, this.webgpu || big ? 8 : 4), bakeSky(big ? 2048 : 1024), bakeGalaxy(big ? 2048 : 1024)];
+    for (const one of baked) await make.drawing(one.quad, one.quad.camera, one.target);
+    const [rough, gas, sky, galaxy] = baked.map((one) => one.texture);
+    const maps = { rough, gas, sky, galaxy };
     this.lens = new Lens();
     this.traced = target(1, 1);
     this.main = target(1, 1);
-    const roughMap = texture(maps.rough);
+    const roughMap = texture(rough);
 
     const hole = new NodeMaterial();
     hole.depthTest = hole.depthWrite = false;
@@ -85,31 +95,40 @@ export class LivingScene {
     this.stepsPerRay = steps * 2 + 14; // two crossings of the disc, then out to the sky
     hole.fragmentNode = traceHole({ gas: maps.gas, sky: maps.sky, u, steps, slices: big ? 3 : 2 });
     this.holeQuad = new QuadMesh(hole);
+    await make.drawing(this.holeQuad, this.holeQuad.camera, this.traced);
     const disc = new NodeMaterial();
     disc.depthTest = disc.depthWrite = false;
     disc.fragmentNode = traceGalaxy({ map: maps.galaxy, gas: maps.gas, sky: maps.sky, u, steps: big ? 3 : 2 });
     this.galaxyQuad = new QuadMesh(disc);
+    await make.drawing(this.galaxyQuad, this.galaxyQuad.camera, this.traced);
 
-    this.particles = new Particles({ count: options.count, u, lens: this.lens, maps: { ...maps, rough: roughMap, paths: aizawaPaths(), bent: this.traced.texture } });
-    renderer.compute(this.particles.settle);
+    const paths = aizawaPaths(threadsFor(options.count));
+    await breathe();
+    this.particles = new Particles({ count: options.count, u, lens: this.lens, maps: { ...maps, rough: roughMap, paths, bent: this.traced.texture } });
+    for (const { program } of this.particles.parts) await make.computing(program);
+    await make.computing(this.particles.settle);
 
-    // The ground under the particles: the traced picture, and where it is a negative.
+    // The ground under the particles: the traced picture, and the flash of the burst.
     const ground = new NodeMaterial();
     ground.depthTest = ground.depthWrite = false;
     ground.vertexNode = vec4(positionGeometry.xy, 0.5, 1);
+    // A place on the screen, measured in the world around the middle.
+    const around = () => vec2(screenUV.x.mul(2).sub(1), float(1).sub(screenUV.y.mul(2))).sub(u.shift).mul(u.plane).toVar();
     ground.fragmentNode = Fn(() => {
-      const ndc = vec2(screenUV.x.mul(2).sub(1), float(1).sub(screenUV.y.mul(2)));
-      const q = ndc.sub(u.shift).mul(u.plane).toVar();
-      const paper = select(u.paper.greaterThan(-3.99).and(u.dark.lessThan(97.9)), paperAt(q, screenCoordinate.xy.div(u.dot), u, roughMap), float(0));
-      const heart = exp(length(q).div(u.plane.y).mul(-9)).mul(u.flash);
-      return vec4(texture(this.traced.texture, screenUV).x.add(heart.mul(14)), 0, 0, paper);
+      const heart = exp(length(around()).div(u.plane.y).mul(-9)).mul(u.flash);
+      return vec4(texture(this.traced.texture, screenUV).x.add(heart.mul(14)), 0, 0, 0);
     })();
     this.ground = new Mesh(new PlaneGeometry(2, 2), ground);
     this.ground.frustumCulled = false;
     this.ground.renderOrder = -1;
-    this.particles.scene.add(this.ground);
+    const { dots, lines } = this.stars;
+    this.particles.scene.add(this.ground, dots, lines);
+    dots.visible = lines.visible = true;
+    await make.drawing(this.particles.scene, this.particles.camera, this.main);
+    dots.visible = lines.visible = false;
 
     this.glow = new Glow(this.main.texture);
+    for (const { quad, target: into } of [...this.glow.down, ...this.glow.up]) await make.drawing(quad, quad.camera, into);
 
     const final = new NodeMaterial();
     final.depthTest = final.depthWrite = false;
@@ -122,26 +141,42 @@ export class LivingScene {
       const y = screenCoordinate.y;
       const calm = float(1).sub(max(smoothstep(u.bar, u.bar.mul(0.3), y), smoothstep(u.bar, u.bar.mul(0.3), u.screen.y.sub(y))).mul(0.62));
       const seen = pow(film(raw.x.add(halo.x.mul(0.06)).mul(u.exposure).mul(vignette).mul(calm)), 1 / 2.2).toVar();
+      const pixel = screenCoordinate.xy, place = screenUV.mul(u.screen);
+      const paper = float(0).toVar();
+      If(u.paper.greaterThan(-3.99).and(u.dark.lessThan(97.9)), () => {
+        const at = place.div(u.dot), slanted = vec2(at.x.mul(0.0041).add(at.y.mul(0.0027)), at.y.mul(0.0041).sub(at.x.mul(0.0027)));
+        const ragged = max(roughMap.sample(slanted).level(0).x.sub(0.5).mul(2.4).add(1), 0.45);
+        const word = this.quiet.at(place, u.dot.mul(46), ragged).toVar();
+        paper.assign(paperAt(around(), at, u, roughMap, word.x));
+        seen.mulAssign(word.y.mul(0.85).oneMinus());
+      });
       // The negative: the same light, printed dark on paper.
-      const pixel = screenCoordinate.xy;
       const fibre = roughMap.sample(pixel.mul(0.0061)).level(0).x.sub(0.5).mul(0.02).add(roughMap.sample(pixel.mul(0.031)).level(0).y.sub(0.5).mul(0.018));
       const print = float(0.945).add(fibre).sub(dot(ndc, ndc).mul(0.018)).mul(float(1).sub(pow(seen, 1.12).mul(0.985)));
-      const shown = mix(seen, print, raw.w).toVar();
+      const shown = mix(seen, print, paper).toVar();
       // Grain like silver in film: strongest in the greys, gone in pure black.
       const h = vec2(pcg2(uvec2(pixel).add(uvec2(uint(u.frame).mul(uint(157)), uint(u.frame).mul(uint(269)))))).mul(1 / 4294967296).toVar();
       const speck = h.x.add(h.y).sub(1).toVar();
       const body = shown.mul(shown.oneMinus()).mul(4).mul(0.055).add(0.006);
       shown.addAssign(speck.mul(body).mul(u.grain));
-      return vec4(vec3(shown), 1);
+      // The one colour there is.
+      const accent = pow(film(raw.y.add(halo.y.mul(0.05))), 1 / 2.2).mul(paper.oneMinus()).toVar();
+      return vec4(vec3(1).sub(vec3(shown).oneMinus().mul(vec3(1).sub(vec3(0.03, 1, 0.94).mul(accent)))), 1);
     })();
     this.finalQuad = new QuadMesh(final);
+    await make.drawing(this.finalQuad, this.finalQuad.camera);
+
+    await make.done();
+    for (const one of baked) { one.draw(renderer); await breathe(); }
+    renderer.compute(this.particles.settle);
     this.ready = true;
     return this;
   }
 
-  resize(width, height, ratio = 1) {
+  resize(width, height, ratio = 1, trace = this.options.traceScale) {
     if (!this.ready) return;
     const { renderer, options, u } = this;
+    options.traceScale = trace;
     this.width = width; this.height = height; this.ratio = ratio;
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
@@ -153,14 +188,64 @@ export class LivingScene {
     u.bar.value = (100 * h) / height;
   }
 
+  // More or fewer particles.
   setCount(count) {
-    const n = Math.min(count, this.particles.count);
-    this.particles.setCount(n);
-    this.u.share.value = FULL / n;
-    // Enough threads for the grains to touch along each of them.
-    const threads = Math.min(THREADS, Math.max(24, Math.round(n / 3400)));
-    this.u.threads.value = threads;
-    this.u.reach.value = (0.8 * threads) / (n * 0.725);
+    this.count = Math.min(count, this.particles.count);
+    this.particles.setCount(this.count);
+    this.share = FULL / this.count;
+    this.room = 110 * Math.min(4, Math.max(0.5, 262144 / this.count)); // how much one stroke may cover, in pixels
+    this.spin(true);
+  }
+
+  // How many threads there are, in the attractor and in the burst. Each grain belongs to
+  // one and would jump to another, so that only changes where there are no threads to see.
+  spin(anew) {
+    const { threads, reach, strands } = this.u, { count } = this, p = this.camera.value;
+    if (anew && !(p > 0.1 && p < 5.75)) { threads.value = threadsFor(count); strands.value = Math.min(1100, Math.max(140, Math.round(count / 640))); }
+    this.spun = threads.value === threadsFor(count);
+    reach.value = (0.8 * threads.value) / (count * 0.725);
+  }
+
+  // Keeps the ground still behind a word on the page. Its place is in CSS pixels from the
+  // middle of the screen, and `ground` goes from 0, black, to 1, paper.
+  keepQuiet(i, { x = 0, y = 0, w = 0, h = 0 }, ground, firm) {
+    const { x: across, y: down } = this.u.screen.value, k = down / this.height;
+    this.quiet.set(i, across / 2 + x * k, down / 2 + y * k, w * k, h * k, ground, firm);
+  }
+
+  // How long one picture at p takes, in milliseconds.
+  async cost(p) {
+    let best = Infinity;
+    for (let i = 0; i < 6 && (i < 2 || best < 200); i += 1) {
+      const from = performance.now();
+      this.pose({ p, time: 40 + i / 60, clock: 60 + i / 30 });
+      let ms = null;
+      if (this.canTime) ms = await this.timed();
+      else { for (let j = 0; j < 3; j += 1) this.draw(); await this.finished(); ms = (performance.now() - from) / 3; await breathe(); }
+      if (i > 0) best = Math.min(best, ms); // the first one is always slower
+    }
+    return best;
+  }
+
+  // Draws, and answers with how long the graphics card worked on it.
+  async timed() {
+    const { renderer } = this, { backend } = renderer, before = backend.trackTimestamp;
+    let times = [];
+    backend.trackTimestamp = true;
+    try {
+      this.draw();
+      times = ["render", "compute"].map((kind) => renderer.resolveTimestampsAsync(kind));
+    } finally { backend.trackTimestamp = before; }
+    const [render, compute] = await Promise.all(times);
+    for (const kind of ["render", "compute"]) backend.timestampQueryPool[kind].timestamps.clear();
+    return render + compute;
+  }
+
+  // Waits until the graphics card has done everything it was asked.
+  async finished() {
+    const { device, gl } = this.renderer.backend;
+    if (device) await device.queue.onSubmittedWorkDone();
+    else gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   }
 
   aim(shot, sway, set) {
@@ -170,7 +255,7 @@ export class LivingScene {
     const back = spin(0, -sa, ca), right0 = spin(1, 0, 0), up0 = spin(0, ca, sa);
     const right = right0.map((v, i) => v * cr + up0[i] * sr), up = up0.map((v, i) => v * cr - right0[i] * sr);
     const tan = Math.tan((shot.fov * DEG) / 2), aspect = this.width / this.height;
-    u[`eye${set}`].value.set(back[0] * shot.distance, back[1] * shot.distance, back[2] * shot.distance);
+    u[`eye${set}`].value.set(...back.map((v, i) => v * shot.distance + shot.at[i]));
     u[`right${set}`].value.set(...right).multiplyScalar(tan * aspect);
     u[`up${set}`].value.set(...up).multiplyScalar(tan);
     u[`ahead${set}`].value.set(-back[0], -back[1], -back[2]);
@@ -181,22 +266,50 @@ export class LivingScene {
     }
   }
 
+  // Fly to one of the named stars, or back out.
+  visit(id) {
+    const star = this.stars.index.get(id);
+    this.guest.id = star ? id : null;
+    if (star && this.guest.near.value < 0.02) this.guest.at.forEach((f, i) => f.jump(star.at[i]));
+  }
+
+  // The shot at p, drawn toward the star that is being visited.
+  frame(p, near, at) {
+    const shot = shotAt(p, this.width / this.height), { tall } = shot;
+    const to = (a, b) => a + (b - a) * near;
+    shot.at = at.map((v) => v * near);
+    if (near > 0) {
+      shot.distance = Math.exp(to(Math.log(shot.distance), Math.log(13 + 5 * tall)));
+      shot.tilt = to(shot.tilt, 67 - 8 * tall);
+      shot.roll = to(shot.roll, 7);
+      shot.yaw += near * 16;
+    }
+    return shot;
+  }
+
   // Everything that changes from frame to frame.
   update(dt) {
     const { pointer } = this;
-    const last = { p: this.camera.value, fast: this.fast.value, slow: this.slow.value };
+    const { guest } = this;
+    const last = { p: this.camera.value, fast: this.fast.value, slow: this.slow.value, near: guest.near.value, at: guest.at.map((f) => f.value) };
     this.camera.step(this.goal, dt);
     this.fast.step(this.goal, dt);
     this.slow.step(this.goal, dt);
     pointer.fx.step(pointer.x, dt);
     pointer.fy.step(pointer.y, dt);
-    if (this.breathing) { this.time += dt; this.breathTime += dt; }
-    this.state(last, dt);
+    const star = this.stars.index.get(guest.id);
+    guest.near.step(star ? 1 : 0, dt);
+    if (star) guest.at.forEach((f, i) => f.step(star.at[i], dt));
+    const step = Math.min(dt, 0.05);
+    if (this.breathing) { this.time += step; this.breathTime += step; }
+    this.state(last, step);
   }
 
   state(last, dt) {
-    const { u } = this, p = this.camera.value, aspect = this.width / this.height;
-    const shot = shotAt(p, aspect);
+    const { u, guest } = this, p = this.camera.value, aspect = this.width / this.height;
+    if (!this.spun && (p < 0.1 || p > 5.75)) this.spin(true);
+    const near = Math.max(0, guest.near.value);
+    const shot = this.frame(p, near, guest.at.map((f) => f.value));
     this.shot = shot;
     const moving = this.breathing ? 1 : 0;
     if (this.breathing) this.clock += dt * 2.1 * shot.run;
@@ -205,13 +318,15 @@ export class LivingScene {
     const breath = 0.5 - 0.5 * Math.cos(Math.PI * (phase < 0.42 ? phase / 0.42 : 1 + (phase - 0.42) / 0.58));
     this.breath = breath;
     const t = this.time;
-    const loose = ease(0.5, 1.6, p); // the camera floats once there is something to look around
+    const loose = ease(0.5, 1.6, p) * (1 - 0.4 * near); // the camera floats once there is something to look around
     const sway = (time) => ({
       tilt: (Math.sin(time * 0.21) * 0.5 + Math.sin(time * 0.13 + 1) * 0.4 - this.pointer.fy.value * 2.2) * loose,
       yaw: (Math.sin(time * 0.17 + 2) * 0.7 + Math.sin(time * 0.11) * 0.5 + this.pointer.fx.value * 2.6) * loose,
     });
     this.aim(shot, sway(t), "");
-    this.aim(shotAt(last.p, aspect), sway(t - (moving * dt)), "Was");
+    this.aim(this.frame(last.p, Math.max(0, last.near), last.at), sway(t - (moving * dt)), "Was");
+    // Whoever visits a star needs room for its card: beside it, or below on a tall screen.
+    u.shift.value.set(-0.3 * near * (1 - shot.tall), 0.34 * near * shot.tall);
 
     const shutter = 0.6; // how much of the frame the shutter is open
     const back = (now, was) => now - (now - was) * shutter;
@@ -227,9 +342,16 @@ export class LivingScene {
     u.gain.value = shot.gain * (0.93 + 0.14 * breath);
     u.core.value = 1.25 * (0.92 + 0.16 * breath);
     u.turn.value = t * 0.0022 + 0.4;
+    this.stars.place(p, u.turn.value, shot.tall);
+    this.stars.draw(u, p, dt, t);
     u.focus.value = shot.distance;
+    // On a tall screen the forms are smaller and the grains are not, so each gives less light.
+    // Only the threads of the attractor stay as they are: they are thin enough.
+    const threads = ease(3.3, 3.9, p) * (1 - ease(4.45, 4.7, p));
+    u.share.value = this.share * (1 - (0.55 - 0.45 * threads) * shot.tall);
     const h = u.screen.value.y;
     u.dot.value = h / 900;
+    u.room.value = this.room * u.dot.value ** 2;
     u.aperture.value = 0.03 * Math.min(1, shot.distance / 20);
     u.widest.value = h / 26; u.longest.value = h / 8;
     u.frame.value = Math.floor(t * 24) % 4096;
@@ -238,7 +360,7 @@ export class LivingScene {
 
   draw() {
     const { renderer } = this;
-    renderer.compute(this.particles.place);
+    renderer.compute(this.particles.running(this.fast.value, this.slow.value));
     renderer.setRenderTarget(this.traced);
     // Both trace the same empty sky at the moment of the burst, so the change cannot be seen.
     (this.camera.value > BURST ? this.galaxyQuad : this.holeQuad).render(renderer);
@@ -250,17 +372,32 @@ export class LivingScene {
     this.finalQuad.render(renderer);
   }
 
-  // A still at an exact place and time, for pictures and tests.
-  still({ p = 0, time = 40, clock = 60, breath = 1.2, pointer = [0, 0] }) {
+  // A still at an exact place and time.
+  still(moment) { this.pose(moment); this.draw(); }
+
+  pose({ p = 0, time = 40, clock = 60, breath = 1.2, pointer = [0, 0], visit = null, point = null }) {
     this.goal = p;
     for (const f of [this.camera, this.fast, this.slow]) f.jump(p);
     this.pointer.x = pointer[0]; this.pointer.y = pointer[1];
     this.pointer.fx.jump(pointer[0]); this.pointer.fy.jump(pointer[1]);
     this.time = time; this.clock = clock; this.breathTime = breath;
-    this.state({ p, fast: p, slow: p }, 0);
-    this.draw();
+    const { guest, stars } = this, star = stars.index.get(visit);
+    stars.place(p, time * 0.0022 + 0.4, shotAt(p, this.width / this.height).tall);
+    guest.id = star ? visit : null;
+    guest.near.jump(star ? 1 : 0);
+    if (star) guest.at.forEach((f, i) => f.jump(star.at[i]));
+    stars.point(point || visit);
+    for (const link of stars.links) link.age = 2;
+    this.state({ p, fast: p, slow: p, near: guest.near.value, at: guest.at.map((f) => f.value) }, 0);
   }
 
-  dispose() { this.renderer.dispose(); }
+  // three.js leaves the graphics card as it is, so that is given back here.
+  dispose() {
+    const { renderer } = this, { device, gl } = renderer.backend;
+    renderer.onDeviceLost = () => {};
+    renderer.dispose();
+    device?.destroy();
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  }
 }
 

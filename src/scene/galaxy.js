@@ -18,7 +18,7 @@ export const armAngle = (r) => -Math.log(Math.max(r, 0.5) / 4) * WINDING;
 const pastEdge = (phase, arms, shift) => fract(phase.mul(arms / TAU).add(shift));
 
 // r: light, g: dust, b: young bright knots, a: how the dust rises toward the light.
-export function bakeGalaxy(renderer, size) {
+export function bakeGalaxy(size) {
   const fragment = Fn(() => {
     const p = uv().toVar();
     const q0 = p.sub(0.5).mul(REACH * 2).toVar();
@@ -70,7 +70,7 @@ export function bakeGalaxy(renderer, size) {
     const knots = beads.mul(string).mul(exp(r.div(-19))).mul(fade).mul(1.7);
     return vec4(clamp(sqrt(max(lit, 0).mul(0.62)), 0, 1), clamp(dust.mul(0.55), 0, 1), clamp(sqrt(max(knots, 0)), 0, 1), clamp(frayed.sub(0.2).mul(0.95), 0, 1));
   })();
-  return bake(renderer, size, size, fragment, {});
+  return bake(size, size, fragment);
 }
 
 // The light between the stars, traced along straight rays: half of it lies in front of the

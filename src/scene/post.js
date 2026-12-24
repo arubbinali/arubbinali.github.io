@@ -1,5 +1,5 @@
 // The camera's end of the scene: glow, film curve, grain.
-import { HalfFloatType, LinearFilter, NodeMaterial, QuadMesh, RenderTarget } from "three/webgpu";
+import { HalfFloatType, LinearFilter, NodeMaterial, QuadMesh, RenderTarget, RGFormat } from "three/webgpu";
 import { Fn, float, max, min, screenUV, texture, uniform, vec2, vec4 } from "three/tsl";
 import { Vector2 } from "three/webgpu";
 
@@ -11,8 +11,10 @@ const pass = (fragment) => {
   return new QuadMesh(material);
 };
 
-export const target = (width = 1, height = 1, options = {}) => new RenderTarget(width, height, {
-  type: HalfFloatType, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false, ...options,
+// All that is drawn is light and a little accent, so two channels do. Four would mean twice
+// the work for every grain that is added.
+export const target = (width = 1, height = 1) => new RenderTarget(width, height, {
+  format: RGFormat, type: HalfFloatType, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false,
 });
 
 // Glow: halve the picture six times, then add the small ones back up. Wide, soft and

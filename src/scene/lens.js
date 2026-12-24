@@ -91,7 +91,7 @@ export class Lens {
     const x = acos(c).mul((ANGLES - 1) / Math.PI).toVar();
     const y = clamp(u.div(U_MAX), 0, 0.9999).mul(RADII - 1).toVar();
     const ix = min(floor(x), ANGLES - 2).toVar(), iy = floor(y).toVar();
-    const at = (i, j) => textureLoad(map, ivec2(ix.add(i), iy.add(j)), 0).x;
+    const at = (i, j) => textureLoad(map, ivec2(ix.add(i), iy.add(j))).x;
     const fx = x.sub(ix).toVar(), fy = y.sub(iy).toVar();
     return mix(mix(at(0, 0), at(1, 0), fx), mix(at(0, 1), at(1, 1), fx), fy);
   }

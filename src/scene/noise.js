@@ -4,7 +4,7 @@ import {
   UnsignedByteType,
 } from "three/webgpu";
 import {
-  Fn, abs, cos, dot, exp, float, floor, fract, ivec3, max, mix, mod, normalize, pow, screenCoordinate, select, sin, smoothstep, uint, uv, uvec2, uvec3, vec2, vec3, vec4,
+  Fn, Loop, abs, cos, dot, exp, float, floor, fract, int, ivec3, max, mix, mod, normalize, pow, screenCoordinate, select, sin, smoothstep, uint, uniform, uv, uvec2, uvec3, vec2, vec3, vec4,
 } from "three/tsl";
 
 // PCG: an integer hash, so every browser and both renderers get the same numbers.
@@ -37,46 +37,64 @@ export const gradientNoise = Fn(([p, period, seed]) => {
   inputs: [{ name: "p", type: "vec2" }, { name: "period", type: "vec2" }, { name: "seed", type: "float" }],
 });
 
-// Layers of noise. `cells` is [along, across]: unequal numbers give streaks.
-export const fbm = (p, cells, octaves, gain, seed) => {
-  let sum = float(0), amplitude = 1, total = 0, scale = 1;
-  for (let i = 0; i < octaves; i += 1) {
-    const period = vec2(cells[0] * scale, cells[1] * scale);
-    sum = sum.add(gradientNoise(p.mul(period), period, float(seed + i * 13)).mul(amplitude));
-    total += amplitude;
-    amplitude *= gain;
-    scale *= 2;
-  }
+// Noise on noise, each layer finer and fainter. How many layers is handed over in a uniform
+// and not as a plain number: a graphics driver that knows the number writes every layer out
+// in full before it starts, and that took twenty seconds on the first visit.
+const count = (n) => uniform(n, "int");
+const layered = (name, seedStep, shape) => Fn(([p, cells, octaves, gain, seed]) => {
+  const sum = float(0).toVar(), amplitude = float(1).toVar(), total = float(0).toVar(), period = vec2(cells).toVar(), at = float(seed).toVar();
+  Loop({ start: int(0), end: octaves, type: "int", condition: "<" }, () => {
+    sum.addAssign(shape(gradientNoise(p.mul(period), period, at)).mul(amplitude));
+    total.addAssign(amplitude);
+    amplitude.mulAssign(gain);
+    period.mulAssign(2);
+    at.addAssign(seedStep);
+  });
   return sum.div(total);
-};
+}).setLayout({
+  name, type: "float",
+  inputs: [{ name: "p", type: "vec2" }, { name: "cells", type: "vec2" }, { name: "octaves", type: "int" }, { name: "gain", type: "float" }, { name: "seed", type: "float" }],
+});
+const plainLayers = layered("plainLayers", 13, (n) => n);
+const creaseLayers = layered("creaseLayers", 17, (n) => pow(max(float(1).sub(abs(n).mul(2.6)), 0), 2.2));
+
+// `cells` is [along, across]: unequal numbers give streaks.
+export const fbm = (p, cells, octaves, gain, seed) => plainLayers(p, vec2(...cells), count(octaves), float(gain), float(seed));
 
 // Thin bright creases: where the noise crosses zero.
-export const ridged = (p, cells, octaves, gain, seed) => {
-  let sum = float(0), amplitude = 1, total = 0, scale = 1;
-  for (let i = 0; i < octaves; i += 1) {
-    const period = vec2(cells[0] * scale, cells[1] * scale);
-    sum = sum.add(pow(max(float(1).sub(abs(gradientNoise(p.mul(period), period, float(seed + i * 17))).mul(2.6)), 0), 2.2).mul(amplitude));
-    total += amplitude;
-    amplitude *= gain;
-    scale *= 2;
-  }
-  return sum.div(total);
-};
+export const ridged = (p, cells, octaves, gain, seed) => creaseLayers(p, vec2(...cells), count(octaves), float(gain), float(seed));
 
 // Soft repeating noise in all four channels, for drifting, tearing and rough edges.
-export function bakeRough(renderer, size) {
+export function bakeRough(size) {
   const fragment = Fn(() => {
-    const p = uv();
-    return vec4(fbm(p, [4, 4], 6, 0.58, 201), fbm(p, [4, 4], 6, 0.58, 233), fbm(p, [4, 4], 6, 0.58, 271), fbm(p, [4, 4], 6, 0.58, 307)).mul(1.5).add(0.5);
+    const four = vec4(0).toVar();
+    Loop({ start: int(0), end: count(4), type: "int", condition: "<", name: "k" }, ({ k }) => {
+      four.element(k).assign(plainLayers(uv(), vec2(4), count(6), float(0.58), vec4(201, 233, 271, 307).element(k)));
+    });
+    return four.mul(1.5).add(0.5);
   })();
-  return bake(renderer, size, size, fragment, { mipmaps: false, type: HalfFloatType });
+  return bake(size, size, fragment, { mipmaps: false, type: HalfFloatType });
 }
 
 // Eight bits per channel filter several times faster than half floats on laptop chips.
 // The dither hides the steps, which would otherwise show up as contour lines.
 const dithered = (colour) => colour.add(float(pcg2(uvec2(screenCoordinate.xy)).x).mul(UNIT).sub(0.5).div(255));
 
-export function bake(renderer, width, height, fragment, { mipmaps = true, wrap = RepeatWrapping, anisotropy = 1, type = UnsignedByteType, format = RGBAFormat } = {}) {
+// A picture that is drawn once and then kept.
+class Baked {
+  constructor(target, material) { this.target = target; this.quad = new QuadMesh(material); }
+
+  get texture() { return this.target.texture; }
+
+  draw(renderer) {
+    renderer.setRenderTarget(this.target);
+    this.quad.render(renderer);
+    renderer.setRenderTarget(null);
+    this.quad.material.dispose();
+  }
+}
+
+export function bake(width, height, fragment, { mipmaps = true, wrap = RepeatWrapping, anisotropy = 1, type = UnsignedByteType, format = RGBAFormat } = {}) {
   const target = new RenderTarget(width, height, {
     type, format, depthBuffer: false, generateMipmaps: mipmaps,
     minFilter: mipmaps ? LinearMipmapLinearFilter : LinearFilter, magFilter: LinearFilter,
@@ -86,19 +104,13 @@ export function bake(renderer, width, height, fragment, { mipmaps = true, wrap =
   material.fragmentNode = type === UnsignedByteType ? dithered(fragment) : fragment;
   material.depthTest = false;
   material.depthWrite = false;
-  const quad = new QuadMesh(material);
-  const previous = renderer.getRenderTarget();
-  renderer.setRenderTarget(target);
-  quad.render(renderer);
-  renderer.setRenderTarget(previous);
-  material.dispose();
-  return target;
+  return new Baked(target, material);
 }
 
 // Gas in orbit. Across the texture is once along the orbit, up is outward, and the
 // streaks are already in it, so a texel covers a square patch of the disc.
 // r: clouds, g: streaks, b: fine fibres, a: how the clouds rise toward the light.
-export function bakeFlow(renderer, width, anisotropy) {
+export function bakeFlow(width, anisotropy) {
   const texel = 2 / width;
   const fragment = Fn(() => {
     const p = uv().toVar();
@@ -112,7 +124,7 @@ export function bakeFlow(renderer, width, anisotropy) {
     const rise = clouds.sub(cloudAt(q.sub(vec2(0, texel * 6)))).mul(7).add(0.5);
     return vec4(clouds.mul(1.5).add(0.5), streaks, fibres, rise);
   })();
-  return bake(renderer, width, width / 2, fragment, { anisotropy });
+  return bake(width, width / 2, fragment, { anisotropy });
 }
 
 export const pcg3 = Fn(([p]) => {
@@ -138,16 +150,20 @@ export const noise3 = Fn(([p]) => {
     mix(mix(corner(0, 0, 1), corner(1, 0, 1), w.x), mix(corner(0, 1, 1), corner(1, 1, 1), w.x), w.y), w.z);
 }).setLayout({ name: "noise3", type: "float", inputs: [{ name: "p", type: "vec3" }] });
 
-const layers3 = (p, octaves, gain, shape = (n) => n) => {
-  let sum = float(0), amplitude = 1, total = 0, scale = 1;
-  for (let i = 0; i < octaves; i += 1) {
-    sum = sum.add(shape(noise3(p.mul(scale).add(i * 17.3))).mul(amplitude));
-    total += amplitude;
-    amplitude *= gain;
-    scale *= 2.03;
-  }
+const layered3 = (name, shape) => Fn(([p, octaves, gain]) => {
+  const sum = float(0).toVar(), amplitude = float(1).toVar(), total = float(0).toVar(), scale = float(1).toVar(), shift = float(0).toVar();
+  Loop({ start: int(0), end: octaves, type: "int", condition: "<" }, () => {
+    sum.addAssign(shape(noise3(p.mul(scale).add(shift))).mul(amplitude));
+    total.addAssign(amplitude);
+    amplitude.mulAssign(gain);
+    scale.mulAssign(2.03);
+    shift.addAssign(17.3);
+  });
   return sum.div(total);
-};
+}).setLayout({ name, type: "float", inputs: [{ name: "p", type: "vec3" }, { name: "octaves", type: "int" }, { name: "gain", type: "float" }] });
+const plain3 = layered3("plain3", (n) => n);
+const crease3 = layered3("crease3", (n) => pow(max(float(1).sub(abs(n).mul(2.6)), 0), 4));
+const layers3 = (p, octaves, gain, kind = plain3) => kind(p, count(octaves), float(gain));
 
 // The whole sky folded into one square (an octahedron laid flat), so there are no poles.
 export const foldSky = Fn(([d]) => {
@@ -164,14 +180,17 @@ const unfoldSky = (p) => {
 };
 
 // Smoke far behind the hole: a band of lit cloud, torn filaments, and black gaps.
-export function bakeSky(renderer, size) {
+export function bakeSky(size) {
   const fragment = Fn(() => {
     const d = unfoldSky(uv()).toVar();
     const band = dot(d, normalize(vec3(0.42, 0.55, 0.72))).toVar();
-    const warp = vec3(layers3(d.mul(2.3), 5, 0.6), layers3(d.mul(2.3).add(31), 5, 0.6), layers3(d.mul(2.3).add(67), 5, 0.6)).toVar();
+    const warp = vec3(0).toVar();
+    Loop({ start: int(0), end: count(3), type: "int", condition: "<", name: "k" }, ({ k }) => {
+      warp.element(k).assign(layers3(d.mul(2.3).add(vec3(0, 31, 67).element(k)), 5, 0.6));
+    });
     const q = d.mul(2.4).add(warp.mul(0.85)).toVar();
     const cloud = layers3(q, 9, 0.62).mul(1.75).add(0.5).toVar();
-    const lines = layers3(q.mul(1.9).add(warp.mul(0.5)), 7, 0.68, (n) => pow(max(float(1).sub(abs(n).mul(2.6)), 0), 4)).toVar();
+    const lines = layers3(q.mul(1.9).add(warp.mul(0.5)), 7, 0.68, crease3).toVar();
     const dust = smoothstep(0.3, 0.62, layers3(d.mul(3.4).add(warp.mul(1.3)).add(11), 7, 0.64).mul(1.6).add(0.5)).toVar();
     const spread = exp(band.add(warp.x.mul(0.6)).div(0.36).pow(2).negate()).toVar();
     const patches = smoothstep(0.42, 0.85, layers3(d.mul(1.5).add(warp.mul(0.4)).add(91), 3, 0.5).mul(1.6).add(0.5));
@@ -179,5 +198,5 @@ export function bakeSky(renderer, size) {
     const threads = lines.mul(lines).mul(patches).mul(max(cloud, 0)).mul(spread.mul(2.6).add(0.5)).mul(2.2);
     return vec4(vec3(smoke.add(threads).mul(dust.mul(0.93).add(0.07)).mul(0.6)), 1);
   })();
-  return bake(renderer, size, size, fragment, { mipmaps: false, wrap: ClampToEdgeWrapping, format: RedFormat });
+  return bake(size, size, fragment, { mipmaps: false, wrap: ClampToEdgeWrapping, format: RedFormat });
 }
