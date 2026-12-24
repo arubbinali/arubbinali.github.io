@@ -121,10 +121,9 @@
 }
 .gateway-visit-counters.is-stats-open .gateway-breathing::before { height: 84px; }
 .gateway-thinking-orb { align-items: center; display: inline-flex; flex: none; height: 24px; justify-content: center; width: 24px; }
-/* --breath: 0 out … 1 in, the same breath the scene takes. */
-.gateway-thinking-orb > * { flex: none; transform: scale(calc(1.08 + .24 * var(--breath, .5))); }
+.gateway-thinking-orb canvas { flex: none; height: 30px; width: 30px; }
 .gateway-breathing-label {
-  animation: gatewayBreathingSheen 2.8s linear infinite;
+  text-shadow: none; /* the letters are cut out of a gradient, a shadow would show through them */
   background-clip: text;
   background-image: linear-gradient(90deg, rgba(247,248,249,.56) 0% 36%, #f7f8f9 50%, rgba(247,248,249,.56) 64% 100%);
   background-position: 100% 0;
@@ -139,9 +138,7 @@
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
-.gateway-breathing.is-holding .gateway-breathing-label { animation-play-state: paused; }
 @media (hover: hover) { .gateway-breathing:hover .gateway-breathing-label { color: var(--tone-accent, #00ffee); -webkit-text-fill-color: currentColor; } }
-@keyframes gatewayBreathingSheen { to { background-position: 0% 0; } }
 @keyframes gatewayCountIn {
   from { filter: blur(4px); opacity: .35; transform: translateY(6px); }
   to { filter: none; opacity: 1; transform: none; }
@@ -154,7 +151,7 @@
   .gateway-visit-counters.is-stats-open .gateway-breathing { transform: translateY(-49px); }
   .gateway-breathing { gap: 8px; padding-left: 12px; }
   .gateway-thinking-orb { height: 22px; width: 22px; }
-  .gateway-thinking-orb > * { transform: scale(calc(1 + .2 * var(--breath, .5))); }
+  .gateway-thinking-orb canvas { height: 27.5px; width: 27.5px; }
   .gateway-breathing-label { font-size:15px; }
 }
 @media(max-width:400px) {
@@ -167,7 +164,7 @@
   .gateway-visit-counter strong, .gateway-visit-counter strong span { animation: none !important; }
   .gateway-stats, .gateway-breathing, .gateway-breathing::before,
   .gateway-stats-toggle svg, .gateway-stats-panel { transition: none !important; }
-  .gateway-breathing-label { animation: none; color: inherit; -webkit-text-fill-color: currentColor; }
+  .gateway-breathing-label { color: inherit; -webkit-text-fill-color: currentColor; }
 }
 @media (pointer:coarse) {
   .gateway-stats-toggle { min-height:44px; }

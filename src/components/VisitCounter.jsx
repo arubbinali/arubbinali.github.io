@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ThinkingOrb } from "thinking-orbs";
+import BreathingControl from "./BreathingControl";
 import "./visitCounter.css";
 
 const VISITS_API = "https://visits.doaor.com/";
@@ -38,16 +38,10 @@ function RollingCount({ value }) {
   </strong>;
 }
 
-export default function VisitCounter({ stage }) {
+export default function VisitCounter({ stage, still }) {
   const [counts, setCounts] = useState(cachedCounts);
   const [statsOpen, setStatsOpen] = useState(false);
   const counterRef = useRef(null);
-  const [holding, setHolding] = useState(false);
-  const breathing = useRef(null);
-
-  // The orb breathes in step with the scene, and holding it holds the scene too.
-  useEffect(() => { stage.holding = holding; }, [stage, holding]);
-  useEffect(() => stage.watch(() => breathing.current?.style.setProperty("--breath", stage.breath.toFixed(3))), [stage]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -119,10 +113,6 @@ export default function VisitCounter({ stage }) {
         </div>
       </div>
     </div>
-    <button type="button" className={`gateway-breathing ${holding ? "is-holding" : ""}`} ref={breathing} onClick={() => setHolding((on) => !on)}
-      aria-label={holding ? "Holding: let the scene breathe" : "Breathing: hold the scene still"}>
-      <span className="gateway-thinking-orb" aria-hidden="true"><ThinkingOrb state="composing" size={20} theme="dark" paused={holding} /></span>
-      <span className="gateway-breathing-label">{holding ? "Holding" : "Breathing"}</span>
-    </button>
+    <BreathingControl stage={stage} still={still} />
   </div>;
 }
