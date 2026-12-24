@@ -16,6 +16,7 @@ main{position:relative;min-height:100vh;display:flex;align-items:center;padding:
 .col{width:min(430px,100%)}
 h1{font-size:clamp(46px,7vw,86px);font-weight:700;letter-spacing:-.045em;line-height:.95;margin:0 0 8px}
 p{color:#c9d3d8;margin:0 0 26px;max-width:36ch}
+.note{color:#ff9a3c;font-weight:600;margin:22px 0 0}
 ul{list-style:none;margin:0;padding:0}
 .go{display:flex;justify-content:space-between;align-items:baseline;gap:20px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.14);color:var(--ink);text-decoration:none;font-size:23px;font-weight:700;letter-spacing:-.02em;transition:color .2s,padding .25s}
 .go small{font-size:12px;font-weight:500;letter-spacing:0;color:var(--dim);text-align:right}
@@ -26,7 +27,7 @@ span.go{color:var(--dim)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body><div id="art" aria-hidden="true"></div>
-<main><div class="col"><h1>GAMES</h1><p>Little games that run in your browser. Pick one and play.</p><ul id="list"></ul></div></main>
+<main><div class="col"><h1>GAMES</h1><p>Little games that run in your browser. Pick one and play.</p><ul id="list"></ul><p class="note">yes these are vibe coded and are still under development :)</p></div></main>
 <script>
 fetch('games.json').then(r=>r.json()).then(games=>{
   const art=document.querySelector('#art'),list=document.querySelector('#list'),covers={};
