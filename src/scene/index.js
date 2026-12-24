@@ -142,14 +142,11 @@ export class LivingScene {
       const calm = float(1).sub(max(smoothstep(u.bar, u.bar.mul(0.3), y), smoothstep(u.bar, u.bar.mul(0.3), u.screen.y.sub(y))).mul(0.62));
       const seen = pow(film(raw.x.add(halo.x.mul(0.06)).mul(u.exposure).mul(vignette).mul(calm)), 1 / 2.2).toVar();
       const pixel = screenCoordinate.xy, place = screenUV.mul(u.screen);
-      const paper = float(0).toVar();
-      If(u.paper.greaterThan(-3.99).and(u.dark.lessThan(97.9)), () => {
-        const at = place.div(u.dot), slanted = vec2(at.x.mul(0.0041).add(at.y.mul(0.0027)), at.y.mul(0.0041).sub(at.x.mul(0.0027)));
-        const ragged = max(roughMap.sample(slanted).level(0).x.sub(0.5).mul(2.4).add(1), 0.45);
-        const word = this.quiet.at(place, u.dot.mul(46), ragged).toVar();
-        paper.assign(paperAt(around(), at, u, roughMap, word.x));
-        seen.mulAssign(word.y.mul(0.85).oneMinus());
-      });
+      const at = place.div(u.dot), slanted = vec2(at.x.mul(0.0041).add(at.y.mul(0.0027)), at.y.mul(0.0041).sub(at.x.mul(0.0027)));
+      const ragged = max(roughMap.sample(slanted).level(0).x.sub(0.5).mul(2.4).add(1), 0.45);
+      const word = this.quiet.at(place, u.dot.mul(46), ragged).toVar(), paper = float(0).toVar();
+      seen.mulAssign(word.y.oneMinus());
+      If(u.paper.greaterThan(-3.99).and(u.dark.lessThan(97.9)), () => { paper.assign(paperAt(around(), at, u, roughMap, word.x)); });
       // The negative: the same light, printed dark on paper.
       const fibre = roughMap.sample(pixel.mul(0.0061)).level(0).x.sub(0.5).mul(0.02).add(roughMap.sample(pixel.mul(0.031)).level(0).y.sub(0.5).mul(0.018));
       const print = float(0.945).add(fibre).sub(dot(ndc, ndc).mul(0.018)).mul(float(1).sub(pow(seen, 1.12).mul(0.985)));
@@ -206,11 +203,11 @@ export class LivingScene {
     reach.value = (0.8 * threads.value) / (count * 0.725);
   }
 
-  // Keeps the ground still behind a word on the page. Its place is in CSS pixels from the
-  // middle of the screen, and `ground` goes from 0, black, to 1, paper.
-  keepQuiet(i, { x = 0, y = 0, w = 0, h = 0 }, ground, firm) {
+  // Keeps it quiet behind a word on the page. Its place is in CSS pixels from the middle of
+  // the screen. `lean` is above 0 for paper and below for black, `calm` goes from 0 to 1.
+  keepQuiet(i, { x, y, w, h }, lean, calm) {
     const { x: across, y: down } = this.u.screen.value, k = down / this.height;
-    this.quiet.set(i, across / 2 + x * k, down / 2 + y * k, w * k, h * k, ground, firm);
+    this.quiet.set(i, across / 2 + x * k, down / 2 + y * k, w * k, h * k, lean, calm);
   }
 
   // How long one picture at p takes, in milliseconds.

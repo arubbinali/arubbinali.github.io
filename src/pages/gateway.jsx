@@ -114,7 +114,7 @@ export default function Gateway() {
 
   useEffect(() => stage.tint(page.current, [
     { mark: ".mg-mode" }, { mark: ".primary-menu", look: ".primary-menu .sm-toggle" }, { mark: ".mg-brand-wrap" }, { mark: ".mg-dock-cta", solid: true },
-    { mark: ".gateway-visit-counters" }, { mark: ".scene-rail", look: ".scene-rail button:nth-last-child(-n + 2)" }, { mark: ".scene-facts" },
+    { mark: ".gateway-visit-counters" }, { mark: ".scene-rail", look: ".scene-rail button[aria-current]" }, { mark: ".scene-facts" },
   ]), [stage]);
 
   return <main className="gateway-page" data-mode={mode} data-scene={kind} data-visiting={visiting || undefined} ref={page} style={{ "--screens": SCREENS[kind] }}>

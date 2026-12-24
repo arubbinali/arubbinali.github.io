@@ -22,23 +22,23 @@ export const paperAt = (q, pixel, u, rough, lean) => Fn(() => {
   return paper.mul(dark.oneMinus());
 })();
 
-// The grains of that edge are as big as the letters on the page, so no word could be read
-// there. While the edge passes a word, the grains thin out toward it and the ground behind it
-// is one or the other. For each word: its middle and half its size in pixels, then the ground
-// it needs (0 black, 1 paper) and how firmly it holds on to that.
+// The words on the page need some quiet behind them. The light is a little calmer there. And
+// while the edge of the paper passes, with grains as big as the letters, the grains thin out
+// toward the word and leave one ground or the other. For each word: its middle and half its
+// size in pixels, then how much it leans toward paper or black, and how calm the light is.
 export function quietSpots(count = 8) {
   const box = uniformArray(Array.from({ length: count }, () => new Vector4()), "vec4");
   const hold = uniformArray(Array.from({ length: count }, () => new Vector2()), "vec2");
   return {
-    set(i, x, y, w, h, ground, firm) { box.array[i].set(x, y, w, h); hold.array[i].set(ground, firm); },
-    // Answers with how much a place leans toward paper or black, and how quiet it is there.
-    // `ragged` keeps the clearing from looking cut out.
+    set(i, x, y, w, h, lean, calm) { box.array[i].set(x, y, w, h); hold.array[i].set(lean, calm); },
+    // The same two answers for any place. `ragged` keeps the clearing from looking cut out.
     at: (pixel, soft, ragged) => Fn(() => {
       const sum = vec2(0).toVar();
       Loop(count, ({ i }) => {
-        const past = max(abs(pixel.sub(box.element(i).xy)).sub(box.element(i).zw), 0).div(soft), how = hold.element(i);
-        const near = smoothstep(0, 1, length(past).mul(ragged)).oneMinus().mul(how.y).toVar();
-        sum.assign(vec2(sum.x.add(near.mul(near).mul(how.x.mul(5).sub(2.5))), max(sum.y, near)));
+        const spot = box.element(i), how = hold.element(i);
+        const past = length(max(abs(pixel.sub(spot.xy)).sub(spot.zw), 0).div(soft)).toVar();
+        const near = smoothstep(0, 1, past.mul(ragged)).oneMinus(), calm = smoothstep(0, 1.5, past).oneMinus();
+        sum.assign(vec2(sum.x.add(near.mul(near).mul(how.x)), max(sum.y, calm.mul(how.y))));
       });
       return sum;
     })(),

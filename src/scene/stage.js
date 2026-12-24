@@ -1,8 +1,9 @@
 // The link between the page and the scene. It knows how far the page is scrolled, starts
 // the scene once the page itself is there, and tells everyone who asks about each frame.
-import { CHAPTERS, LENGTH, fronts } from "./timeline.js";
+import { CHAPTERS, LENGTH, ease, fronts } from "./timeline.js";
 import { Pace, RUNGS, limitsHere, ratioFor, tryOut } from "./quality.js";
 import { buildFirst } from "../idle.js";
+import { jumpTo } from "../smoothScroll.js";
 
 // While working on it: a running scene cannot take over new code, so the page starts over.
 if (process.env.NODE_ENV !== "production" && module.hot) module.hot.decline();
@@ -52,9 +53,17 @@ export class Stage {
     this.pointer = { x: 0, y: 0 };
     this.top = null; // of the page, as far as it is scrolled
     this.way = 0;
+    this.kept = null;
   }
 
-  become(kind) { if (kind !== this.kind) { this.kind = kind; this.way = 0; this.onKind(kind); } }
+  become(kind) { if (kind !== this.kind) { this.keep(400); this.kind = kind; this.way = 0; this.onKind(kind); } }
+
+  // The page is about to get longer or shorter. The story stays where it is.
+  keep(ms = 0) {
+    const kept = { p: this.scrolled() };
+    this.kept = kept;
+    window.setTimeout(() => { if (this.kept === kept) this.kept = null; }, ms);
+  }
 
   // Calls back once per frame. Returns how to stop.
   watch(fn) { this.watchers.add(fn); return () => this.watchers.delete(fn); }
@@ -80,37 +89,46 @@ export class Stage {
     return { onPaper: paper > far && dark < far, firm: Math.max(passing(paper), passing(dark)) };
   }
 
-  // Keeps data-tone on each part of the page in step with what is behind it: "dark", or
-  // "paper" while the scene shows as a negative. `look` says which elements to look behind,
-  // if not the marked one, and `solid` that a part brings its own ground.
+  // The words over the scene. Keeps data-tone on each part of the page in step with what is
+  // behind it: "dark", or "paper" while the scene shows as a negative. And it asks the scene
+  // for some quiet there. `look` says which elements have the words, if not the marked one,
+  // and `solid` that they bring their own ground.
   tint(root, parts) {
     const marks = parts.map((part) => ({ look: part.mark, ...part, tone: "", at: null, ground: 0 }));
-    const forget = () => { for (const m of marks) m.at = null; };
+    let fresh = 0; // seconds until the words are looked for again, because they can move
+    const measure = () => {
+      const { width, height } = this.scene;
+      for (const m of marks) m.at = null;
+      for (const m of marks) {
+        const seen = [...root.querySelectorAll(m.look)].filter((node) => window.getComputedStyle(node).visibility !== "hidden");
+        const boxes = seen.map((node) => node.getBoundingClientRect()).filter((box) => box.width);
+        if (!boxes.length) continue;
+        const [left, top] = ["left", "top"].map((side) => Math.min(...boxes.map((box) => box[side])));
+        const [right, bottom] = ["right", "bottom"].map((side) => Math.max(...boxes.map((box) => box[side])));
+        const x = (left + right - width) / 2, y = (top + bottom - height) / 2, w = (right - left) / 2, h = (bottom - top) / 2;
+        // Words close together turn at the same moment.
+        const beside = marks.find(({ at }) => at && Math.abs(at.x - x) < at.w + w && Math.abs(at.y - y) < at.h + h + 40);
+        // Most of these are higher than their words, to be easy to touch.
+        m.at = { x, y, w, h: Math.min(h, Math.max(8, h - 12)), away: beside ? beside.at.away : Math.hypot(x, y) };
+      }
+    };
+    const forget = () => { fresh = 0; };
     window.addEventListener("resize", forget);
+    const nowhere = { x: 0, y: 0, w: 0, h: 0 };
     let left = 0, marked = false;
     const stop = this.watch((_, dt) => {
-      const flipping = !this.paused && this.scene?.shot?.flood > 0;
+      const { scene } = this, shot = !this.paused && scene?.shot, flipping = shot && shot.flood > 0;
       left = flipping ? 0.5 : left - dt;
       if (left > 0 !== marked) { marked = left > 0; root.toggleAttribute("data-flipping", marked); }
+      // At first the words are in the middle, with their own shade behind them.
+      const calm = shot ? 0.62 * ease(0.8, 1.2, this.p) : 0;
+      fresh -= dt;
+      if (calm && fresh <= 0) { measure(); fresh = 0.5; }
       marks.forEach((m, i) => {
-        let tone = "dark", firm = 0;
-        if (flipping) {
-          if (!m.at) {
-            const seen = [...root.querySelectorAll(m.look)].filter((node) => window.getComputedStyle(node).visibility !== "hidden");
-            const boxes = seen.map((node) => node.getBoundingClientRect()), { width, height } = this.scene;
-            const [left, top, right, bottom] = ["left", "top", "right", "bottom"].map((side, k) => Math[k < 2 ? "min" : "max"](...boxes.map((box) => box[side])));
-            const x = (left + right - width) / 2, y = (top + bottom - height) / 2, w = (right - left) / 2, h = (bottom - top) / 2;
-            // Words close together turn at the same moment.
-            const beside = marks.find(({ at }) => at?.w && Math.abs(at.x - x) < at.w + w && Math.abs(at.y - y) < at.h + h + 40);
-            // Most of these are higher than their words, to be easy to touch.
-            m.at = boxes.length ? { x, y, w, h: Math.min(h, Math.max(8, h - 12)), away: beside ? beside.at.away : Math.hypot(x, y) } : { w: 0, away: 0 };
-          }
-          const here = this.groundAt(m.at.away);
-          if (here.onPaper) tone = "paper";
-          if (m.at.w && !m.solid) firm = here.firm;
-          m.ground += ((here.onPaper ? 1 : 0) - m.ground) * (1 - Math.exp(-dt * 14));
-          this.scene.keepQuiet(i, m.at, m.ground, firm);
-        } else { m.at = null; m.ground = 0; }
+        const { at } = m, here = flipping && at ? this.groundAt(at.away) : null, tone = here?.onPaper ? "paper" : "dark";
+        const firm = here ? here.firm : 0;
+        m.ground += ((here?.onPaper ? 1 : 0) - m.ground) * (1 - Math.exp(-dt * 14));
+        if (scene?.ready) scene.keepQuiet(i, at || nowhere, (m.ground * 5 - 2.5) * firm, at && !m.solid ? Math.max(calm, 0.85 * firm) : 0);
         if (tone === m.tone) return;
         const node = root.querySelector(m.mark);
         if (node) { node.dataset.tone = tone; m.tone = tone; }
@@ -292,9 +310,16 @@ export class Stage {
     };
     const touch = () => { touched = performance.now(); };
     const scroll = () => { touch(); this.top = window.scrollY; };
-    const size = new ResizeObserver(() => { resized = true; this.way = 0; this.top = null; });
+    const size = new ResizeObserver(() => {
+      resized = true;
+      this.way = 0;
+      this.top = null;
+      if (this.kept) jumpTo(this.scrollTop(this.kept.p));
+    });
     size.observe(host);
     size.observe(document.documentElement);
+    const keep = () => this.keep(); // comes just before the page has its new size
+    window.addEventListener("resize", keep);
     window.addEventListener("pointermove", move, { passive: true });
     window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("pointerdown", touch, { passive: true });
@@ -305,6 +330,7 @@ export class Stage {
     return () => {
       gone = true;
       window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", keep);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("scroll", scroll);
       window.removeEventListener("pointerdown", touch);
