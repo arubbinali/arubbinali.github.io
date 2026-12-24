@@ -51,6 +51,21 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
+    "hash": "81d2e09",
+    "date": "2026-12-25T00:25:27+05:00",
+    "message": "deploy: under development note on the games page"
+  },
+  {
+    "hash": "8dee1ff",
+    "date": "2026-12-25T00:08:42+05:00",
+    "message": "deploy: Games button on the homepage"
+  },
+  {
+    "hash": "45c341a",
+    "date": "2026-12-25T00:08:42+05:00",
+    "message": "feat: Games button on the homepage"
+  },
+  {
     "hash": "ed813b3",
     "date": "2026-12-24T23:57:00+05:00",
     "message": "deploy: games page with Raptor, Guns and Bulwark"
@@ -94,20 +109,5 @@ export const SITE_COMMITS = [
     "hash": "ccf7a07",
     "date": "2026-12-24T17:34:08+05:00",
     "message": "deploy: new repo links, matching arrows, readable wordmark"
-  },
-  {
-    "hash": "c987c84",
-    "date": "2026-12-24T17:34:06+05:00",
-    "message": "feat: link the new project repositories, add GitHub buttons on Projects"
-  },
-  {
-    "hash": "3093757",
-    "date": "2026-12-24T17:23:58+05:00",
-    "message": "style: keep the doaor wordmark readable over every veil colour"
-  },
-  {
-    "hash": "c115151",
-    "date": "2026-12-24T17:23:57+05:00",
-    "message": "style: use the main page arrow on every Works button"
   }
 ];

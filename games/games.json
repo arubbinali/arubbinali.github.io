@@ -4,6 +4,7 @@
     "name": "Raptor",
     "line": "F-22 dogfights over an island chain",
     "cover": "covers/raptor.jpg",
+    "clip": "clips/raptor.mp4",
     "ready": true
   },
   {
@@ -11,6 +12,7 @@
     "name": "Guns",
     "line": "Eight guns and a range out to 1000 m",
     "cover": "covers/guns.jpg",
+    "clip": "clips/guns.mp4",
     "ready": true
   },
   {
@@ -18,6 +20,7 @@
     "name": "Bulwark",
     "line": "Tank battles on five maps, any hull with any gun",
     "cover": "covers/bulwark.jpg",
+    "clip": "clips/bulwark.mp4",
     "ready": true
   }
 ]
