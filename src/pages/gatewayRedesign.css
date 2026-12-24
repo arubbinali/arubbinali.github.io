@@ -464,7 +464,7 @@
 .mg-terminal {
   animation: mgWindowIn .2s ease-out backwards;
   border: 1px solid #2f2f2f;
-  border-radius: 8px;
+  border-radius: 10px;
   /* Plain neutral border and a soft black drop shadow: no tinted glow. */
   box-shadow: 0 20px 56px rgba(0, 0, 0, .62);
   display: flex;
@@ -517,7 +517,7 @@
 @keyframes mgChromeFade { from { opacity: .3; } to { opacity: 1; } }
 
 /* Windows chrome */
-.mg-term-winbar { align-items: center; background: #1f1f1f; display: flex; flex: 0 0 auto; height: 34px; }
+.mg-term-winbar { align-items: center; background: #1f1f1f; display: flex; flex: 0 0 auto; height: 40px; }
 .mg-term-tabstrip { align-items: flex-end; display: flex; flex: 1 1 auto; height: 100%; min-width: 0; overflow-x: auto; position: relative; scrollbar-width: none; }
 .mg-term-tabstrip::-webkit-scrollbar { display: none; }
 .mg-term-tab-indicator {
@@ -536,7 +536,7 @@
   color: #a8a8a8;
   display: flex;
   flex: 0 0 auto;
-  height: 30px;
+  height: 34px;
   margin-right: 1px;
   max-width: 240px;
   min-width: 0;
@@ -548,7 +548,7 @@
 @keyframes mgTabIn { from { max-width: 0; opacity: 0; } }
 @keyframes mgTabOut { to { max-width: 0; opacity: 0; } }
 .mg-term-swap.is-switching { animation: mgChromeFade .12s ease both; }
-.mg-term[data-theme="windows"] .mg-term-tab { border-radius: 4px 4px 0 0; }
+.mg-term[data-theme="windows"] .mg-term-tab { border-radius: 8px 8px 0 0; }
 .mg-term-tab.is-active { background: #0c0c0c; color: #f2f2f2; }
 .mg-term-tab-button {
   align-items: center;
@@ -558,8 +558,8 @@
   cursor: pointer;
   display: inline-flex;
   font: 400 12px/1 "Segoe UI", Montserrat, sans-serif;
-  gap: 6px;
-  height: 30px;
+  gap: 7px;
+  height: 34px;
   max-width: 210px;
   padding: 0 4px 0 10px;
 }
@@ -577,8 +577,9 @@
   width: 13px;
 }
 .mg-term-tab.is-active .mg-term-tab-icon { background: #1a1a1a; }
-/* The tab close and new-tab buttons share one 20×20 hit area and 12px glyph in
-   both themes. */
+/* Tab buttons use the same glyphs as the window buttons, slightly smaller. */
+.mg-term-tab-close .mg-term-glyph { height: 9px; width: 9px; }
+.mg-term-tab-add .mg-term-glyph { height: 11px; width: 11px; }
 .mg-term-tab-close {
   align-items: center;
   background: none;
@@ -588,7 +589,6 @@
   cursor: pointer;
   display: flex;
   flex: 0 0 20px;
-  font: 400 12px/1 "Segoe UI", sans-serif;
   height: 20px;
   justify-content: center;
   margin-right: 6px;
@@ -608,53 +608,37 @@
   color: #cfcfcf;
   cursor: pointer;
   display: flex;
-  flex: 0 0 20px;
-  font: 400 12px/1 "Segoe UI", sans-serif;
-  height: 30px;
+  align-self: center;
+  flex: 0 0 28px;
+  height: 28px;
   justify-content: center;
   margin: 0 4px;
   padding: 0;
   transition: background-color .12s ease, opacity .12s ease;
-  width: 20px;
+  width: 28px;
 }
 .mg-term-tab-add:hover { background: #2b2b2b; color: #fff; }
 .mg-term-tab-add.is-disabled { cursor: not-allowed; opacity: .35; }
 .mg-term-tab-add.is-disabled:hover { background: none; color: #cfcfcf; }
-.mg-term-controls { align-items: center; display: flex; height: 100%; margin-left: auto; }
+.mg-term-glyph { display: block; flex: none; height: 12px; width: 12px; }
+.mg-term-controls { align-items: stretch; display: flex; flex: none; height: 100%; margin-left: auto; }
 .mg-term-control {
   align-items: center;
   background: none;
   border: 0;
-  color: #d0d0d0;
+  color: #b4b4ba;
   cursor: pointer;
   display: flex;
-  height: 100%;
   justify-content: center;
   padding: 0;
-  position: relative;
-  transition: background-color .12s ease, color .12s ease;
-  width: 44px;
+  transition: background-color .15s ease, color .15s ease;
+  width: 46px;
 }
-.mg-term-control:hover { background: #2b2b2b; color: #fff; }
-.mg-term-control:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
-.mg-term-control.is-min::before { border-top: 1px solid currentColor; content: ""; width: 10px; }
-.mg-term-control.is-maximize::before { border: 1px solid currentColor; content: ""; height: 9px; width: 9px; }
-/* Restore: the front pane steps down-left, the back pane up-right. Both are
-   centred by the flex box / inset so the glyph stays put at any bar height. */
-.mg-term-control.is-maximize[data-maximized="true"]::before { transform: translate(-2px, 2px); }
-.mg-term-control.is-maximize[data-maximized="true"]::after {
-  border-right: 1px solid currentColor;
-  border-top: 1px solid currentColor;
-  content: "";
-  height: 9px;
-  inset: 0;
-  margin: auto;
-  position: absolute;
-  transform: translate(2px, -2px);
-  width: 9px;
-}
-.mg-term-control.is-close { font: 400 10px/1 "Segoe UI", sans-serif; }
+.mg-term-control:hover { background: rgba(255, 255, 255, .09); color: #fff; }
+.mg-term-control:active { background: rgba(255, 255, 255, .05); }
+.mg-term-control:focus-visible { outline: 1px solid var(--accent); outline-offset: -3px; }
 .mg-term-control.is-close:hover { background: #c42b1c; color: #fff; }
+.mg-term-control.is-close:active { background: #a52a1e; }
 
 /* macOS chrome */
 .mg-term-macbar {
@@ -764,32 +748,38 @@
 .mg-term-row { display: grid; gap: 0 1.5ch; grid-template-columns: var(--row-label) minmax(0, 1fr); }
 .mg-term-ghost { color: #757575; }
 
-/* Shortcut bar along the bottom of the window. */
+/* Shortcuts along the bottom of the window. */
 .mg-term-quick {
-  border-top: 1px solid rgba(255, 255, 255, .08);
+  align-items: center;
+  border-top: 1px solid rgba(255, 255, 255, .07);
   display: flex;
   flex: 0 0 auto;
-  gap: 4px;
-  overflow-x: auto;
-  padding: 6px 8px;
-  scrollbar-width: none;
+  font-family: "Montserrat", "Helvetica Neue", Arial, sans-serif;
+  gap: 2px;
+  padding: 6px;
 }
-.mg-term-quick::-webkit-scrollbar { display: none; }
 .mg-term-quick button {
-  background: rgba(255, 255, 255, .06);
+  align-items: center;
+  background: none;
   border: 0;
-  border-radius: 4px;
-  color: #d6d6d6;
+  border-radius: 7px;
+  color: rgba(244, 246, 248, .62);
   cursor: pointer;
-  flex: 0 0 auto;
-  font: inherit;
-  font-size: .86em;
-  min-height: 30px;
+  display: inline-flex;
+  font: 500 12.5px/1 "Montserrat", "Helvetica Neue", Arial, sans-serif;
+  gap: 7px;
+  min-height: 34px;
   padding: 0 11px;
-  transition: background-color .15s ease, color .15s ease;
+  transition: background-color .2s ease, color .2s ease;
 }
-.mg-term-quick button:hover { background: rgba(255, 255, 255, .13); color: #fff; }
+.mg-term-quick button svg { flex: none; height: 14px; opacity: .8; transition: color .2s ease, opacity .2s ease; width: 14px; }
+.mg-term-quick button:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+.mg-term-quick button:hover svg, .mg-term-quick button:focus-visible svg { color: var(--accent); opacity: 1; }
 :is(.gateway-page, .site-terminal) .mg-term-quick button:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+.mg-term-keys { align-items: center; color: rgba(244, 246, 248, .42); display: flex; font-size: 11.5px; gap: 6px; margin-left: auto; padding-right: 8px; white-space: nowrap; }
+.mg-term-keys kbd { border: 1px solid rgba(255, 255, 255, .16); border-radius: 5px; font: 500 10.5px/1 "Montserrat", sans-serif; padding: 4px 6px; }
+.mg-term-keys kbd + kbd, .mg-term-keys kbd:nth-of-type(2) { margin-left: 8px; }
+@media (hover: none) and (pointer: coarse) { .mg-term-keys { display: none; } }
 .mg-line.is-fresh { animation: mgLineIn .08s ease-out backwards; }
 @keyframes mgLineIn { from { opacity: 0; } }
 .mg-term-line.is-prompt { overflow-wrap: anywhere; white-space: pre-wrap; }
@@ -887,10 +877,15 @@
 .mg-term-link:focus-visible { color: #f7f8f9; outline: none; text-shadow: 0 0 10px rgba(255, 255, 255, .24); }
 .mg-term-link:focus-visible { border-radius: 2px; outline: 2px solid currentColor; outline-offset: 6px; }
 
-.mg-term-link.is-soon { color: rgba(244, 246, 248, .34); position: relative; }
-.mg-term-link-soon { bottom: -4px; color: var(--accent); font-size: .72rem; left: 50%; letter-spacing: 0; opacity: 0; pointer-events: none; position: absolute; transform: translateX(-50%); transition: opacity .2s ease; white-space: nowrap; }
+/* Not open yet: on hover the name rolls up and "Soon" takes its place. */
+.mg-term-link.is-soon { color: rgba(244, 246, 248, .38); overflow: hidden; position: relative; }
+.mg-term-link-label { display: inline-block; }
+.is-soon > .mg-term-link-label, .mg-term-link-soon { transition: opacity .25s ease, transform .4s cubic-bezier(.16, 1, .3, 1); }
+.mg-term-link-soon { align-items: center; color: var(--accent); display: flex; inset: 0; justify-content: center; opacity: 0; pointer-events: none; position: absolute; transform: translateY(60%); }
+.mg-term-link.is-soon:hover .mg-term-link-label,
+.mg-term-link.is-soon:focus-visible .mg-term-link-label { opacity: 0; transform: translateY(-90%); }
 .mg-term-link.is-soon:hover .mg-term-link-soon,
-.mg-term-link.is-soon:focus-visible .mg-term-link-soon { opacity: 1; }
+.mg-term-link.is-soon:focus-visible .mg-term-link-soon { opacity: 1; transform: none; }
 
 /* Minimised pill: centred under the links row, clear of the Stats/Breathing bar. */
 .mg-term-pill {
@@ -927,6 +922,8 @@
   .mg-term-tab-indicator,
   .mg-term-swap,
   .mg-term-pill,
+  .is-soon > .mg-term-link-label,
+  .mg-term-link-soon,
   .mg-line.is-fresh,
   .mg-neofetch.is-fresh { animation: none !important; transition: none !important; }
   .mg-terminal.is-minimized { display: none; }
@@ -960,13 +957,17 @@
   .mg-term { bottom: auto; height: var(--mg-visual-height, 100dvh); justify-content: flex-start; padding: 72px 8px 88px; }
   .mg-terminal { flex: 1 1 auto; font-size: 14px; height: auto; min-height: 0; width: 100%; }
   .mg-term[data-theme="mac"] .mg-terminal { font-size: 14px; }
-  .mg-term-winbar { height: 30px; }
+  .mg-term-winbar { height: 44px; }
   .mg-term-macbar { height: 28px; }
   .mg-term-tab-button { font-size: 11px; }
   .mg-term-tab-close { opacity: 1; }
-  .mg-term-control { width: 36px; }
+  .mg-term-control { width: 46px; }
   .mg-term-mactitle { font-size: 11px; }
-  .mg-term-quick button { min-height: 40px; padding: 0 14px; }
+  /* A tab bar: five equal, thumb-sized buttons with nothing to scroll. */
+  .mg-term-quick { display: grid; gap: 0; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 4px; }
+  .mg-term-quick button { flex-direction: column; font-size: 11px; gap: 6px; justify-content: center; min-height: 52px; padding: 0; }
+  .mg-term-quick button svg { height: 17px; width: 17px; }
+  .mg-term-keys { display: none; }
   .mg-term-row { padding: 5px 0; }
   .mg-term-row[style*="24ch"] { grid-template-columns: minmax(0, 1fr); }
   .mg-term-run { padding-block: 4px; }

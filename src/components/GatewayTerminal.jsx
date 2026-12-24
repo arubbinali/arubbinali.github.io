@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { FiAward, FiCode, FiFolder, FiHelpCircle, FiMail } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { isComingSoon } from "../data/comingSoon.mjs";
 import {
@@ -10,7 +11,25 @@ const THEME_KEY = "doaor-terminal-theme";
 const HISTORY_KEY = "doaor-terminal-history";
 const HISTORY_LIMIT = 50;
 // Shortcuts under the output, so nobody has to know a command to begin.
-const QUICK_COMMANDS = ["projects", "certs", "skills", "contact", "tree", "neofetch", "help"];
+const QUICK_COMMANDS = [
+  { command: "projects", label: "Projects", Icon: FiFolder },
+  { command: "certs", label: "Certs", Icon: FiAward },
+  { command: "skills", label: "Skills", Icon: FiCode },
+  { command: "contact", label: "Contact", Icon: FiMail },
+  { command: "help", label: "Help", Icon: FiHelpCircle },
+];
+
+// Window glyphs: one 12px grid and one stroke, so they always match in size.
+const GLYPHS = {
+  minimise: <path d="M1.5 6.5h9" />,
+  maximise: <rect x="1.5" y="1.5" width="9" height="9" rx="1.5" />,
+  restore: <><rect x="1.5" y="3.5" width="7" height="7" rx="1.5" /><path d="M4 1.5h5A1.5 1.5 0 0 1 10.5 3v5" /></>,
+  close: <path d="m1.75 1.75 8.5 8.5m0-8.5-8.5 8.5" />,
+  add: <path d="M6 1.5v9M1.5 6h9" />,
+};
+function Glyph({ name }) {
+  return <svg className="mg-term-glyph" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round">{GLYPHS[name]}</svg>;
+}
 
 // Commands survive a reload, like a real shell's history file.
 function savedHistory() {
@@ -620,7 +639,7 @@ export default function GatewayTerminal({ destinations, onExit, onCloseStart, on
             className="mg-term-tab-close"
             aria-label="Close tab"
             onClick={(event) => { event.stopPropagation(); closeTab(index); }}
-          >×</button>
+          ><Glyph name="close" /></button>
         </div>
       ))}
       <button
@@ -629,7 +648,7 @@ export default function GatewayTerminal({ destinations, onExit, onCloseStart, on
         aria-label={atLimit ? `Maximum of ${MAX_TABS} tabs` : "New tab"}
         aria-disabled={atLimit}
         onClick={openTab}
-      >+</button>
+      ><Glyph name="add" /></button>
     </div>
   );
 
@@ -637,15 +656,14 @@ export default function GatewayTerminal({ destinations, onExit, onCloseStart, on
     <div className="mg-term-winbar" onDoubleClick={(event) => { if (!event.target.closest("button")) toggleMaximize(); }}>
       {renderTabs()}
       <div className="mg-term-controls">
-        <button type="button" className="mg-term-control is-min" aria-label="Minimise window" onClick={() => setMinimized(true)} />
+        <button type="button" className="mg-term-control is-min" aria-label="Minimise window" onClick={() => setMinimized(true)}><Glyph name="minimise" /></button>
         {!isNarrow && <button
           type="button"
           className="mg-term-control is-maximize"
-          data-maximized={maximized}
           aria-label={maximized ? "Restore window size" : "Maximise window"}
           onClick={toggleMaximize}
-        />}
-        <button type="button" className="mg-term-control is-close" aria-label="Close terminal" onClick={requestClose}>✕</button>
+        ><Glyph name={maximized ? "restore" : "maximise"} /></button>}
+        <button type="button" className="mg-term-control is-close" aria-label="Close terminal" onClick={requestClose}><Glyph name="close" /></button>
       </div>
     </div>
   ) : (
@@ -746,7 +764,8 @@ useEffect(() => {
         </div>
 
         <div className="mg-term-quick" role="group" aria-label="Quick commands" data-lenis-prevent>
-          {QUICK_COMMANDS.map((command) => <button key={command} type="button" onClick={() => runQuick(command)}>{command}</button>)}
+          {QUICK_COMMANDS.map(({ command, label, Icon }) => <button key={command} type="button" onClick={() => runQuick(command)}><Icon aria-hidden="true" />{label}</button>)}
+          <span className="mg-term-keys" aria-hidden="true"><kbd>Tab</kbd> complete <kbd>↑</kbd> history</span>
         </div>
       </div>
 
@@ -754,8 +773,8 @@ useEffect(() => {
         <nav className="mg-term-links" aria-label="Sections">
           {sections.map((section) => (
             <button key={section.id} type="button" className={`mg-term-link${isComingSoon(section.id) ? " is-soon" : ""}`} aria-label={isComingSoon(section.id) ? `${section.label}, coming soon` : undefined} onClick={() => runSection(section.id)}>
-              {section.label}
-              {isComingSoon(section.id) && <span className="mg-term-link-soon" aria-hidden="true">Coming soon</span>}
+              <span className="mg-term-link-label">{section.label}</span>
+              {isComingSoon(section.id) && <span className="mg-term-link-soon" aria-hidden="true">Soon</span>}
             </button>
           ))}
         </nav>
