@@ -51,6 +51,16 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
+    "hash": "d859fc8",
+    "date": "2026-12-24T17:45:58+05:00",
+    "message": "deploy: terminal and menu polish"
+  },
+  {
+    "hash": "648f3c7",
+    "date": "2026-12-24T17:45:56+05:00",
+    "message": "fix: social underline position in the production build"
+  },
+  {
     "hash": "9c4fc8a",
     "date": "2026-12-24T17:42:41+05:00",
     "message": "style: thumb-sized Works buttons on phones"
@@ -99,15 +109,5 @@ export const SITE_COMMITS = [
     "hash": "3599f5d",
     "date": "2026-12-23T10:20:34+05:00",
     "message": "feat: About button on the main page, remove the name and intro line"
-  },
-  {
-    "hash": "af44650",
-    "date": "2026-12-23T09:22:45+05:00",
-    "message": "feat: expanding search button on the Works pages"
-  },
-  {
-    "hash": "30a3ee6",
-    "date": "2026-12-22T19:27:50+05:00",
-    "message": "deploy: launch redesigned site"
   }
 ];
