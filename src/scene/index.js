@@ -71,7 +71,7 @@ export class LivingScene {
       rough: bakeRough(renderer, 512).texture,
       gas: bakeFlow(renderer, big ? 2048 : 1024, this.webgpu || big ? 8 : 4).texture,
       sky: bakeSky(renderer, big ? 2048 : 1024).texture,
-      galaxy: bakeGalaxy(renderer, big ? 1536 : 1024).texture,
+      galaxy: bakeGalaxy(renderer, big ? 2048 : 1024).texture,
     };
     this.maps = maps;
     this.lens = new Lens();
@@ -85,7 +85,7 @@ export class LivingScene {
     this.holeQuad = new QuadMesh(hole);
     const disc = new NodeMaterial();
     disc.depthTest = disc.depthWrite = false;
-    disc.fragmentNode = traceGalaxy({ map: maps.galaxy, sky: maps.sky, u, steps: big ? 14 : 9 });
+    disc.fragmentNode = traceGalaxy({ map: maps.galaxy, gas: maps.gas, sky: maps.sky, u, steps: big ? 3 : 2 });
     this.galaxyQuad = new QuadMesh(disc);
 
     this.particles = new Particles({ count: options.count, u, lens: this.lens, maps: { ...maps, rough: roughMap, paths: rosslerPaths(), bent: this.traced.texture } });
@@ -98,7 +98,7 @@ export class LivingScene {
     ground.fragmentNode = Fn(() => {
       const ndc = vec2(screenUV.x.mul(2).sub(1), float(1).sub(screenUV.y.mul(2)));
       const q = ndc.sub(u.shift).mul(u.plane).toVar();
-      const paper = select(u.paper.greaterThan(-3.99).and(u.dark.lessThan(97.9)), paperAt(q, u, roughMap), float(0));
+      const paper = select(u.paper.greaterThan(-3.99).and(u.dark.lessThan(97.9)), paperAt(q, screenCoordinate.xy.div(u.dot), u, roughMap), float(0));
       const heart = exp(length(q).div(u.plane.y).mul(-9)).mul(u.flash);
       return vec4(texture(this.traced.texture, screenUV).x.add(heart.mul(14)), 0, 0, paper);
     })();

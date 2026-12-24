@@ -51,7 +51,7 @@ const mass = track([0.7, 0], [1.6, 1], [3.9, 1], [4.55, 0.08], [4.72, 0]);
 const wind = track([0.15, 0], [0.6, 26], [1.1, 110], [1.9, 300]);
 const inner = track([0.7, 0.3], [1.6, 2.95], [3.6, 2.95], [4.4, 1.2], [4.7, 0.2]);
 const outer = track([0.7, 3], [1.3, 17], [1.9, 30], [3.2, 30], [4.1, 15], [4.6, 3]);
-const gain = track([0.75, 0], [1.25, 1.3], [1.8, 4.4], [3.2, 4.4], [3.6, 7], [4.2, 5], [4.5, 0]);
+const gain = track([0.75, 0], [1.25, 1.3], [1.8, 4.4], [3.2, 4.4], [3.6, 5.4], [4.2, 2.4], [4.5, 0]);
 const falloff = track([0.8, 1.6], [1.8, 3.1], [3.2, 3.1], [4, 2]);
 const tear = track([0.75, 1], [1.75, 0], [3.25, 0], [4.3, 1]);
 
@@ -69,14 +69,14 @@ export function shotAt(p, aspect) {
     fov: 38,
     mass: mass(p),
     wind: wind(p),
-    unwind: ease(0.55, 1.4, p), // orbits start to run by themselves
-    run: ease(1.1, 1.5, p) * (1 - ease(4.5, 4.7, p)),
+    unwind: ease(1.55, 2.1, p), // from here on the orbits run by themselves
+    run: ease(1.55, 1.85, p) * (1 - ease(4.5, 4.7, p)),
     inner: inner(p),
     outer: outer(p),
     gain: gain(p),
     falloff: falloff(p),
     tear: tear(p),
-    disc: ease(0.7, 1.1, p) * (1 - ease(3.85, 4.45, p)),
+    disc: ease(0.7, 1.1, p) * (1 - ease(3.5, 4.1, p)),
     ring: 2.2 * ease(1.15, 1.75, p) * (1 - ease(3.35, 3.85, p)),
     sky: 0.3 * ease(0.8, 1.9, p) * (1 - 0.45 * ease(3.7, 4.5, p)),
     lift: ease(3.25, 4.05, p),

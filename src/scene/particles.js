@@ -87,7 +87,11 @@ export class Particles {
     }).Else(() => {
       const core = a.w.lessThan(0.2), strand = core.not().and(a.w.lessThan(0.93));
       const h = rand4(uint(floor(a.x.mul(1500))), 21).toVar(); // the thread it belongs to
-      const along = select(strand, h.x, a.x).mul(2).sub(1).toVar(); // −1 … 1 on the line
+      const seat = select(strand, h.x, a.x).mul(2).sub(1).toVar(); // −1 … 1 on the line
+      // Grains creep along the line toward the middle, where they are lost, and start again.
+      const reached = fract(abs(seat).sub(select(strand, float(0), time.mul(c.z.mul(0.005).add(0.0035))))).toVar();
+      const along = reached.mul(select(seat.lessThan(0), float(-1), float(1))).toVar();
+      const kept = select(strand, float(1), smoothstep(0, 0.02, reached).mul(smoothstep(1, 0.96, reached))).toVar();
 
       // 1 · Dust, drawn together into a line.
       If(q.lessThan(2.3), () => {
@@ -127,13 +131,39 @@ export class Particles {
         const from = rough.sample(vec2(a.x, a.z)).level(0).sub(0.5);
         pos.addAssign(vec3(g.x.mul(5), g.y.mul(9), c.z.sub(0.5).mul(22)).add(from.xyz.mul(16)).mul(left));
         size.assign(grain);
-        light.assign(glow.mul(smoothstep(0, 0.3, age)).mul(left.mul(1.5).add(1)));
+        light.assign(glow.mul(kept).mul(smoothstep(0, 0.3, age)).mul(left.mul(1.5).add(1)));
         // The line steps back where the words are.
         light.mulAssign(mix(float(1), u.hush, smoothstep(u.gap.add(1.6), u.gap.sub(0.8), abs(x0)).mul(smoothstep(0.001, 0.2, u.gap))));
       });
 
+      const isStar = kind.greaterThanEqual(0.725);
+      // 2 · Gravity winds the line up: the inside turns faster than the outside, so a
+      // straight line becomes a spiral, and the spiral a disc.
+      If(q.greaterThan(0.15).and(q.lessThan(select(isStar, float(2.3), float(BURST)))), () => {
+        const r0 = length(pos.xy).toVar(), t0 = atan(pos.y, pos.x.add(1e-6)).toVar();
+        const orbit = (x) => pow(abs(x.add(a.z.sub(0.5).mul(0.04))), 2.1).mul(27).add(3);
+        const home = orbit(abs(seat)).toVar();
+        const near = mix(orbit(reached), home, smoothstep(1.1, 1.75, q)).toVar();
+        const w = settleIn(home.mul(0.014).add(b.w.mul(0.2)).add(0.2), 1.15, q).toVar();
+        const r = mix(r0, near, w).toVar();
+        // Kepler's law, softened in the middle so that the line bends instead of breaking.
+        const omega = sqrt(float(0.5).div(home.mul(home).mul(home))).toVar();
+        const omegaNow = sqrt(float(0.5).div(pow(r.mul(r).add(smoothstep(1.4, 0.3, q).mul(4).add(0.4)), 1.5))).toVar();
+        const goal = a.y.mul(TAU);
+        const spread = settleIn(b.w.mul(0.35).add(0.9), 0.78, q);
+        const turn = select(q.lessThan(2.3), t0.add(wrapAngle(goal.sub(t0)).mul(spread)), goal)
+          .add(omegaNow.mul(s.wind)).add(wrapAngle(omega.mul(s.clock)).mul(u.unwind)).toVar();
+        pos.assign(vec3(cos(turn).mul(r), sin(turn).mul(r), mix(pos.z, g.x.mul(near).mul(0.016), w)));
+        lie.assign(vec3(sin(turn).negate(), cos(turn), 0).mul(r.mul(omegaNow).mul(0.62).mul(smoothstep(0.35, 1, w))));
+        // Once the gas glows by itself, only sparks are left of the dust.
+        const spark = pow(max(c.y, 1e-5), -0.8).mul(0.0011).min(0.7);
+        const lit = smoothstep(b.w.mul(0.4).add(0.9), b.w.mul(0.4).add(1.5), q);
+        size.assign(mix(size, float(0.0062), lit));
+        light.assign(mix(light.mul(w.mul(1.5).add(1)), spark.mul(pow(float(3).div(near), 1.15)).mul(1.6), lit));
+      });
+
       // About a quarter is thrown clear while the rest falls in: the stars behind it all.
-      If(kind.greaterThanEqual(0.725), () => {
+      If(isStar, () => {
         // More of them, and fainter ones, along the band of the sky.
         const axis = normalize(vec3(0.42, 0.55, 0.72));
         const z = select(a.w.lessThan(0.55), g.x.mul(0.2), a.y.mul(2).sub(1)).toVar();
@@ -146,39 +176,19 @@ export class Particles {
         const w = settleIn(b.w.mul(0.55).add(0.32), 1.35, q).toVar();
         If(w.greaterThan(0.9999), () => {
           far.assign(1);
+          lie.assign(vec3(0));
           pos.assign(way);
           size.assign(wide);
           light.assign(shine);
         }).Else(() => {
           pos.addAssign(way.mul(exp(w.mul(11.5)).sub(1)));
           const there = smoothstep(0, 0.4, w).toVar();
+          lie.mulAssign(smoothstep(0.08, 0, w));
           size.assign(mix(size, wide.mul(u.dot).mul(u.pixel).mul(length(pos.sub(u.eye))), there));
           light.assign(mix(light, shine, there));
           far.assign(there.mul(0.99));
         });
       }).Else(() => {
-        // 2 · Gravity winds the line up: the inside turns faster than the outside, so a
-        // straight line becomes a spiral, and the spiral a disc.
-        If(q.greaterThan(0.15).and(q.lessThan(BURST)), () => {
-          const r0 = length(pos.xy).toVar(), t0 = atan(pos.y, pos.x.add(1e-6)).toVar();
-          const near = pow(abs(along.add(a.z.sub(0.5).mul(0.04))), 2.1).mul(27).add(3).toVar();
-          const w = settleIn(near.mul(0.014).add(b.w.mul(0.2)).add(0.2), 1.15, q).toVar();
-          const r = mix(r0, near, w).toVar();
-          const speed = (x) => sqrt(float(0.5).div(x.mul(x).mul(x)));
-          const omega = speed(near).toVar(), omegaNow = speed(max(r, 2.2)).toVar();
-          const goal = a.y.mul(TAU);
-          const spread = settleIn(b.w.mul(0.4).add(0.85), 1, q);
-          const turn = select(q.lessThan(2.3), t0.add(wrapAngle(goal.sub(t0)).mul(spread)), goal)
-            .add(omegaNow.mul(s.wind)).add(wrapAngle(omega.mul(s.clock)).mul(u.unwind)).toVar();
-          pos.assign(vec3(cos(turn).mul(r), sin(turn).mul(r), mix(pos.z, g.x.mul(near).mul(0.016), w)));
-          lie.assign(vec3(sin(turn).negate(), cos(turn), 0).mul(r.mul(omegaNow).mul(0.62).mul(u.unwind).mul(smoothstep(0.3, 1, w))));
-          // Once the gas glows by itself, only sparks are left of the dust.
-          const spark = pow(c.y, 40).mul(1.5).add(pow(c.x, 5).mul(0.03)).add(0.002);
-          const lit = smoothstep(b.w.mul(0.4).add(0.9), b.w.mul(0.4).add(1.5), q);
-          size.assign(mix(size, pow(c.x, 9).mul(0.012).add(0.007), lit));
-          light.assign(mix(light.mul(w.mul(1.5).add(1)), spark.mul(pow(float(3).div(near), 1.15)).mul(1.6), lit));
-        });
-
         // 3 · Torn into threads, then wound up into a point.
         If(q.greaterThan(BURST - 1.55).and(q.lessThan(BURST)), () => {
           const k = floor(b.x.mul(THREADS)).toVar();
@@ -202,7 +212,7 @@ export class Particles {
           lie.assign(lie.mul(smoothstep(0.35, 0, w)).add(vec3(turnBy(d.xy, third.add(spin)), d.z).mul(0.6).mul(smoothstep(0.6, 1, w))).mul(tight));
           size.assign(mix(size, float(0.012), w));
           const ends = sin(run.mul(Math.PI));
-          light.assign(mix(light, pow(rand4(uint(k), 31).x, 5).mul(0.2).add(0.01).mul(ends), w).mul(mix(float(1), min(float(0.5).div(tight), 3), smoothstep(BURST - 0.8, BURST - 0.1, q))));
+          light.assign(mix(light, pow(rand4(uint(k), 31).x, 8).mul(0.36).add(0.008).mul(ends), w).mul(mix(float(1), min(float(0.5).div(tight), 3), smoothstep(BURST - 0.8, BURST - 0.1, q))));
         });
 
         // 4 · Thrown out, and settling into the galaxy.
@@ -221,9 +231,12 @@ export class Particles {
           lie.assign(way.mul(speed).mul(exp(age.mul(-6.5)).mul(0.085).add(0.004)).mul(w.oneMinus()));
           pos.assign(mix(blast, spun, w));
           const young = home.w;
-          const magnitude = pow(c.x, 90).toVar();
-          size.assign(mix(float(0.02), magnitude.mul(0.05).add(young.mul(0.016)).add(0.012), w));
-          const shine = pow(c.y, 34).mul(0.6).add(pow(c.x, 5).mul(0.05)).add(0.022).add(magnitude.mul(4)).add(young.mul(young).mul(0.2));
+          // Stars are points. Very few are bright, and only light, not size, sets them apart.
+          const far1 = length(spun.sub(u.eye)).toVar();
+          const flux = pow(max(c.x, 1e-6), -0.86).mul(0.0042).min(9).mul(young.mul(1.4).add(1)).toVar();
+          const dotSize = log(flux.mul(3).add(1)).mul(0.42).add(0.5).mul(u.dot).mul(u.pixel).mul(far1);
+          size.assign(mix(float(0.02), dotSize, w));
+          const shine = flux.mul(clamp(float(48).div(far1), 0.6, 2.4));
           // Shock fronts: the blast is torn into bright sheets with empty space between them.
           const sheet = rough.sample(way.xy.mul(0.62).add(way.z.mul(0.37)).add(speed.mul(0.004))).level(0).toVar();
           const torn = pow(max(float(1).sub(abs(sheet.x.sub(0.5)).mul(4.2)), 0), 3).mul(2.6).add(pow(max(sheet.y, 0), 4).mul(1.1)).add(0.05);
@@ -310,7 +323,10 @@ export class Particles {
       const past = max(abs(local.x).sub(shape.x), 0);
       const d = length(vec2(past, local.y)).div(shape.y.add(0.7));
       const edge = pow(max(float(1).sub(d.mul(d)), 0), mix(float(1.6), float(0.9), smoothstep(3, 9, shape.y)));
-      return vec4(amount.mul(edge), 0, 0, 0);
+      // Long strokes thin out toward their ends, like a light that passed by.
+      const fade = local.x.div(shape.x.add(shape.y).add(0.7));
+      const tail = mix(float(1), pow(max(float(1).sub(fade.mul(fade)), 0), 1.3).mul(1.5), smoothstep(2, 9, shape.x));
+      return vec4(amount.mul(edge).mul(tail), 0, 0, 0);
     })();
     material.transparent = true;
     material.depthTest = material.depthWrite = false;
