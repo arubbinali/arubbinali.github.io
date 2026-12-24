@@ -7,14 +7,13 @@
 // carried along (how u changes when the pixel moves a little), which gives the size
 // of the pixel on the disc and keeps the fine gas from shimmering.
 import {
-  Break, Fn, If, Loop, PI, abs, atan, clamp, cos, cross, dot, exp, float, fract, int, length, log, max, min, mix,
-  normalize, pow, screenUV, sign, sin, smoothstep, sqrt, texture, vec2, vec3, vec4,
+  Break, Fn, If, Loop, PI, abs, atan, cos, cross, dot, exp, float, fract, int, length, log, max, mix,
+  normalize, pow, screenUV, sign, sin, smoothstep, sqrt, texture, vec2, vec4,
 } from "three/tsl";
 import { foldSky } from "./noise.js";
 
-export function traceHole({ gas, iris, sky, u, steps = 16, slices = 3 }) {
+export function traceHole({ gas, sky, u, steps = 16, slices = 3 }) {
   const gasMap = texture(gas);
-  const irisMap = texture(iris);
   const skyMap = texture(sky);
 
   // Gas at p, carried round by its orbit for `age`. The inside laps the outside, which
@@ -37,7 +36,7 @@ export function traceHole({ gas, iris, sky, u, steps = 16, slices = 3 }) {
   return Fn(() => {
     const ndc = vec2(screenUV.x.mul(2).sub(1), float(1).sub(screenUV.y.mul(2))).sub(u.shift);
     const dir = normalize(u.ahead.add(u.right.mul(ndc.x)).add(u.up.mul(ndc.y))).toVar();
-    const eye = u.eye.sub(vec3(u.gaze, 0)).toVar(); // the iris moves with the gaze
+    const eye = u.eye.toVar();
     const far = length(eye).toVar();
     const e1 = eye.div(far).toVar();
     const ca = dot(dir, e1).negate().toVar();
@@ -124,22 +123,6 @@ export function traceHole({ gas, iris, sky, u, steps = 16, slices = 3 }) {
           gasAt(p, g1, g2, q, repeat, t2.mul(period), vec2(shift, shift * 1.7), pitch),
           gasAt(p, g1, g2, q, repeat, t1.mul(period), vec2(shift + 0.43, shift * 1.7 + 0.29), pitch), fade).sub(0.5).mul(sharpen).toVar();
 
-        // The iris: the same disc before it was wound up. Its fibres turn with the
-        // orbits, faster inside than outside, until they are streaks of gas.
-        If(u.iris.greaterThan(0.001), () => {
-          const p = out.xy.mul(r).toVar();
-          const spinRate = sqrt(float(0.5).div(r.mul(r).mul(r))).toVar();
-          const lean = spinRate.mul(u.wind).mul(1.5).div(r);
-          const spread = u.outer.sub(u.inner).toVar();
-          const side = vec2(out.y.negate(), out.x);
-          const grad = (g) => { const dr = dot(out.xy, g), da = dot(side, g).div(r); return vec2(da.add(lean.mul(dr)).div(Math.PI * 2), dr.div(spread)); };
-          const place = vec2(atan(p.y, p.x).sub(spinRate.mul(u.wind)).div(Math.PI * 2), clamp(r.sub(u.inner).div(spread), 0.004, 0.996));
-          const fibre = irisMap.sample(place).grad(grad(g1), grad(g2)).x.toVar();
-          const inside = smoothstep(-0.5, 0.5, r.sub(u.inner).div(max(blur, 0.05))).mul(smoothstep(0.5, -0.5, r.sub(u.outer).div(max(blur, 0.12))));
-          light.addAssign(clear.mul(inside).mul(u.iris).mul(fibre.mul(fibre).mul(0.36).add(fibre.mul(0.05)).add(0.002).mul(smoothstep(-9, 9, dot(p, vec2(0.55, -0.83))).mul(1.1).add(0.45))).mul(u.irisLight));
-          clear.mulAssign(inside.mul(u.iris).oneMinus());
-        });
-
         // Walk through the thickness of the disc, top to bottom along the light path.
         // The clouds stand at different heights, so they slide over each other.
         const seen = float(0).toVar(), relief = float(0).toVar(), body = float(0).toVar();
@@ -155,7 +138,7 @@ export function traceHole({ gas, iris, sky, u, steps = 16, slices = 3 }) {
           const mass = wide.x.mul(1.9).add(wide.y.mul(0.55)).toVar();
           const edgeOut = float(1).sub(smoothstep(u.outer.mul(0.2), u.outer, q.add(wide.x.mul(20))));
           const thick = max(smoothstep(-0.55, 0.5, mass.sub(abs(level).mul(0.5))), solid);
-          const cover = float(1).sub(exp(thick.mul(-8 / slices))).mul(edgeOut).mul(smoothstep(u.tear.mul(2.4).sub(1.5), u.tear.mul(2.4).sub(0.7), mass.add(wide.y))).mul(u.iris.oneMinus()).toVar();
+          const cover = float(1).sub(exp(thick.mul(-8 / slices))).mul(edgeOut).mul(smoothstep(u.tear.mul(2.4).sub(1.5), u.tear.mul(2.4).sub(0.7), mass.add(wide.y))).toVar();
           const part = through.mul(cover).toVar();
           relief.addAssign(wide.w.mul(part));
           body.addAssign(mass.mul(part));

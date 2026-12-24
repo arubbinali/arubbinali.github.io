@@ -2,9 +2,12 @@ import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef,
 import PrimaryMenu from "../components/PrimaryMenu";
 import VisitCounter from "../components/VisitCounter";
 import GatewaySimple from "../components/GatewaySimple";
-import DarkVeilPresets from "../components/DarkVeilPresets";
+import LivingScene from "../components/LivingScene";
+import { Stage } from "../scene/stage.js";
+import { LENGTH } from "../scene/timeline.js";
 import "./gateway.css";
 import "./gatewayRedesign.css";
+import "./gatewayScene.css";
 
 const loadTerminal = () => import("../components/GatewayTerminal");
 const GatewayTerminal = lazy(loadTerminal);
@@ -29,6 +32,7 @@ export default function Gateway() {
   const visualRef = useRef(null);
   const terminalRef = useRef(null);
   const [indicator, setIndicator] = useState({ left: 0, width: 0 });
+  const [stage] = useState(() => new Stage());
 
   const preloadTerminal = useCallback(() => {
     loadTerminal().catch(() => {});
@@ -75,6 +79,7 @@ export default function Gateway() {
     const sync = () => setIndicator({ left: node.offsetLeft, width: node.offsetWidth });
     sync();
     const frame = window.requestAnimationFrame(sync);
+    document.fonts?.ready.then(sync); // the label is wider once its font is there
     window.addEventListener("resize", sync);
     return () => {
       window.cancelAnimationFrame(frame);
@@ -82,11 +87,15 @@ export default function Gateway() {
     };
   }, [mode]);
 
-  return <main className="gateway-page" data-mode={mode}>
+  // The page behind the terminal stays where it was.
+  useEffect(() => {
+    document.documentElement.classList.toggle("is-scene-locked", mode === "developer");
+    return () => document.documentElement.classList.remove("is-scene-locked");
+  }, [mode]);
+
+  return <main className="gateway-page" data-mode={mode} style={{ "--screens": LENGTH + 1 }}>
     {/* One background for both modes: mounted here, never remounted on a switch. */}
-    <div className="mg-background" aria-hidden="true"><DarkVeilPresets /></div>
-    <div className="mg-glow" aria-hidden="true" />
-    <div className="mg-index-glow" aria-hidden="true" />
+    <LivingScene stage={stage} paused={mode === "developer"} />
 
     <div className="mg-mode" role="group" aria-label="Main page mode">
       <span className="mg-mode-indicator" aria-hidden="true"
@@ -100,7 +109,7 @@ export default function Gateway() {
     <PrimaryMenu terminal={false} />
 
     <div className="mg-mode-stage">
-      <GatewaySimple active={mode === "simple"} />
+      <GatewaySimple active={mode === "simple"} stage={stage} />
       {terminalMounted && <Suspense fallback={null}>
         <GatewayTerminal destinations={GATEWAY_DESTINATIONS} onExit={() => chooseMode("simple")} active={mode === "developer"} />
       </Suspense>}

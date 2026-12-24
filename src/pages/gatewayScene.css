@@ -1,0 +1,30 @@
+/* The main page over the living scene: the page is a tall scroll track, and everything
+   you see on it stays on the screen while the scene moves behind it. */
+html:has(.gateway-page) { background: #000; scrollbar-width: none; }
+html:has(.gateway-page)::-webkit-scrollbar { display: none; }
+html.is-scene-locked { overflow: hidden; }
+
+.gateway-page {
+  background: #000;
+  height: calc(var(--screens, 1) * 100svh);
+  inset: auto;
+  overflow: clip;
+  position: relative;
+}
+.living-scene { height: 100lvh; inset: 0 0 auto; pointer-events: none; position: fixed; z-index: 0; }
+.living-scene canvas { display: block; height: 100%; opacity: 0; transition: opacity .6s ease; width: 100%; }
+.living-scene[data-ready] canvas { opacity: 1; }
+.gateway-page[data-mode="developer"] .living-scene canvas { opacity: .38; transition-duration: .3s; }
+
+.mg-index { height: 100svh; min-height: 0; overflow: visible; pointer-events: none; position: fixed; }
+.mg-index-inner > * { pointer-events: auto; }
+.mg-term { height: 100dvh; position: fixed; }
+.gateway-visit-counters { position: fixed; }
+
+/* From the middle of the screen to its edges. */
+.mg-brand-wrap { transform: translate3d(0, calc(var(--dock, 0) * var(--brand-dy, 0px)), 0) scale(calc(1 - .62 * var(--dock, 0))); }
+.mg-dock-cta { transform: translate3d(0, calc(var(--dock, 0) * var(--cta-dy, 0px)), 0) scale(calc(1 - .16 * var(--dock, 0))); }
+.mg-dock-logos { opacity: calc(1 - 2.4 * var(--dock, 0)); width: min(100%, 760px); }
+.mg-index.is-docked .mg-dock-logos { visibility: hidden; }
+
+.mg-brand { --mg-brand-1: #b4b4c2; --mg-brand-2: #dcdce6; --mg-brand-3: #fff; --mg-brand-4: #a8a8b8; }
