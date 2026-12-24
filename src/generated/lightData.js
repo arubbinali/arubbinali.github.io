@@ -51,6 +51,21 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
+    "hash": "ed813b3",
+    "date": "2026-12-24T23:57:00+05:00",
+    "message": "deploy: games page with Raptor, Guns and Bulwark"
+  },
+  {
+    "hash": "783aae7",
+    "date": "2026-12-24T18:10:01+05:00",
+    "message": "deploy: social underline gap"
+  },
+  {
+    "hash": "68e9d43",
+    "date": "2026-12-24T18:09:59+05:00",
+    "message": "style: a little more gap under the social links"
+  },
+  {
     "hash": "d859fc8",
     "date": "2026-12-24T17:45:58+05:00",
     "message": "deploy: terminal and menu polish"
@@ -94,20 +109,5 @@ export const SITE_COMMITS = [
     "hash": "c115151",
     "date": "2026-12-24T17:23:57+05:00",
     "message": "style: use the main page arrow on every Works button"
-  },
-  {
-    "hash": "0f29d85",
-    "date": "2026-12-24T15:04:12+05:00",
-    "message": "deploy: expanding search, About button, terminal close fade"
-  },
-  {
-    "hash": "7fb78e9",
-    "date": "2026-12-23T10:20:35+05:00",
-    "message": "fix: fade the terminal out when it closes over a page"
-  },
-  {
-    "hash": "3599f5d",
-    "date": "2026-12-23T10:20:34+05:00",
-    "message": "feat: About button on the main page, remove the name and intro line"
   }
 ];
