@@ -1,6 +1,6 @@
 // Noise, baked once on the GPU into small repeating textures.
 import {
-  ClampToEdgeWrapping, LinearFilter, LinearMipmapLinearFilter, NodeMaterial, QuadMesh, RedFormat, RenderTarget, RepeatWrapping, RGBAFormat,
+  ClampToEdgeWrapping, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, NodeMaterial, QuadMesh, RedFormat, RenderTarget, RepeatWrapping, RGBAFormat,
   UnsignedByteType,
 } from "three/webgpu";
 import {
@@ -38,7 +38,7 @@ export const gradientNoise = Fn(([p, period, seed]) => {
 });
 
 // Layers of noise. `cells` is [along, across]: unequal numbers give streaks.
-const fbm = (p, cells, octaves, gain, seed) => {
+export const fbm = (p, cells, octaves, gain, seed) => {
   let sum = float(0), amplitude = 1, total = 0, scale = 1;
   for (let i = 0; i < octaves; i += 1) {
     const period = vec2(cells[0] * scale, cells[1] * scale);
@@ -49,6 +49,28 @@ const fbm = (p, cells, octaves, gain, seed) => {
   }
   return sum.div(total);
 };
+
+// Thin bright creases: where the noise crosses zero.
+export const ridged = (p, cells, octaves, gain, seed) => {
+  let sum = float(0), amplitude = 1, total = 0, scale = 1;
+  for (let i = 0; i < octaves; i += 1) {
+    const period = vec2(cells[0] * scale, cells[1] * scale);
+    sum = sum.add(pow(max(float(1).sub(abs(gradientNoise(p.mul(period), period, float(seed + i * 17))).mul(2.6)), 0), 2.2).mul(amplitude));
+    total += amplitude;
+    amplitude *= gain;
+    scale *= 2;
+  }
+  return sum.div(total);
+};
+
+// Soft repeating noise in all four channels, for drifting, tearing and rough edges.
+export function bakeRough(renderer, size) {
+  const fragment = Fn(() => {
+    const p = uv();
+    return vec4(fbm(p, [4, 4], 6, 0.58, 201), fbm(p, [4, 4], 6, 0.58, 233), fbm(p, [4, 4], 6, 0.58, 271), fbm(p, [4, 4], 6, 0.58, 307)).mul(1.5).add(0.5);
+  })();
+  return bake(renderer, size, size, fragment, { mipmaps: false, type: HalfFloatType });
+}
 
 // Eight bits per channel filter several times faster than half floats on laptop chips.
 // The dither hides the steps, which would otherwise show up as contour lines.
