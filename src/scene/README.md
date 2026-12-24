@@ -1,49 +1,86 @@
 # The living scene
 
 The background of the main page: one continuous shot, driven by scroll, that goes
-dust → eye → black hole → collapse → galaxy and back again.
+dust → black hole → collapse → burst → galaxy, and all the way back again.
 
 ## The shot
 
-There is one world and one camera. Everything happens around the origin, in units of
-the black hole's radius (`r_s = 1`), so forms never swap: they get rearranged.
+There is one world and one camera. Everything happens around the origin, in units of the
+black hole's radius (`r_s = 1`), so no form is ever swapped for another: the same grains get
+rearranged. One unit of scroll (`p` in `timeline.js`) is one screen.
 
-| Chapter | What happens |
+| `p` | Chapter | What happens |
+| --- | --- | --- |
+| 0 – 0.4 | Dust | White dust settles into a thin vertical line, around the words. |
+| 0.4 – 1.9 | | Gravity winds the line up, the inside faster than the outside, into two arms and then into a disc. |
+| 1.9 – 3.2 | Black hole | The camera swings low over the disc. The hole bends the light around itself. |
+| 3.2 – 4.7 | Collapse | Each ring of the disc lifts out of its plane and becomes one thread of an Aizawa attractor. The threads tighten to a point. |
+| 4.7 – 5.6 | | It bursts. The light is so strong that the picture turns into its own negative: ink on paper. The dark comes back from the middle. |
+| 5.6 – 6.5 | Galaxy | The grains settle into a galaxy. The named stars are the pages of this site. |
+
+## The files
+
+| File | What it does |
 | --- | --- |
-| Dust | White dust settles into a thin vertical line: a closed eye, seen on its side. |
-| Eye | The camera rolls a quarter turn while the lids part. White floods out through the opening, so white dust becomes black ink. The iris stays a window onto the black world. |
-| Black hole | The camera falls into the pupil. The iris fibres start to orbit; the inside runs faster than the outside, which winds them into the accretion disc. The pupil is now the shadow. The camera swings low over the disc. |
-| Collapse | The disc spins up, lifts off its plane along a Rössler attractor, and falls to a point. |
-| Galaxy | The point bursts and settles into a galaxy. The bright stars are the site's own pages and projects. |
+| `timeline.js` | The shot as numbers over scroll: camera, disc, colours, chapters. Start here to change the timing. |
+| `stage.js` | The link to the page: scroll, pointer, pausing, which kind of scene to show, starting and stopping it. |
+| `index.js` | The scene itself: builds everything, and draws one picture. |
+| `particles.js` | Where each grain is at a given scroll position and time. |
+| `hole.js`, `lens.js` | The traced black hole, and the same bending of light for the grains around it. |
+| `threads.js` | The paths of the attractor. |
+| `galaxy.js`, `stars.js` | The galaxy, and the named stars with the lines between them. |
+| `paper.js`, `post.js` | Where the picture is a negative. Glow and film curve. |
+| `noise.js`, `random.js` | Textures drawn once at the start, and random numbers. |
+| `quality.js` | How much the device can do. |
+| `build.js` | Builds the shaders in the background, so the page stays free. |
+
+The page's side of it is in `src/components`: `LivingScene`, `SceneGuide` (chapter marks and
+small type), `StarMap` (names, cards and the plain list) and `BreathingControl`. The pages
+and projects come from `src/data/galaxy.mjs` and `src/data/works.mjs`.
 
 ## The particles
 
-A particle's place is a function of its number, the time and the scroll position, never
-of the frame before. That is why the scene plays backwards perfectly and why no frame
-rate can make it drift. Weight comes from giving each particle its own delay and from
-running the scroll position through springs.
+A grain's place is a function of its number, the time and the scroll position, never of the
+picture before. That is why the scene plays backwards perfectly, and why no frame rate can
+make it drift. Weight comes from giving each grain its own delay and from running the scroll
+position through springs. Each one is drawn as a stroke from where it was a moment ago to
+where it is now.
 
-- A worker prepares the targets once: eye drawing, attractor paths, galaxy, light-bending table.
-- A compute pass places every particle and the start of its motion trail.
-- Particles add up in a floating point buffer as *light* and *ink*; the final pass turns
-  light into white on black, and ink into black on paper.
+There are three compute programs, one for each stretch of the scroll (`PARTS` in
+`particles.js`), and usually only one of them runs. As a single program it took the graphics
+driver seconds to build.
 
 ## The black hole
 
-`hole.js` traces each pixel's light path by integrating `u'' = 3/2 r_s u² − u`, the
-Schwarzschild photon orbit, and shades the gas wherever the path crosses the disc:
-Doppler beaming, gravitational redshift, two images of the disc and the photon ring.
-Particles near the hole go through the same bending, from a table in `lens.js`.
+`hole.js` follows each pixel's light through `u″ = 3⁄2 r_s u² − u`, the path of light around
+a black hole, and shades the gas wherever that path crosses the disc. So the disc's far side
+shows above and below the shadow, the photon ring is there, and the side that moves toward
+the camera is brighter (relativistic beaming and redshift).
 
-## Quality levels
+## The picture
 
-| Level | Particles | Tracer | For |
-| --- | --- | --- | --- |
-| ultra | 1,048,576 | full resolution | desktop graphics cards |
-| high | 524,288 | full resolution | good laptops |
-| medium | 262,144 | 3/4 resolution | average laptops |
-| low | 131,072 | 1/2 resolution | old laptops, WebGL 2 |
-| phone | 98,304 | 1/2 resolution, portrait framing | touch screens |
+compute → traced picture (hole or galaxy) → grains, stars and lines on top, added up as light
+→ glow → film curve, negative, grain. Everything is grey; the one accent colour, the site's
+teal, is only used for the star that is pointed at and its lines.
 
-`quality.js` picks a level from what the device reports, then watches the frame time and
-trades resolution and particles for speed. With reduced motion the scene draws one still.
+## Quality
+
+Nothing is guessed from the device's name. Before anyone sees the scene it is drawn a few
+times and timed (`tryOut`), which picks one of nine rungs from 65,536 grains to 1,048,576.
+After that `Pace` watches how evenly the pictures come and how long the graphics card works,
+and moves up or down a rung. It aims at 60 pictures per second.
+
+| Kind | Who gets it |
+| --- | --- |
+| `live` | Everybody else. WebGPU, or WebGL 2 where there is none. Phones have their own framing and fewer grains. |
+| `still` | Whoever asked their device for less motion: one still per chapter, with soft fades. Also for devices that are far too slow. |
+| `flat` | No graphics card at all: the picture `src/assets/scene-poster.webp`, and the pages as a list. |
+
+The scene rests while the tab is hidden or the terminal is open. It outlives the main page by
+two minutes, so whoever comes back finds it at once.
+
+## Working on it
+
+A running scene cannot take over new code, so after a change in this folder the page loads
+again by itself. In development `window.doaorStage` is the stage: `doaorStage.scene.still({ p: 2.5 })`
+draws one exact moment.
