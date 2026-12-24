@@ -18,6 +18,7 @@ const TECH_LOGOS = [
   { node: <SiLinux />, title: "Linux", href: "https://www.kernel.org", hoverColor: "#fcc624" },
 ];
 
+const DOCKED = 0.84; // size of the buttons at the bottom of the screen
 const ease = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 
 // The heading with the tech logo loop and the buttons under it. Scrolling takes it apart:
@@ -30,9 +31,14 @@ export default function GatewaySimple({ active = true, stage }) {
     let dock = -1, half = 0;
     const measure = () => {
       const middle = (el) => el.offsetTop + el.offsetHeight / 2;
+      const width = window.innerWidth, gutter = brand.current.closest("main").querySelector(".mg-mode").offsetLeft;
+      const row = cta.current.firstElementChild.offsetWidth * DOCKED, left = document.querySelector(".gateway-breathing")?.getBoundingClientRect().right || 0;
       half = (cta.current.offsetTop + cta.current.offsetHeight - brand.current.offsetTop) / 2;
+      // In the middle if there is room beside Stats and Breathing, else on the right.
+      const spare = width / 2 - row / 2 - left - 28;
       node.style.setProperty("--brand-dy", `${44 - middle(brand.current)}px`);
-      node.style.setProperty("--cta-dy", `${node.clientHeight - Math.min(48, Math.max(23, window.innerWidth * 0.034)) - 12 - middle(cta.current)}px`);
+      node.style.setProperty("--cta-dx", `${spare > 0 ? 0 : width / 2 - row / 2 - gutter}px`);
+      node.style.setProperty("--cta-dy", `${node.clientHeight - Math.min(48, Math.max(23, width * 0.034)) - 12 - middle(cta.current)}px`);
     };
     const size = new ResizeObserver(measure);
     [node, brand.current, cta.current].forEach((el) => size.observe(el));

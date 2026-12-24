@@ -7,18 +7,19 @@ import {
   AddEquation, BufferAttribute, BufferGeometry, CustomBlending, Mesh, NodeMaterial, OneFactor, Scene, OrthographicCamera,
 } from "three/webgpu";
 import {
-  Fn, If, Loop, abs, atan, clamp, cos, cross, exp, float, floor, fract, instanceIndex, instancedArray, int, ivec2, length, log, max, min, mix,
+  Fn, If, Loop, abs, atan, clamp, cos, cross, dot, exp, float, floor, fract, instanceIndex, instancedArray, int, ivec2, length, log, max, min, mix,
   normalize, positionGeometry, pow, select, sin, smoothstep, sqrt, texture, textureLoad, uint, varying, vec2, vec3, vec4,
 } from "three/tsl";
 import { onScreen } from "./lens.js";
 import { bell, rand4, wrapAngle } from "./random.js";
 import { REACH } from "./galaxy.js";
-import { STEPS, THREADS } from "./threads.js";
+import { STEPS, TURNS } from "./threads.js";
 import { BURST } from "./timeline.js";
 
 export const FULL = 524288; // the count the brightness is tuned for
 const TAU = Math.PI * 2;
 const LINE = 36; // half the length of the line of dust
+const CAGE = 6.6; // size of the attractor
 
 // Slow start, long settling: 0 at a, 1 at a + b.
 const settleIn = (a, b, x) => { const t = clamp(x.sub(a).div(b), 0, 1).toVar(); return t.mul(t).mul(t).mul(t.mul(t.mul(6).sub(15)).add(10)); };
@@ -64,6 +65,11 @@ export class Particles {
   // Where is it? `s` is the moment asked about: { fast, slow, time, clock, wind }.
   where(i, s, u, { rough, paths }) {
     const kind = float(uint(i).mul(uint(2654435769))).mul(1 / 4294967296).toVar(); // golden ratio steps, exact for any count
+    const isStar = kind.greaterThanEqual(0.725);
+    // Its rank, from the middle of the line to the ends. One stretch of ranks makes a ring of
+    // the disc, and later that ring is one thread.
+    const rank = select(isStar, kind.sub(0.725).div(0.26), kind.div(0.725)).toVar();
+    const ring = floor(rank.mul(u.threads)).toVar(), run = fract(rank.mul(u.threads)).toVar();
     const a = rand4(i, 1).toVar(), b = rand4(i, 2).toVar(), c = rand4(i, 3).toVar();
     const g = bell(rand4(i, 4).xy).toVar();
     // Heavy particles follow the scroll later than light ones.
@@ -86,11 +92,13 @@ export class Particles {
       light.assign(pow(c.y, 4).mul(0.55).add(0.05).mul(shoal).mul(smoothstep(0, 3, time.sub(b.w.mul(2)))));
     }).Else(() => {
       const core = a.w.lessThan(0.2), strand = core.not().and(a.w.lessThan(0.93));
-      const h = rand4(uint(floor(a.x.mul(1500))), 21).toVar(); // the thread it belongs to
-      const seat = select(strand, h.x, a.x).mul(2).sub(1).toVar(); // −1 … 1 on the line
+      const group = floor(rank.mul(1500)).toVar();
+      const h = rand4(uint(group), 21).toVar(); // the wisp it belongs to
+      const side = select(select(strand, fract(h.x.mul(61)), a.x).lessThan(0.5), float(-1), float(1)).toVar();
+      const seat = select(strand, group.add(h.x).div(1500), rank).toVar(); // 0 in the middle, 1 at the end
       // Grains creep along the line toward the middle, where they are lost, and start again.
-      const reached = fract(abs(seat).sub(select(strand, float(0), time.mul(c.z.mul(0.005).add(0.0035))))).toVar();
-      const along = reached.mul(select(seat.lessThan(0), float(-1), float(1))).toVar();
+      const reached = fract(seat.sub(select(strand, float(0), time.mul(c.z.mul(0.005).add(0.0035))))).toVar();
+      const along = reached.mul(side).toVar();
       const kept = select(strand, float(1), smoothstep(0, 0.02, reached).mul(smoothstep(1, 0.96, reached))).toVar();
 
       // 1 · Dust, drawn together into a line.
@@ -105,7 +113,7 @@ export class Particles {
           grain.assign(pow(c.x, 6).mul(0.018).add(0.0095));
         }).ElseIf(strand, () => {
           // Threads of powder that peel off the line and are carried away.
-          const h2 = rand4(uint(floor(a.x.mul(1500))), 22).toVar();
+          const h2 = rand4(uint(group), 22).toVar();
           const age = fract(b.y.add(time.mul(h.w.mul(0.012).add(0.006)))).toVar();
           const way = select(h.y.lessThan(0.5), float(-1), float(1));
           const reach = pow(h.z, 3.4).mul(11).add(0.8).mul(age).toVar();
@@ -126,33 +134,35 @@ export class Particles {
           grain.assign(pow(c.x, 8).mul(0.03).add(0.01));
         });
         // Arriving: out of the dark, slower and slower.
-        const age = clamp(time.sub(b.z.mul(2.4)).sub(0.1).div(b.y.mul(2.6).add(2.2)), 0, 1).toVar();
+        const age = clamp(time.sub(b.z.mul(1.5)).div(b.y.mul(2.8).add(2.2)), 0, 1).toVar();
         const left = pow(age.oneMinus(), 3.2).toVar();
         const from = rough.sample(vec2(a.x, a.z)).level(0).sub(0.5);
         pos.addAssign(vec3(g.x.mul(5), g.y.mul(9), c.z.sub(0.5).mul(22)).add(from.xyz.mul(16)).mul(left));
         size.assign(grain);
-        light.assign(glow.mul(kept).mul(smoothstep(0, 0.3, age)).mul(left.mul(1.5).add(1)));
+        light.assign(glow.mul(kept).mul(smoothstep(0, 0.16, age)).mul(left.mul(4).add(1)));
         // The line steps back where the words are.
         light.mulAssign(mix(float(1), u.hush, smoothstep(u.gap.add(1.6), u.gap.sub(0.8), abs(x0)).mul(smoothstep(0.001, 0.2, u.gap))));
       });
 
-      const isStar = kind.greaterThanEqual(0.725);
       // 2 · Gravity winds the line up: the inside turns faster than the outside, so a
       // straight line becomes a spiral, and the spiral a disc.
       If(q.greaterThan(0.15).and(q.lessThan(select(isStar, float(2.3), float(BURST)))), () => {
         const r0 = length(pos.xy).toVar(), t0 = atan(pos.y, pos.x.add(1e-6)).toVar();
-        const orbit = (x) => pow(abs(x.add(a.z.sub(0.5).mul(0.04))), 2.1).mul(27).add(3);
-        const home = orbit(abs(seat)).toVar();
-        const near = mix(orbit(reached), home, smoothstep(1.1, 1.75, q)).toVar();
+        const orbit = (x) => pow(abs(x), 2.1).mul(27).add(3);
+        // Kepler's law, softened in the middle so that the line bends instead of breaking.
+        const omega = (x, soft) => sqrt(float(0.5).div(pow(x.mul(x).add(soft), 1.5)));
+        const home = orbit(seat.add(a.z.sub(0.5).mul(0.04))).toVar();
+        const near = mix(orbit(reached.add(a.z.sub(0.5).mul(0.04))), home, smoothstep(1.1, 1.75, q)).toVar();
         const w = settleIn(home.mul(0.014).add(b.w.mul(0.2)).add(0.2), 1.15, q).toVar();
         const r = mix(r0, near, w).toVar();
-        // Kepler's law, softened in the middle so that the line bends instead of breaking.
-        const omega = sqrt(float(0.5).div(home.mul(home).mul(home))).toVar();
-        const omegaNow = sqrt(float(0.5).div(pow(r.mul(r).add(smoothstep(1.4, 0.3, q).mul(4).add(0.4)), 1.5))).toVar();
-        const goal = a.y.mul(TAU);
+        const omegaNow = omega(r, smoothstep(1.4, 0.3, q).mul(4).add(0.4)).toVar();
+        // Wound up, the grains of a ring stand in order, each a little farther around.
+        const goal = run.mul(TAU * TURNS).add(ring.mul(2.4)).toVar();
+        const start = select(side.lessThan(0), float(Math.PI), float(0));
         const spread = settleIn(b.w.mul(0.35).add(0.9), 0.78, q);
-        const turn = select(q.lessThan(2.3), t0.add(wrapAngle(goal.sub(t0)).mul(spread)), goal)
-          .add(omegaNow.mul(s.wind)).add(wrapAngle(omega.mul(s.clock)).mul(u.unwind)).toVar();
+        const wound = t0.add(wrapAngle(start.sub(t0)).add(wrapAngle(goal.sub(start).sub(omega(home, 0.4).mul(300)))).mul(spread)).add(omegaNow.mul(s.wind));
+        const turn = select(q.lessThan(2.3), wound, goal)
+          .add(wrapAngle(omega(orbit(ring.add(0.5).div(u.threads)), 0.4).mul(s.clock)).mul(u.unwind)).toVar();
         pos.assign(vec3(cos(turn).mul(r), sin(turn).mul(r), mix(pos.z, g.x.mul(near).mul(0.016), w)));
         lie.assign(vec3(sin(turn).negate(), cos(turn), 0).mul(r.mul(omegaNow).mul(0.62).mul(smoothstep(0.35, 1, w))));
         // Once the gas glows by itself, only sparks are left of the dust.
@@ -189,30 +199,32 @@ export class Particles {
           far.assign(there.mul(0.99));
         });
       }).Else(() => {
-        // 3 · Torn into threads, then wound up into a point.
+        // 3 · Each ring of the disc lifts out of its plane and becomes one long thread of the
+        // attractor. Then the threads are wound up into a point.
         If(q.greaterThan(BURST - 1.55).and(q.lessThan(BURST)), () => {
-          const k = floor(b.x.mul(THREADS)).toVar();
-          const run = fract(b.y.add(time.mul(0.012))).toVar();
-          const at = run.mul(STEPS - 2).toVar();
-          const j = floor(at).toVar();
-          const p0 = textureLoad(paths, ivec2(j, k), 0).xyz.toVar(), p1 = textureLoad(paths, ivec2(j.add(1), k), 0).xyz.toVar();
-          const lifted = vec3(1.32, 1.32, u.lift.mul(0.5).add(0.02));
-          const third = floor(b.z.mul(3)).mul(TAU / 3).add(time.mul(0.03));
-          const p = mix(p0, p1, fract(at)).mul(lifted).toVar(), d = p1.sub(p0).mul(lifted).toVar();
-          const thread = vec3(turnBy(p.xy, third), p.z).toVar();
-          thread.addAssign(vec3(g, a.w.sub(0.5)).mul(0.05));
-          const w = settleIn(length(pos.xy).mul(0.008).add(c.z.mul(0.42)).add(BURST - 1.52), 0.62, q).toVar();
-          // Turn toward the thread rather than cutting across the middle.
-          const r1 = mix(length(pos.xy), length(thread.xy), w), t1 = atan(pos.y, pos.x.add(1e-6)).toVar();
-          const t = t1.add(wrapAngle(atan(thread.y, thread.x).sub(t1)).mul(w));
-          const tight = settleIn(b.w.mul(0.16).add(BURST - 0.75), 0.56, q).oneMinus().mul(0.9995).add(0.0005).toVar();
-          const spin = log(tight).mul(-1.15).toVar();
-          const z = mix(pos.z, thread.z, w);
-          pos.assign(vec3(cos(t.add(spin)).mul(r1), sin(t.add(spin)).mul(r1), z).mul(tight));
-          lie.assign(lie.mul(smoothstep(0.35, 0, w)).add(vec3(turnBy(d.xy, third.add(spin)), d.z).mul(0.6).mul(smoothstep(0.6, 1, w))).mul(tight));
-          size.assign(mix(size, float(0.012), w));
-          const ends = sin(run.mul(Math.PI));
-          light.assign(mix(light, pow(rand4(uint(k), 31).x, 8).mul(0.36).add(0.008).mul(ends), w).mul(mix(float(1), min(float(0.5).div(tight), 3), smoothstep(BURST - 0.8, BURST - 0.1, q))));
+          const own = rand4(uint(ring), 31).toVar();
+          const here = fract(run.add(time.mul(0.0024)).add(own.z)).toVar();
+          const at = here.mul(STEPS - 2).toVar(), j = floor(at).toVar();
+          const p0 = textureLoad(paths, ivec2(j, ring), 0).xy.toVar(), p1 = textureLoad(paths, ivec2(j.add(1), ring), 0).xy.toVar();
+          const thread = mix(p0, p1, fract(at)).sub(vec2(0, 0.62)).mul(CAGE).toVar();
+          const w = settleIn(own.x.mul(0.34).add(rank.mul(0.12)).add(BURST - 1.52), 0.72, q).toVar();
+          const r0 = length(pos.xy).toVar(), t0 = atan(pos.y, pos.x.add(1e-6)).toVar();
+          const tight = settleIn(own.y.mul(0.16).add(BURST - 0.75), 0.56, q).oneMinus().mul(0.9995).add(0.0005).toVar();
+          const turn = t0.add(log(tight).mul(-1.15)).toVar(); // the smaller, the faster it turns
+          const r = mix(r0, thread.x.add(g.x.mul(0.02)), w).toVar();
+          const out = vec3(cos(turn), sin(turn), 0).toVar(), round = vec3(sin(turn).negate(), cos(turn), 0).toVar();
+          pos.assign(out.mul(r).add(vec3(0, 0, mix(pos.z, thread.y.add(g.y.mul(0.02)), w))).mul(tight));
+          // Grain after grain, each stroke reaches the next: together they draw the thread.
+          const slope = p1.sub(p0).mul(CAGE * (STEPS - 2)).toVar();
+          const drawn = out.mul(slope.x).add(round.mul(r.mul(TAU * TURNS))).add(vec3(0, 0, slope.y)).mul(u.reach);
+          lie.assign(mix(round.mul(length(lie)), drawn, w).mul(tight));
+          size.assign(mix(size, float(0.011), w));
+          // Light runs along the threads.
+          const comet = pow(fract(here.mul(floor(own.w.mul(4)).add(3)).sub(time.mul(0.05)).add(own.x)), 14);
+          const depth = exp(dot(pos, u.ahead).mul(-0.11));
+          const ends = smoothstep(0, 0.015, here).mul(smoothstep(1, 0.985, here));
+          const shine = pow(own.w, 12).mul(0.05).add(0.0022).add(comet.mul(0.075)).mul(ends).mul(depth);
+          light.assign(mix(light, shine, w).mul(mix(float(1), min(float(0.5).div(tight), 3), smoothstep(BURST - 0.8, BURST - 0.1, q))));
         });
 
         // 4 · Thrown out, and settling into the galaxy.

@@ -1,10 +1,13 @@
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLocation, useNavigationType } from "react-router-dom";
 import PrimaryMenu from "../components/PrimaryMenu";
 import VisitCounter from "../components/VisitCounter";
 import GatewaySimple from "../components/GatewaySimple";
 import LivingScene from "../components/LivingScene";
+import SceneGuide from "../components/SceneGuide";
 import { Stage } from "../scene/stage.js";
 import { LENGTH } from "../scene/timeline.js";
+import { holdScroll, jumpTo } from "../smoothScroll";
 import "./gateway.css";
 import "./gatewayRedesign.css";
 import "./gatewayScene.css";
@@ -33,6 +36,8 @@ export default function Gateway() {
   const terminalRef = useRef(null);
   const [indicator, setIndicator] = useState({ left: 0, width: 0 });
   const [stage] = useState(() => new Stage());
+  const page = useRef(null);
+  const arrived = useNavigationType(), visit = useLocation().key;
 
   const preloadTerminal = useCallback(() => {
     loadTerminal().catch(() => {});
@@ -89,11 +94,31 @@ export default function Gateway() {
 
   // The page behind the terminal stays where it was.
   useEffect(() => {
-    document.documentElement.classList.toggle("is-scene-locked", mode === "developer");
-    return () => document.documentElement.classList.remove("is-scene-locked");
+    const locked = mode === "developer";
+    document.documentElement.classList.toggle("is-scene-locked", locked);
+    holdScroll(locked);
+    return () => { document.documentElement.classList.remove("is-scene-locked"); holdScroll(false); };
   }, [mode]);
 
-  return <main className="gateway-page" data-mode={mode} style={{ "--screens": LENGTH + 1 }}>
+  // Leaving: the next page starts at its top. Coming back: the scene is where you left it.
+  useLayoutEffect(() => {
+    if (arrived === "POP") {
+      try {
+        const [key, at] = JSON.parse(sessionStorage.getItem("doaor-scene-place")) || [];
+        if (key === visit) jumpTo(stage.scrollTop(at));
+      } catch { /* Storage may be disabled. */ }
+    }
+    return () => {
+      try { sessionStorage.setItem("doaor-scene-place", JSON.stringify([visit, stage.scrolled()])); } catch { /* Storage may be disabled. */ }
+      jumpTo(0);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => stage.tint(page.current, [
+    ".mg-mode", [".primary-menu", ".primary-menu .sm-toggle"], ".mg-brand-wrap", ".mg-dock-cta", ".gateway-visit-counters", ".scene-rail", ".scene-facts",
+  ]), [stage]);
+
+  return <main className="gateway-page" data-mode={mode} ref={page} style={{ "--screens": LENGTH + 1 }}>
     {/* One background for both modes: mounted here, never remounted on a switch. */}
     <LivingScene stage={stage} paused={mode === "developer"} />
 
@@ -115,6 +140,7 @@ export default function Gateway() {
       </Suspense>}
     </div>
 
-    <VisitCounter />
+    <SceneGuide stage={stage} />
+    <VisitCounter stage={stage} />
   </main>;
 }

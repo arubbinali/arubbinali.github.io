@@ -16,15 +16,52 @@ html.is-scene-locked { overflow: hidden; }
 .living-scene[data-ready] canvas { opacity: 1; }
 .gateway-page[data-mode="developer"] .living-scene canvas { opacity: .38; transition-duration: .3s; }
 
-.mg-index { height: 100svh; min-height: 0; overflow: visible; pointer-events: none; position: fixed; }
+.mg-index { height: 100svh; inset: 0 0 auto; min-height: 0; overflow: visible; pointer-events: none; position: fixed; }
 .mg-index-inner > * { pointer-events: auto; }
 .mg-term { height: 100dvh; position: fixed; }
 .gateway-visit-counters { position: fixed; }
 
 /* From the middle of the screen to its edges. */
 .mg-brand-wrap { transform: translate3d(0, calc(var(--dock, 0) * var(--brand-dy, 0px)), 0) scale(calc(1 - .62 * var(--dock, 0))); }
-.mg-dock-cta { transform: translate3d(0, calc(var(--dock, 0) * var(--cta-dy, 0px)), 0) scale(calc(1 - .16 * var(--dock, 0))); }
+.mg-dock-cta { transform: translate3d(calc(var(--dock, 0) * var(--cta-dx, 0px)), calc(var(--dock, 0) * var(--cta-dy, 0px)), 0) scale(calc(1 - .16 * var(--dock, 0))); }
 .mg-dock-logos { opacity: calc(1 - 2.4 * var(--dock, 0)); width: min(100%, 760px); }
 .mg-index.is-docked .mg-dock-logos { visibility: hidden; }
+.mg-cta a:not(.mg-cta-primary) { background: rgba(0, 0, 0, calc(.55 * var(--dock, 0))); }
 
-.mg-brand { --mg-brand-1: #b4b4c2; --mg-brand-2: #dcdce6; --mg-brand-3: #fff; --mg-brand-4: #a8a8b8; }
+/* The scene has no colour of its own, so neither has the wordmark. */
+.gateway-page { --tone-accent: #00ffee; --tone-ink: #f7f8f9; }
+.mg-brand { --mg-brand-1: #b7b8bc; --mg-brand-2: #dedfe2; --mg-brand-3: #fff; --mg-brand-4: #aaabb0; }
+
+/* On paper: what is light turns dark. The teal is too pale to read there, so it deepens. */
+.gateway-page [data-tone="paper"] { --tone-accent: #007a72; --tone-ink: #0b0c0d; }
+.mg-mode, .mg-mode button, .gateway-visit-counters, .gateway-stats-toggle, .mg-cta a { transition-duration: .35s; }
+.mg-mode[data-tone="paper"] button { color: var(--tone-ink); }
+.mg-mode[data-tone="paper"] button[aria-pressed="false"] { color: rgba(11, 12, 13, .74); }
+.mg-mode button, .primary-menu .sm-toggle, .gateway-visit-counters { text-shadow: var(--scene-halo); }
+.mg-mode[data-tone="paper"] .mg-mode-indicator { background: var(--tone-accent); }
+.mg-mode[data-tone="paper"] button:is(:hover, :focus-visible) { color: var(--tone-accent); text-shadow: none; }
+.primary-menu[data-tone="paper"]:not([data-open]) .sm-toggle { color: #0b0c0d !important; }
+.primary-menu[data-tone="paper"]:not([data-open]) .sm-toggle:is(:hover, :focus-visible) { color: #007a72 !important; }
+.mg-brand-wrap[data-tone="paper"] .mg-brand { --mg-brand-1: #1b1c1f; --mg-brand-2: #3d3e43; --mg-brand-3: #000; --mg-brand-4: #2a2b2f; text-shadow: none; transition-duration: .35s; }
+.mg-brand-wrap::before { transition: opacity .3s ease; }
+.mg-index.is-docked .mg-brand-wrap::before { animation: none; opacity: 0; }
+.mg-dock-cta[data-tone="paper"] .mg-cta-primary:not(.mg-cta-games) { background: #0b0c0d; border-color: #0b0c0d; color: #fff; }
+.mg-dock-cta[data-tone="paper"] a:not(.mg-cta-primary) { background: rgba(240, 240, 240, .72); border-color: rgba(11, 12, 13, .4); color: #0b0c0d; }
+.mg-dock-cta[data-tone="paper"] a:not(.mg-cta-games):is(:hover, :focus-visible) { background: #007a72; border-color: #007a72; box-shadow: none; color: #fff; }
+.gateway-visit-counters[data-tone="paper"], .gateway-visit-counters[data-tone="paper"] :is(.gateway-stats-toggle, .gateway-visit-counter > span) { color: var(--tone-ink); }
+.gateway-visit-counters[data-tone="paper"] :is(.gateway-stats-toggle, .gateway-visit-counter):is(:hover, :focus-visible), .gateway-visit-counters[data-tone="paper"] .gateway-visit-counter:hover :is(span, strong) { color: var(--tone-accent); text-shadow: none; }
+.gateway-visit-counters[data-tone="paper"] .gateway-stats-toggle > span::after { background: var(--tone-accent); }
+.gateway-visit-counters[data-tone="paper"] .gateway-breathing::before { background: rgba(11, 12, 13, .3); }
+.gateway-visit-counters[data-tone="paper"] .gateway-thinking-orb { filter: invert(1); }
+.gateway-visit-counters[data-tone="paper"] .gateway-breathing-label { background-image: linear-gradient(90deg, rgba(11, 12, 13, .7) 0% 36%, #0b0c0d 50%, rgba(11, 12, 13, .7) 64% 100%); }
+.scene-facts[data-tone="paper"] { color: rgba(11, 12, 13, .86); }
+.scene-rail[data-tone="paper"] button { color: #0b0c0d; }
+
+/* Behind the terminal the scene steps back. */
+.gateway-page[data-mode="developer"] :is(.scene-rail, .scene-facts, .scene-hint) { opacity: 0; pointer-events: none; visibility: hidden; }
+
+/* Phones: the buttons belong to the first screen, after that the menu has them all. */
+@media (max-width: 720px) {
+  .mg-dock-cta { opacity: calc(1 - 2 * var(--dock, 0)); transform: translate3d(0, calc(-40px * var(--dock, 0)), 0); }
+  .mg-index.is-docked .mg-dock-cta { visibility: hidden; }
+}

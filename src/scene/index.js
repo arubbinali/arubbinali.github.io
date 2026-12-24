@@ -3,11 +3,11 @@ import {
   LinearSRGBColorSpace, Mesh, NodeMaterial, NoToneMapping, PlaneGeometry, QuadMesh, Vector2, Vector3, WebGPURenderer,
 } from "three/webgpu";
 import {
-  Fn, dot, exp, float, length, mix, positionGeometry, pow, screenCoordinate, screenUV, select, texture, uint, uniform, uvec2, vec2, vec3, vec4,
+  Fn, dot, exp, float, length, max, mix, positionGeometry, pow, screenCoordinate, screenUV, select, smoothstep, texture, uint, uniform, uvec2, vec2, vec3, vec4,
 } from "three/tsl";
 import { bakeFlow, bakeRough, bakeSky, pcg2 } from "./noise.js";
 import { bakeGalaxy, traceGalaxy } from "./galaxy.js";
-import { rosslerPaths } from "./threads.js";
+import { THREADS, aizawaPaths } from "./threads.js";
 import { traceHole } from "./hole.js";
 import { Lens } from "./lens.js";
 import { FULL, Particles } from "./particles.js";
@@ -37,7 +37,7 @@ function sceneUniforms() {
     inner: n(3), outer: n(30), gain: n(4), falloff: n(3), mass: n(), tear: n(), disc: n(1), ring: n(), sky: n(), lift: n(), thickness: n(0.1),
     unwind: n(), turn: n(), flash: n(), galaxy: n(), core: n(0.3), paper: n(-4), dark: n(-6),
     screen: v2(), pixel: n(0.001), trace: n(0.001), shift: v2(), plane: v2(), dot: n(1), focus: n(50), aperture: n(0), widest: n(30), longest: n(90),
-    share: n(1), hush: n(0.06), gap: n(0), grain: n(1), frame: n(), exposure: n(1),
+    share: n(1), hush: n(0.06), gap: n(0), grain: n(1), frame: n(), exposure: n(1), threads: n(120), reach: n(0.0003), bar: n(90),
   };
 }
 
@@ -81,14 +81,16 @@ export class LivingScene {
 
     const hole = new NodeMaterial();
     hole.depthTest = hole.depthWrite = false;
-    hole.fragmentNode = traceHole({ gas: maps.gas, sky: maps.sky, u, steps: big ? 16 : 12, slices: big ? 3 : 2 });
+    const steps = big ? 16 : 12;
+    this.stepsPerRay = steps * 2 + 14; // two crossings of the disc, then out to the sky
+    hole.fragmentNode = traceHole({ gas: maps.gas, sky: maps.sky, u, steps, slices: big ? 3 : 2 });
     this.holeQuad = new QuadMesh(hole);
     const disc = new NodeMaterial();
     disc.depthTest = disc.depthWrite = false;
     disc.fragmentNode = traceGalaxy({ map: maps.galaxy, gas: maps.gas, sky: maps.sky, u, steps: big ? 3 : 2 });
     this.galaxyQuad = new QuadMesh(disc);
 
-    this.particles = new Particles({ count: options.count, u, lens: this.lens, maps: { ...maps, rough: roughMap, paths: rosslerPaths(), bent: this.traced.texture } });
+    this.particles = new Particles({ count: options.count, u, lens: this.lens, maps: { ...maps, rough: roughMap, paths: aizawaPaths(), bent: this.traced.texture } });
     renderer.compute(this.particles.settle);
 
     // The ground under the particles: the traced picture, and where it is a negative.
@@ -116,7 +118,10 @@ export class LivingScene {
       const halo = texture(this.glow.texture, screenUV).toVar();
       const ndc = screenUV.mul(2).sub(1);
       const vignette = float(1).sub(dot(ndc, ndc).mul(0.16));
-      const seen = pow(film(raw.x.add(halo.x.mul(0.06)).mul(u.exposure).mul(vignette)), 1 / 2.2).toVar();
+      // Calmer along the top and the bottom, where the page has its words.
+      const y = screenCoordinate.y;
+      const calm = float(1).sub(max(smoothstep(u.bar, u.bar.mul(0.3), y), smoothstep(u.bar, u.bar.mul(0.3), u.screen.y.sub(y))).mul(0.62));
+      const seen = pow(film(raw.x.add(halo.x.mul(0.06)).mul(u.exposure).mul(vignette).mul(calm)), 1 / 2.2).toVar();
       // The negative: the same light, printed dark on paper.
       const pixel = screenCoordinate.xy;
       const fibre = roughMap.sample(pixel.mul(0.0061)).level(0).x.sub(0.5).mul(0.02).add(roughMap.sample(pixel.mul(0.031)).level(0).y.sub(0.5).mul(0.018));
@@ -145,12 +150,17 @@ export class LivingScene {
     this.traced.setSize(Math.max(2, Math.round(w * options.traceScale)), Math.max(2, Math.round(h * options.traceScale)));
     this.glow.setSize(w, h);
     u.screen.value.set(w, h);
+    u.bar.value = (100 * h) / height;
   }
 
   setCount(count) {
     const n = Math.min(count, this.particles.count);
     this.particles.setCount(n);
     this.u.share.value = FULL / n;
+    // Enough threads for the grains to touch along each of them.
+    const threads = Math.min(THREADS, Math.max(24, Math.round(n / 3400)));
+    this.u.threads.value = threads;
+    this.u.reach.value = (0.8 * threads) / (n * 0.725);
   }
 
   aim(shot, sway, set) {
@@ -173,7 +183,7 @@ export class LivingScene {
 
   // Everything that changes from frame to frame.
   update(dt) {
-    const { u, pointer } = this;
+    const { pointer } = this;
     const last = { p: this.camera.value, fast: this.fast.value, slow: this.slow.value };
     this.camera.step(this.goal, dt);
     this.fast.step(this.goal, dt);
@@ -193,6 +203,7 @@ export class LivingScene {
     // In for a little under half the time, out for the rest.
     const phase = (this.breathTime / 5.6) % 1;
     const breath = 0.5 - 0.5 * Math.cos(Math.PI * (phase < 0.42 ? phase / 0.42 : 1 + (phase - 0.42) / 0.58));
+    this.breath = breath;
     const t = this.time;
     const loose = ease(0.5, 1.6, p); // the camera floats once there is something to look around
     const sway = (time) => ({

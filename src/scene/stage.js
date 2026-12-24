@@ -9,7 +9,9 @@ export class Stage {
   constructor() {
     this.p = 0; // 0 … LENGTH
     this.scene = null;
-    this.paused = false;
+    this.paused = false; // the terminal is in front
+    this.holding = false; // the visitor asked it to hold its breath
+    this.breath = 0.5; // 0 out … 1 in
     this.watchers = new Set();
     this.pointer = { x: 0, y: 0 };
   }
@@ -32,6 +34,32 @@ export class Stage {
     return paper > far && dark < far;
   }
 
+  // Keeps data-tone on each part of the page in step with what is behind it: "dark", or
+  // "paper" while the scene shows as a negative. A part is a selector, or a pair of the
+  // element to mark and the element to look behind.
+  tint(root, parts) {
+    const marks = parts.map((part) => ({ mark: [].concat(part)[0], look: [].concat(part).pop(), tone: "", at: null }));
+    const forget = () => { for (const m of marks) m.at = null; };
+    window.addEventListener("resize", forget);
+    const stop = this.watch(() => {
+      const flipping = !this.paused && this.scene?.shot?.flood > 0;
+      for (const m of marks) {
+        let tone = "dark";
+        if (flipping) {
+          if (!m.at) {
+            const box = root.querySelector(m.look)?.getBoundingClientRect();
+            if (box) m.at = [box.left + box.width / 2 - window.innerWidth / 2, box.top + box.height / 2 - window.innerHeight / 2];
+          }
+          if (m.at && this.onPaper(...m.at)) tone = "paper";
+        } else m.at = null;
+        if (tone === m.tone) continue;
+        const node = root.querySelector(m.mark);
+        if (node) { node.dataset.tone = tone; m.tone = tone; }
+      }
+    });
+    return () => { stop(); window.removeEventListener("resize", forget); };
+  }
+
   mount(host) {
     let gone = false, frame = 0, last = 0;
     const canvas = document.createElement("canvas");
@@ -51,8 +79,10 @@ export class Stage {
         scene.goal = goal;
         scene.pointer.x = this.pointer.x;
         scene.pointer.y = this.pointer.y;
+        scene.breathing = !this.holding;
         scene.update(dt);
         this.p = scene.camera.value;
+        this.breath = scene.breath;
         for (const fn of this.watchers) fn(this, dt);
         scene.draw();
       } else {

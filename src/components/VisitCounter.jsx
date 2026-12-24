@@ -38,10 +38,16 @@ function RollingCount({ value }) {
   </strong>;
 }
 
-export default function VisitCounter() {
+export default function VisitCounter({ stage }) {
   const [counts, setCounts] = useState(cachedCounts);
   const [statsOpen, setStatsOpen] = useState(false);
   const counterRef = useRef(null);
+  const [holding, setHolding] = useState(false);
+  const breathing = useRef(null);
+
+  // The orb breathes in step with the scene, and holding it holds the scene too.
+  useEffect(() => { stage.holding = holding; }, [stage, holding]);
+  useEffect(() => stage.watch(() => breathing.current?.style.setProperty("--breath", stage.breath.toFixed(3))), [stage]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -113,9 +119,10 @@ export default function VisitCounter() {
         </div>
       </div>
     </div>
-    <div className="gateway-breathing">
-      <span className="gateway-thinking-orb" aria-hidden="true"><ThinkingOrb state="composing" size={20} theme="dark" /></span>
-      <span className="gateway-breathing-label">Breathing</span>
-    </div>
+    <button type="button" className={`gateway-breathing ${holding ? "is-holding" : ""}`} ref={breathing} onClick={() => setHolding((on) => !on)}
+      aria-label={holding ? "Holding: let the scene breathe" : "Breathing: hold the scene still"}>
+      <span className="gateway-thinking-orb" aria-hidden="true"><ThinkingOrb state="composing" size={20} theme="dark" paused={holding} /></span>
+      <span className="gateway-breathing-label">{holding ? "Holding" : "Breathing"}</span>
+    </button>
   </div>;
 }
