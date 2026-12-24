@@ -25,7 +25,7 @@ export default function GatewaySimple({ active = true }) {
     aria-hidden={!active}
     inert={!active || undefined}>
     <div className="mg-index-inner">
-      <h1 className="mg-brand">doaor</h1>
+      <div className="mg-brand-wrap"><h1 className="mg-brand">doaor</h1></div>
       <div className="mg-logos">
         <LogoLoop
           logos={TECH_LOGOS}

@@ -203,37 +203,50 @@
     0 0 10px color-mix(in srgb, var(--mg-brand-2) 45%, transparent),
     0 0 30px color-mix(in srgb, var(--mg-brand-1) 35%, transparent);
 }
+/* A soft shade behind the wordmark, so it never sits on a bright patch of the
+   veil in its own colour. It has no visible edge of its own. */
+.mg-brand-wrap { isolation: isolate; position: relative; }
+.mg-brand-wrap::before {
+  animation: gatewayMenuButtonIn 2.8s cubic-bezier(.16, 1, .3, 1) 1s both;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .62), rgba(0, 0, 0, .46) 45%, rgba(0, 0, 0, .16) 75%, transparent);
+  content: "";
+  inset: -75% -22%;
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+}
+/* Light tints of each veil colour: same hue, but always brighter than the veil. */
 /* One harmonious palette per veil preset, keyed off the attribute the preset
    cycler already writes, so the wordmark changes with the veil. */
 .gateway-page:has(.dark-veil-presets[data-preset="veil"]) .mg-brand {
-  --mg-brand-1: #4b0fa8;
-  --mg-brand-2: #a179ff;
-  --mg-brand-3: #ede3ff;
-  --mg-brand-4: #7c2bff;
+  --mg-brand-1: #b294ff;
+  --mg-brand-2: #d2c0ff;
+  --mg-brand-3: #ffffff;
+  --mg-brand-4: #a886ff;
 }
 .gateway-page:has(.dark-veil-presets[data-preset="ember"]) .mg-brand {
-  --mg-brand-1: #8f2c0b;
-  --mg-brand-2: #ff9a63;
-  --mg-brand-3: #ffe2d1;
-  --mg-brand-4: #ff5a1f;
+  --mg-brand-1: #ffa67a;
+  --mg-brand-2: #ffcbb0;
+  --mg-brand-3: #ffffff;
+  --mg-brand-4: #ff9566;
 }
 .gateway-page:has(.dark-veil-presets[data-preset="jade"]) .mg-brand {
-  --mg-brand-1: #076647;
-  --mg-brand-2: #5fdcae;
-  --mg-brand-3: #e3fff4;
-  --mg-brand-4: #00c48c;
+  --mg-brand-1: #6fe3b8;
+  --mg-brand-2: #b0f5db;
+  --mg-brand-3: #ffffff;
+  --mg-brand-4: #4fdcaa;
 }
 .gateway-page:has(.dark-veil-presets[data-preset="silver"]) .mg-brand {
-  --mg-brand-1: #55555f;
-  --mg-brand-2: #c9c9d6;
+  --mg-brand-1: #b4b4c2;
+  --mg-brand-2: #dcdce6;
   --mg-brand-3: #ffffff;
-  --mg-brand-4: #8f8f9d;
+  --mg-brand-4: #a8a8b8;
 }
 .gateway-page:has(.dark-veil-presets[data-preset="storm"]) .mg-brand {
-  --mg-brand-1: #1d2f96;
-  --mg-brand-2: #7c93ff;
-  --mg-brand-3: #e6ebff;
-  --mg-brand-4: #3559ff;
+  --mg-brand-1: #94a7ff;
+  --mg-brand-2: #c3ceff;
+  --mg-brand-3: #ffffff;
+  --mg-brand-4: #839aff;
 }
 /* Logo loop directly under the wordmark; fades in with the wordmark and the
    chrome, on the same delay and curve. */
@@ -974,6 +987,7 @@
   .mg-glow::before { animation: none; opacity: .7; }
   .mg-index-glow::before { animation: none; }
   .mg-brand { animation: none; transition: none; }
+  .mg-brand-wrap::before { animation: none; }
   .mg-index-list { animation: none; }
   .mg-logos { animation: none; }
   .mg-entry,
