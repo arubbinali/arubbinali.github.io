@@ -51,6 +51,31 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
+    "hash": "9c4fc8a",
+    "date": "2026-12-24T17:42:41+05:00",
+    "message": "style: thumb-sized Works buttons on phones"
+  },
+  {
+    "hash": "2902fdf",
+    "date": "2026-12-24T17:42:41+05:00",
+    "message": "style: menu coming soon roll, social underlines closer to the text"
+  },
+  {
+    "hash": "eae5eda",
+    "date": "2026-12-24T17:42:40+05:00",
+    "message": "style: matching window buttons and a cleaner shortcut bar in the terminal"
+  },
+  {
+    "hash": "ccf7a07",
+    "date": "2026-12-24T17:34:08+05:00",
+    "message": "deploy: new repo links, matching arrows, readable wordmark"
+  },
+  {
+    "hash": "c987c84",
+    "date": "2026-12-24T17:34:06+05:00",
+    "message": "feat: link the new project repositories, add GitHub buttons on Projects"
+  },
+  {
     "hash": "3093757",
     "date": "2026-12-24T17:23:58+05:00",
     "message": "style: keep the doaor wordmark readable over every veil colour"
@@ -84,30 +109,5 @@ export const SITE_COMMITS = [
     "hash": "30a3ee6",
     "date": "2026-12-22T19:27:50+05:00",
     "message": "deploy: launch redesigned site"
-  },
-  {
-    "hash": "1b3153c",
-    "date": "2026-12-22T14:05:09Z",
-    "message": "Fix terminal scrolling, smooth section links, AI-readable pages and security policy"
-  },
-  {
-    "hash": "86693ed",
-    "date": "2026-12-22T13:49:13Z",
-    "message": "tweak: drop the globe and space out the JS and TS logos"
-  },
-  {
-    "hash": "064c67f",
-    "date": "2026-12-22T13:46:44Z",
-    "message": "feat: main page logo loop adds JavaScript, Java, C++, Linux and web"
-  },
-  {
-    "hash": "62c0109",
-    "date": "2026-12-22T13:35:00Z",
-    "message": "feat: one terminal and one menu on every page; shared header file; remove the old works terminal and nav"
-  },
-  {
-    "hash": "0651ecb",
-    "date": "2026-12-22T13:14:38Z",
-    "message": "feat: main page terminal upgrade, menu gutter fix, and Light/Software marked coming soon site-wide"
   }
 ];
