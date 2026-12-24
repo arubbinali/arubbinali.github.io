@@ -51,6 +51,26 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
+    "hash": "7fb78e9",
+    "date": "2026-12-23T10:20:35+05:00",
+    "message": "fix: fade the terminal out when it closes over a page"
+  },
+  {
+    "hash": "3599f5d",
+    "date": "2026-12-23T10:20:34+05:00",
+    "message": "feat: About button on the main page, remove the name and intro line"
+  },
+  {
+    "hash": "af44650",
+    "date": "2026-12-23T09:22:45+05:00",
+    "message": "feat: expanding search button on the Works pages"
+  },
+  {
+    "hash": "30a3ee6",
+    "date": "2026-12-22T19:27:50+05:00",
+    "message": "deploy: launch redesigned site"
+  },
+  {
     "hash": "1b3153c",
     "date": "2026-12-22T14:05:09Z",
     "message": "Fix terminal scrolling, smooth section links, AI-readable pages and security policy"
@@ -89,25 +109,5 @@ export const SITE_COMMITS = [
     "hash": "b329249",
     "date": "2026-12-22T06:41:04Z",
     "message": "redesign round 3: live project demos, preview clips, Windows app builds, works page nav and header fixes"
-  },
-  {
-    "hash": "a54e858",
-    "date": "2026-12-22T05:59:48Z",
-    "message": "redesign round 2: shared PrimaryShell header on Light, main, history, notes and trl; SiteChrome primary mode keeps reading themes + ⌘K; /resume now redirects home"
-  },
-  {
-    "hash": "dbfb81f",
-    "date": "2026-12-22T05:52:31Z",
-    "message": "fix: make the works menu layer click-through; homepage CTA reads 'View my works' with icon arrows"
-  },
-  {
-    "hash": "b9be4f5",
-    "date": "2026-12-22T05:31:20Z",
-    "message": "redesign: move /works onto the primary theme, add name + CTAs to homepage, serve real route pages instead of 404 redirects"
-  },
-  {
-    "hash": "b7bfe8c",
-    "date": "2026-12-03T05:19:58+03:00",
-    "message": "deploy: publish terminal scroll fix and cleaner main page"
   }
 ];
