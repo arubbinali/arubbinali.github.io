@@ -252,14 +252,23 @@ export class Stage {
       host.replaceChildren();
     };
     let one = null;
+    // A graphics driver can start over, after sleep for example. Then so does the scene.
+    const startOver = () => {
+      clear();
+      letGo();
+      starts += 1;
+      if (starts < 3) start(); else fail(new Error("The graphics card keeps going away"));
+    };
     const start = async () => {
       if (gone) return;
+      let lost = false;
       try {
         one = await borrow();
         // A browser in the background takes its time with this, and it can also be found out later.
         if (one.interval) interval = one.interval; else await Promise.race([listening, new Promise((done) => { window.setTimeout(done, 700); })]);
         if (gone) return;
         const { scene, canvas, limits } = one;
+        scene.renderer.onDeviceLost = () => { lost = true; if (!gone && this.scene === scene) startOver(); };
         phone = limits.phone;
         host.replaceChildren(canvas);
         if (!one.found) {
@@ -269,6 +278,7 @@ export class Stage {
             scene.resize(w || 1, h || 1, ratioFor(level, w || 1, h || 1), level.trace);
           });
           if (gone) return;
+          if (lost) { startOver(); return; }
         }
         const { found } = one;
         if (found.ms > 600) throw new Error(`One picture takes ${Math.round(found.ms)} ms`);
@@ -280,17 +290,9 @@ export class Stage {
         this.scene = scene;
         use(this.kind === "still" ? finest : moving);
         scene.pose(this.kind === "still" ? {} : { p: this.scrolled(), ...one.moment });
-        // A graphics driver can start over, after sleep for example. Then so does the scene.
-        scene.renderer.onDeviceLost = () => {
-          if (gone || this.scene !== scene) return;
-          clear();
-          letGo();
-          starts += 1;
-          if (starts < 3) start(); else fail(new Error("The graphics card keeps going away"));
-        };
         touched = performance.now();
         host.dataset.ready = "";
-      } catch (error) { if (!gone) fail(error); }
+      } catch (error) { if (gone) return; if (lost) startOver(); else fail(error); }
     };
     const fail = (error) => {
       clear();

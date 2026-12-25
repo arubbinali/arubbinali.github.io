@@ -233,15 +233,15 @@ export class LivingScene {
     for (let i = 0; i < 6 && (i < 2 || best < 200); i += 1) {
       const from = performance.now();
       this.pose({ p, time: 40 + i / 60, clock: 60 + i / 30 });
-      let ms = null;
-      if (this.canTime) ms = await this.timed();
-      else { for (let j = 0; j < 3; j += 1) this.draw(); await this.finished(); ms = (performance.now() - from) / 3; await breathe(); }
+      let ms = this.canTime ? await this.timed() : null;
+      if (ms === null) { for (let j = 0; j < 3; j += 1) this.draw(); await this.finished(); ms = (performance.now() - from) / 3; await breathe(); }
       if (i > 0) best = Math.min(best, ms); // the first one is always slower
     }
     return best;
   }
 
-  // Draws, and answers with how long the graphics card worked on it.
+  // Draws, and answers with how long the graphics card worked on it. Or with null, if it went
+  // away meanwhile.
   async timed() {
     const { renderer } = this, { backend } = renderer, before = backend.trackTimestamp;
     let times = [];
@@ -250,9 +250,10 @@ export class LivingScene {
       this.draw();
       times = ["render", "compute"].map((kind) => renderer.resolveTimestampsAsync(kind));
     } finally { backend.trackTimestamp = before; }
-    const [render, compute] = await Promise.all(times);
+    const both = await Promise.all(times).catch(() => null);
+    if (!both) { this.canTime = false; return null; }
     for (const kind of ["render", "compute"]) backend.timestampQueryPool[kind].timestamps.clear();
-    return render + compute;
+    return both[0] + both[1];
   }
 
   // Waits until the graphics card has done everything it was asked.
