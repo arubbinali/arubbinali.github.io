@@ -67,7 +67,7 @@ export function traceHole({ gas, sky, u, steps = 16, slices = 3 }) {
     const bend = (x) => m.mul(1.5).mul(x).mul(x).sub(x);
     const bendSlope = (x, dx) => m.mul(3).mul(x).sub(1).mul(dx);
 
-    Loop({ start: int(0), end: int(2), type: "int", condition: "<", name: "k" }, ({ k }) => {
+    Loop({ start: int(0), end: int(2), type: "int", condition: "<", name: "k" }, () => {
       const h = goal.sub(phi).div(steps).toVar();
       Loop({ start: int(0), end: int(steps), type: "int", condition: "<", name: "j" }, () => {
         // Runge–Kutta–Nyström, fourth order.

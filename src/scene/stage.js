@@ -120,7 +120,7 @@ export class Stage {
     const stop = this.watch((_, dt) => {
       const { scene } = this, shot = !this.paused && scene?.shot, flipping = shot && shot.flood > 0 && shot.window < 1;
       left = flipping ? 0.5 : left - dt;
-      if (left > 0 !== marked) { marked = left > 0; root.toggleAttribute("data-flipping", marked); }
+      if ((left > 0) !== marked) { marked = left > 0; root.toggleAttribute("data-flipping", marked); }
       // At first the words are in the middle, with their own shade behind them.
       const calm = shot ? 0.62 * ease(0.8, 1.2, this.p) : 0;
       fresh -= dt;

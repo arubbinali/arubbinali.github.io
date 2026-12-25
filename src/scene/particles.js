@@ -90,7 +90,7 @@ function star({ a, b, g }, time) {
 // 1 · Dust, drawn together into a line. 2 · Gravity winds the line up: the inside turns faster
 // than the outside, so a straight line becomes a spiral, and the spiral a disc.
 function dust(grain, u, { rough }) {
-  const { isStar, rank, ring, run, a, b, c, g } = grain, { core, strand, group, h, seat } = seatOf(grain);
+  const { isStar, ring, run, a, b, c, g } = grain, { core, strand, group, h, seat } = seatOf(grain);
   const h2 = rand4(uint(group), 22).toVar();
   const side = select(select(strand, fract(h.x.mul(61)), a.x).lessThan(0.5), float(-1), float(1)).toVar();
   const home = orbit(seat.add(a.z.sub(0.5).mul(0.04))).toVar();
