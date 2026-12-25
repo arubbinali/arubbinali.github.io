@@ -1,60 +1,18 @@
-import React, { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate, Link } from "react-router-dom";
-import "../App.css";
-import IntroAnimation from "../components/intro";
-import ShinyText from "../components/ShinyText";
-import { SiteChrome } from "../components/SiteChrome";
-import PrimaryShell from "../components/PrimaryShell";
-import LibrarySearch from "../components/LibrarySearch";
-import { DIRECTORY } from "./light";
+import React, { useEffect } from "react";
+import { Pill } from "../components/Page";
+import { useTint } from "../light/ReadingTools";
+import { VERSE } from "../light/library";
+import "../light/light.css";
 
-function Main() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [showContent, setShowContent] = useState(() => Boolean(location.state?.skipIntro));
-  const [leaving, setLeaving] = useState(false);
-  const [searchFocused, setSearchFocused] = useState(false);
-  const [leavingTarget, setLeavingTarget] = useState("");
-  const navigationTimerRef = useRef(null);
-
-  useEffect(() => () => window.clearTimeout(navigationTimerRef.current), []);
-
-  const enterRoute = (path, state = {}) => {
-    if (leaving) return;
-    setLeavingTarget(path);
-    setLeaving(true);
-    navigationTimerRef.current = window.setTimeout(
-      () => navigate(path, { state: { skipIntro: true, ...state } }),
-      460,
-    );
-  };
-
-  return (
-    <div className="App primary-shell-host" style={{ position: "relative", overflow: "hidden", backgroundColor: "var(--site-bg)", minHeight: "100vh" }}>
-      {!showContent && <IntroAnimation presentation="doaor" onFinish={() => setShowContent(true)} />}
-      <div className={`main-content ${showContent ? "fade-in" : "hidden"} ${leaving ? "is-leaving" : ""} ${leavingTarget === "/light" ? "is-entering-light" : ""}`} style={{ position: "relative", width: "100%", minHeight: "100vh" }}>
-        <SiteChrome sections={DIRECTORY} currentView="home" buttonLabel="Home" buttonTarget="/" onNavigate={enterRoute} showStructure={false} primary />
-        <PrimaryShell current="light" />
-        <LibrarySearch sections={DIRECTORY} currentPath="/main" onNavigate={enterRoute} onFocusChange={setSearchFocused}/>
-        <div data-search-focused={searchFocused}><div className="landing-search-content search-focus-content">
-          <div className="center-text main-home-center" style={{ zIndex: 2, fontFamily: "Montserrat, sans-serif" }}>
-            <div className="main-home-verse" aria-label="Quran 41:53">
-              <h1 className="main-home-ayah" lang="ar" dir="rtl">
-                <ShinyText className="main-home-ayah-shine" text="سنريهم اياتنا في الآفاق وفي أنفسهم حتى يتبين لهم أنه الحق أولم يكف بربك أنه على كل شيء شهيد" speed={4} />
-              </h1>
-              <p className="main-home-translation">We will show them Our signs in the horizons and within themselves until it becomes clear to them that it is the truth. Is it not sufficient concerning your Lord that He is, over all things, a Witness?</p>
-            </div>
-            <Link to="/light" state={{ skipIntro: true }} className="main-light-link" onClick={(event) => { event.preventDefault(); enterRoute("/light"); }}>
-              <span>Read in the light</span><span aria-hidden="true">↗</span>
-            </Link>
-          </div>
-        </div></div>
-        <footer className="main-about-footer">
-          <Link to="/about" className="main-about-link" onClick={(event) => { event.preventDefault(); enterRoute("/about"); }}><span aria-hidden="true">⌘</span> About</Link>
-        </footer>
-      </div>
-    </div>
-  );
+// The first page of Light: one verse, that comes into the light word by word.
+export default function Main() {
+  useTint();
+  useEffect(() => { document.title = "Light | doaor"; }, []);
+  const words = VERSE.arabic.split(" ");
+  return <main className="page verse" id="top">
+    <h1 lang="ar" dir="rtl">{words.map((word, i) => <React.Fragment key={i}><span style={{ "--i": i }}>{word}</span>{i < words.length - 1 && " "}</React.Fragment>)}</h1>
+    <p className="verse-english">{VERSE.english}</p>
+    <p className="verse-where">{VERSE.where}</p>
+    <nav className="pills" aria-label="Into the library"><Pill main href="/light">Read in the light</Pill><Pill href="/light/signs">The signs in the horizons</Pill></nav>
+  </main>;
 }
-
-export default Main;

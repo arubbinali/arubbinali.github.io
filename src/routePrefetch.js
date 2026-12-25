@@ -5,6 +5,8 @@ import { whenIdle } from "./idle";
 // Lazy routes in App.js. Prefetching the module here means the Suspense
 // boundary usually resolves in the same frame as the navigation.
 const CHUNKS = {
+  "/main": () => import("./pages/main"),
+  "/light": () => import("./pages/light"),
   "/software": () => import("./pages/software"),
   "/stats": () => import("./pages/stats"),
   "/trl": () => import("./pages/trl"),
