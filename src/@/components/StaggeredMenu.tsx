@@ -428,7 +428,9 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     const toggle = toggleBtnRef.current;
     const scope = toggle?.closest('.sm-scope');
     const parent = scope?.parentElement;
-    const siblings = parent ? Array.from(parent.children).filter(el => el !== scope) as HTMLElement[] : [];
+    // Light or dark stays in reach: it lies beside the button that closes the menu.
+    const light = parent?.querySelector<HTMLElement>(':scope > .theme-toggle');
+    const siblings = parent ? Array.from(parent.children).filter(el => el !== scope && el !== light) as HTMLElement[] : [];
     const previous = siblings.map(el => el.inert);
     siblings.forEach(el => { el.inert = true; });
     const overflow = document.body.style.overflow;
@@ -436,7 +438,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     const keyboard = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { event.preventDefault(); closeMenu(); toggle?.focus({preventScroll:true}); }
       if (event.key === 'Tab' && panel && toggle) {
-        const controls = [toggle, ...Array.from(panel.querySelectorAll('a[href],button')) as HTMLElement[]];
+        const controls = [toggle, ...Array.from(panel.querySelectorAll('a[href],button')) as HTMLElement[], ...(light ? [light] : [])];
         const index = controls.indexOf(document.activeElement as HTMLElement);
         event.preventDefault();
         controls[(index+(event.shiftKey ? controls.length-1 : 1))%controls.length]?.focus({preventScroll:true});
@@ -458,7 +460,8 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
         panelRef.current &&
         !panelRef.current.contains(event.target as Node) &&
         toggleBtnRef.current &&
-        !toggleBtnRef.current.contains(event.target as Node)
+        !toggleBtnRef.current.contains(event.target as Node) &&
+        !(event.target as Element).closest?.('.theme-toggle')
       ) {
         closeMenu();
       }
