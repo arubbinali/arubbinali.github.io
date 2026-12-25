@@ -118,7 +118,7 @@ export class LivingScene {
     // A place on the screen, measured in the world around the middle.
     const around = () => vec2(screenUV.x.mul(2).sub(1), float(1).sub(screenUV.y.mul(2))).sub(u.shift).mul(u.plane).toVar();
     ground.fragmentNode = Fn(() => {
-      const heart = exp(length(around()).div(u.plane.y).mul(-9)).mul(u.flash);
+      const heart = exp(length(around()).div(min(u.plane.y, u.plane.x.mul(1.3))).mul(-9)).mul(u.flash);
       const at = (away) => this.behind.sample(screenUV.add(away.mul(u.grid))).level(0).x.toVar();
       const kept = at(vec2(0));
       // Where it is smaller than the rest it gets enlarged here, and that makes its streaks soft

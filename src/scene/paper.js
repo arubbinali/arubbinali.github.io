@@ -3,11 +3,22 @@
 // and where it is the black world (0). `q` is a place on the screen, measured in world
 // units around the burst, `pixel` the same place in screen pixels, and `lean` pushes the
 // grains there toward paper (above 0) or toward black (below).
-import { Vector2, Vector4 } from "three/webgpu";
-import { Fn, Loop, abs, atan, float, floor, length, log, max, smoothstep, uniformArray, uvec2, vec2 } from "three/tsl";
-import { pcg2 } from "./noise.js";
+import { DataTexture, LinearFilter, RGFormat, RepeatWrapping, UnsignedByteType, Vector2, Vector4 } from "three/webgpu";
+import { Fn, Loop, abs, atan, dot, fwidth, length, log, max, smoothstep, texture, uniformArray, vec2 } from "three/tsl";
 
-export const paperAt = (q, pixel, u, rough, lean) => Fn(() => {
+// Pure chance, smoothed between its points. Cut off at some height, it makes round specks.
+function chance(side = 256) {
+  const data = new Uint8Array(side * side * 2);
+  let seed = 7654321;
+  for (let i = 0; i < data.length; i += 1) { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; data[i] = seed >>> 24; }
+  const map = new DataTexture(data, side, side, RGFormat, UnsignedByteType);
+  map.minFilter = map.magFilter = LinearFilter;
+  map.wrapS = map.wrapT = RepeatWrapping;
+  map.needsUpdate = true;
+  return texture(map);
+}
+
+export const paperAt = (q, pixel, u, rough, lean, specks = chance()) => Fn(() => {
   const r = length(q).toVar();
   const round = atan(q.y, q.x).div(Math.PI * 2);
   const rays = rough.sample(vec2(round.mul(2), 0.37)).level(0).toVar();
@@ -15,10 +26,15 @@ export const paperAt = (q, pixel, u, rough, lean) => Fn(() => {
   const drift = rough.sample(q.mul(0.012)).level(0).toVar();
   // The edge is never a line: it is where the grains of one world thin out into the other,
   // with a few lost ones far from home.
-  const loose = (cell) => { const h = float(pcg2(uvec2(floor(cell).add(4096))).x).mul(1 / 4294967296).clamp(0.002, 0.998); return log(h.div(h.oneMinus())); };
-  const grain = loose(pixel.div(1.25)).mul(0.2).add(loose(pixel.div(3.1).add(rays.zw.mul(3))).mul(0.12)).toVar();
-  const paper = smoothstep(-0.12, 0.12, u.paper.mul(rays.x.sub(0.5).mul(0.7).add(spikes.x.sub(0.5).mul(0.55)).add(1)).sub(r).div(6).add(grain).add(lean));
-  const dark = smoothstep(-0.12, 0.12, u.dark.mul(rays.y.sub(0.5).mul(0.3).add(drift.y.sub(0.5).mul(0.6)).add(1)).sub(r).div(9).add(grain).sub(lean));
+  const loose = (size, angle, channel) => {
+    const c = Math.cos(angle) / size / 256, s = Math.sin(angle) / size / 256; // off the grid of the screen
+    const h = specks.sample(vec2(dot(pixel, vec2(c, s)), dot(pixel, vec2(-s, c)))).level(0)[channel].clamp(0.002, 0.998).toVar();
+    return log(h.div(h.oneMinus()));
+  };
+  const grain = loose(1.6, 0.47, "x").mul(0.24).add(loose(3.5, 1.13, "y").mul(0.17)).toVar();
+  const cut = (height) => { const h = height.toVar(), soft = max(fwidth(h).mul(0.75), 0.12).toVar(); return smoothstep(soft.negate(), soft, h); };
+  const paper = cut(u.paper.mul(rays.x.sub(0.5).mul(0.7).add(spikes.x.sub(0.5).mul(0.55)).add(1)).sub(r).div(6).add(grain).add(lean));
+  const dark = cut(u.dark.mul(rays.y.sub(0.5).mul(0.3).add(drift.y.sub(0.5).mul(0.6)).add(1)).sub(r).div(9).add(grain).sub(lean));
   return paper.mul(dark.oneMinus());
 })();
 

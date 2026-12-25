@@ -217,6 +217,7 @@ function disc(grain, u, { paths }) {
 }
 
 // 4 · Thrown out, and settling into the galaxy.
+const HAIRS = 12;
 function burst({ i, rank, b, c, g }, u, { rough, homes }) {
   const home = homes.element(i).toVar();
   const spun = vec3(turnBy(home.xy, u.turn), home.z).toVar();
@@ -226,6 +227,8 @@ function burst({ i, rank, b, c, g }, u, { rough, homes }) {
   const strand = uint(floor(rank.mul(u.strands))).toVar(), along = fract(rank.mul(u.strands)).toVar();
   const own = rand4(strand, 41).toVar(), aim = bell(rand4(strand, 42).xy).toVar();
   const axis = normalize(vec3(aim, bell(rand4(strand, 43).xy).x.mul(0.6))).toVar();
+  // At first it is a fine spray: a thread leaves as a tuft of hairs, which then run together.
+  const hair = rand4(strand.mul(uint(HAIRS)).add(uint(floor(c.z.mul(HAIRS)))), 44).toVar();
   const speed = pow(own.x, 2.4).mul(60).add(own.z.mul(9)).add(5).toVar(), base = axis.xy.mul(0.5).add(axis.z.mul(0.31)).toVar();
   const head = pow(along, 14).toVar();
   // Stars are points. Very few are bright, and only light, not size, sets them apart.
@@ -236,23 +239,27 @@ function burst({ i, rank, b, c, g }, u, { rough, homes }) {
   const flare = pow(own.w, 4).mul(2.2).add(0.1).mul(smoothstep(0, 0.3, along)).mul(head.mul(1.2).add(0.35)).mul(c.y.mul(0.8).add(0.6)).toVar();
   return (moment, q, past) => {
     const age = q.sub(BURST).toVar(), slowed = float(1).sub(exp(age.mul(-6.5))).toVar(), curl = smoothstep(0, 0.42, age).toVar();
+    const apart = pow(clamp(age.div(0.15).oneMinus(), 0, 1), 2).toVar(), way = axis.add(hair.xyz.sub(0.5).mul(apart).mul(0.55)).toVar();
+    const quick = speed.mul(mix(float(1), hair.w.mul(1.1).add(0.35), apart)).toVar();
     const line = (t) => {
-      const gone = speed.mul(pow(t, 0.8)).mul(slowed).toVar();
+      const gone = quick.mul(pow(t, 0.8)).mul(slowed).toVar();
       const spot = base.add(vec2(gone.mul(0.011), gone.mul(0.007))).toVar();
       const bend = rough.sample(spot).level(0).yzw.sub(0.5).mul(1.1).add(rough.sample(spot.mul(2.3)).level(0).yzw.sub(0.5).mul(0.3));
-      return axis.add(bend.mul(curl).mul(t)).mul(gone);
+      return way.add(bend.mul(curl).mul(t)).mul(gone);
     };
     const pos = line(along).toVar(), lie = vec3(0).toVar();
     const w = settleIn(own.y.mul(0.2).add(b.w.mul(0.12)).add(BURST + 0.14), 0.85, q).toVar();
     // Each stroke reaches for the next one along its thread, until the thread turns to powder.
     If(past.not().and(w.lessThan(0.006)), () => {
-      const toNext = line(along.add(u.strands.mul(u.reach).div(u.threads).mul(2))).sub(pos).mul(0.5).toVar();
+      const toNext = line(along.add(u.strands.mul(u.reach).div(u.threads).mul(mix(float(2), float(HAIRS * 1.5), sqrt(apart))))).sub(pos).mul(0.5).toVar();
       lie.assign(toNext.add(normalize(toNext.add(axis.mul(1e-6))).mul(speed).mul(exp(age.mul(-19)).mul(0.12))).mul(head.oneMinus()).mul(smoothstep(0.006, 0, w)));
     });
     pos.addAssign(ball.mul(head.mul(0.55).add(0.02)).mul(slowed));
     pos.assign(vec3(turnBy(pos.xy, w.mul(-1.4).add(age.mul(0.5))), pos.z));
     pos.assign(mix(pos, spun, w));
-    return { pos, lie, size: mix(float(0.02), wide, w), light: mix(exp(age.mul(-8)).mul(0.42).add(0.1).mul(flare), shine, w) };
+    // Where the hairs lie close together they share the light.
+    const thin = mix(smoothstep(0.08, 0.21, age).mul(0.6).add(0.4), slowed.mul(length(pos).div(length(pos).add(6))), smoothstep(0, 0.3, apart));
+    return { pos, lie, size: mix(float(0.02), wide, w), light: mix(exp(age.mul(-8)).mul(0.42).add(0.1).mul(flare).mul(thin), shine, w) };
   };
 }
 

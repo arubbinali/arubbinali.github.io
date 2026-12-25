@@ -15,7 +15,7 @@ rearranged. One unit of scroll (`p` in `timeline.js`) is one screen.
 | 0.4 – 1.9 | | Gravity winds the line up, the inside faster than the outside, into two arms and then into a disc. |
 | 1.9 – 3.2 | Black hole | The camera swings low over the disc. The hole bends the light around itself. |
 | 3.2 – 4.7 | Collapse | Each ring of the disc lifts out of its plane and becomes one thread of an Aizawa attractor. The threads tighten to a point. |
-| 4.7 – 5.6 | | It bursts. The light is so strong that the picture turns into its own negative: ink on paper. The dark comes back from the middle. |
+| 4.7 – 5.6 | | It bursts: a spray of fine hairs that run together into threads. The light is so strong that the picture turns into its own negative, ink on paper. The dark comes back from the middle. |
 | 5.6 – 6.5 | Galaxy | The grains settle into a galaxy. The named stars are the pages of this site. |
 
 ## The files
