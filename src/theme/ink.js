@@ -160,16 +160,17 @@ export function rain(width, height, random = Math.random) {
     if (!best) { i -= 1; continue; }
     land(best.x, best.y, reach, i < 7 ? [0, 0.01, 0.06, 0.1, 0.13, 0.2, 0.26][i] : 0.28 + 1.75 * ((i - 6) / (many - 7)) ** 0.9 + between(-0.05, 0.05));
   }
-  // Is there a place the ink would not get to in time? Then one more falls there.
-  const arrives = (x, y) => drops.reduce((first, d) => Math.min(first, d.at + d.pace * Math.max(0, Math.hypot(d.x - x, d.y - y) / d.reach / 0.8 - CORE) ** POWER), 99);
+  // Is there a place the ink would not get to in time? Then one more falls there. When it gets
+  // to each of them is kept, so that another drop only has to be looked at by itself.
+  const places = [];
+  for (let gy = 0; gy <= 12; gy += 1) for (let gx = 0; gx <= 18; gx += 1) places.push({ x: (gx / 18) * width, y: (gy / 12) * height, at: 99 });
+  const soak = (d) => { for (const one of places) one.at = Math.min(one.at, d.at + d.pace * Math.max(0, Math.hypot(d.x - one.x, d.y - one.y) / d.reach / 0.8 - CORE) ** POWER); };
+  drops.forEach(soak);
   for (let i = 0; i < 40; i += 1) {
-    let late = { at: 0 };
-    for (let gy = 0; gy <= 12; gy += 1) for (let gx = 0; gx <= 18; gx += 1) {
-      const x = (gx / 18) * width, y = (gy / 12) * height, at = arrives(x, y);
-      if (at > late.at) late = { x, y, at };
-    }
+    const late = places.reduce((a, b) => (b.at > a.at ? b : a));
     if (late.at < SOAKED - 0.75) break;
     land(late.x + between(-0.03, 0.03) * unit, late.y + between(-0.03, 0.03) * unit, unit * between(0.1, 0.18), between(0.9, 1.9));
+    soak(drops[drops.length - 1]);
   }
   const parts = [];
   const splash = (x, y, size, at, turn = random() * 7, long = 0) => parts.push([x, y, size, size * 1.32, at, random() * 90, 0.1 + random() * 0.16, 1, turn, long]);
