@@ -13,7 +13,7 @@ import PrimaryMenu from "../components/PrimaryMenu";
 import DarkVeilPresets from "../components/DarkVeilPresets";
 import { isComingSoon } from "../data/comingSoon.mjs";
 import { REPOS } from "../data/repos.mjs";
-import { CERTIFICATIONS, DOC_GROUPS, PROJECT_ENTRIES, WORKS_PAGES } from "../data/works.mjs";
+import { CERTIFICATIONS, LEARNING_GROUPS, DOC_GROUPS, PROJECT_ENTRIES, WORKS_PAGES } from "../data/works.mjs";
 import { onSectionLink, scrollToSection } from "../smoothScroll";
 import ProjectDemo, { DemoClip } from "../demos/ProjectDemo";
 import SearchResults from "../components/SearchResults";
@@ -23,13 +23,6 @@ import { WORKS_CODE_SNIPPETS } from "../generated/worksData";
 
 const LEGACY_ROOT = "https://doaor.com/old";
 const legacyAsset = (path) => `${LEGACY_ROOT}/${path.replace(/^\/+/, "")}`;
-
-const LEARNING_GROUPS = [
-  { title: "Languages", items: [["Python", "https://www.python.org"], ["Tkinter", "https://docs.python.org/3/library/tkinter.html"], ["CustomTkinter", "https://github.com/TomSchimansky/CustomTkinter"], ["SQL", "https://www.mysql.com"], ["HTML", "https://www.w3schools.com/html/"], ["CSS", "https://www.w3schools.com/css/"], ["JavaScript", "https://www.javascript.com"], ["Java", "https://www.java.com"], ["C", "https://en.wikipedia.org/wiki/C_programming_language"], ["C++", "https://en.wikipedia.org/wiki/C%2B%2B"]] },
-  { title: "Websites & platforms", items: [["GitHub", "https://github.com"], ["Python Institute", "https://pythoninstitute.org"], ["Edube", "https://edube.org"], ["Stack Overflow", "https://stackoverflow.com"], ["GeeksforGeeks", "https://www.geeksforgeeks.org"], ["W3Schools", "https://www.w3schools.com"], ["Khan Academy", "https://www.khanacademy.org"], ["LeetCode", "https://leetcode.com"], ["Snakify", "https://snakify.org"], ["freeCodeCamp", "https://www.freecodecamp.org"], ["Discord", "https://discord.com"], ["Reddit", "https://reddit.com"]] },
-  { title: "AI", items: [["ChatGPT", "https://openai.com/chatgpt"], ["Claude", "https://claude.ai"], ["Lovable", "https://www.lovable.dev"], ["Gemini", "https://gemini.google.com"]] },
-  { title: "Editors & IDEs", items: [["Visual Studio Code", "https://code.visualstudio.com"], ["JetBrains", "https://www.jetbrains.com"]] },
-];
 
 const SEARCH_ITEMS = [
   ...WORKS_PAGES,
@@ -202,6 +195,9 @@ function ProjectFacts({children,duration}) { return <div className="works-projec
 
 function LegacyDetail({title,children}) { return <AnimatedDetails className="works-media-widget works-detail-widget" summary={<><span><small>Project details</small><strong>{title}</strong></span><i>+</i></>}><div>{children}</div></AnimatedDetails>; }
 
+// How long each project took, by its name in the address.
+const TIME = Object.fromEntries(PROJECT_ENTRIES.map((entry) => [entry.id.split("#")[1], entry.time]));
+
 const PROJECT_SECTIONS = [
   { id: "school", title: "My School's Revamped Website" },
   { id: "inheritance", title: "Islamic Inheritance Calculator" },
@@ -221,7 +217,7 @@ function ProjectsPage({onNavigate}) {
       <p>I officially presented my <a href="https://pisjes.edu.sa/" target="_blank" rel="noreferrer">school</a>'s <strong>enhanced variant of its existing website</strong> to the school's <a href="https://www.linkedin.com/in/adnannasir/" target="_blank" rel="noreferrer">principal and web developer</a>. The project was approved on 16 November 2024.</p>
       <p>The complete main page is embedded below so it can be explored directly and compared with the school's website as it appeared on that date.</p>
       <div className="school-site-frame"><iframe src={legacyAsset("for%20site/move/main.html")} title="School website project" loading="lazy"/></div>
-      <ProjectFacts duration="150+ hours · 2.5 months"><ul><li>Dark mode</li><li>Interactive navigation, buttons, and footer</li><li>Modern widget shadows and visual system</li><li>Smoother transitions and fluid animations</li><li>Color variants and enhanced typography</li></ul></ProjectFacts>
+      <ProjectFacts duration={TIME.school}><ul><li>Dark mode</li><li>Interactive navigation, buttons, and footer</li><li>Modern widget shadows and visual system</li><li>Smoother transitions and fluid animations</li><li>Color variants and enhanced typography</li></ul></ProjectFacts>
       <div className="works-actions"><a href={legacyAsset("for%20site/move/main.html")} target="_blank" rel="noreferrer">See Website <ActionArrow/></a><a href="https://web.archive.org/web/20241116012342/https://pisjes.edu.sa/" target="_blank" rel="noreferrer">16 November 2024 archive <ActionArrow/></a><a href="/works/docs.html#school-docs" onClick={(event)=>internal(event,"/works/docs.html#school-docs")}>Docs <ActionArrow/></a></div>
     </article>
     <article id="inheritance">
@@ -233,7 +229,7 @@ function ProjectsPage({onNavigate}) {
       <ProjectDemo id="inheritance" file="Inheritance-Calculator.exe"/>
       <ProjectVideo src="vid/inheritance.mp4" poster="inheritance.webp" title="Original Inheritance Calculator"/>
       <div className="works-detail-grid"><LegacyDetail title="Input Details"><p>The program prompts you to indicate the following:</p><ul><li>13 inputs on relationship count (spouse, children, grandchildren, siblings, etc.)</li><li>Wealth</li><li>Zakat</li><li>Mehr</li><li>Loan</li><li>Will</li></ul></LegacyDetail><LegacyDetail title="Display Layouts"><p>The shares of the heirs are presented as:</p><ul><li>Text</li><li>Percentages and fractions of each heir's share</li><li>Tree structure</li><li>Table structure</li><li>Array format</li><li>Pie chart</li></ul></LegacyDetail><LegacyDetail title="Project Features"><ul><li>Complex validations and exceptions</li><li>Multiple libraries for a graphical, user-friendly terminal interface</li><li>Loading bars, colors, and emojis</li><li>Accurately implemented Islamic inheritance laws</li></ul></LegacyDetail></div>
-      <ProjectFacts duration="90+ hours · 29 days"/>
+      <ProjectFacts duration={TIME.inheritance}/>
       <div className="works-actions"><GitHubSource repo={REPOS.inheritance}/><a href="/works/docs.html#inheritance-docs" onClick={(event)=>internal(event,"/works/docs.html#inheritance-docs")}>Docs <ActionArrow/></a></div>
     </article>
     <article id="mathlab">
@@ -244,7 +240,7 @@ function ProjectsPage({onNavigate}) {
       <DemoClip name="mathlab" label="Preview of the MathLab GUI calculators and tools"/>
       <ProjectDemo id="mathlab" file="MathLab-GUI.exe"/>
       <div className="works-media-grid"><ProjectVideo src="vid/gui_main.mp4" poster="mathlabgui.webp" title="About the original application"/><ProjectVideo src="vid/gui_code.mp4" poster="mathlabgui.webp" title="Original code overview"/><ProjectVideo src="vid/mathlabgui.mp4" poster="mathlabgui.webp" title="Original MathLab GUI"/></div>
-      <ProjectFacts duration="120+ hours · 2 months"/>
+      <ProjectFacts duration={TIME.mathlab}/>
       <div className="works-actions"><GitHubSource repo={REPOS.mathlab}/><a href="/works/docs.html#gui-docs" onClick={(event)=>internal(event,"/works/docs.html#gui-docs")}>Docs <ActionArrow/></a></div>
     </article>
     <article id="mysql">
@@ -255,7 +251,7 @@ function ProjectsPage({onNavigate}) {
       <DemoClip name="mysql" label="Preview of the MySQL query executor showing query results"/>
       <ProjectDemo id="mysql" file="MySQL-Query-Visualizer.exe"/>
       <div className="works-media-grid"><ProjectVideo src="vid/dmlexecutor.mp4" poster="dbgui.webp" title="Original DML Executor"/><ProjectVideo src="vid/dqlexecutor.mp4" poster="dbgui.webp" title="Original DQL Executor"/><ProjectVideo src="vid/tabledescription.mp4" poster="dbgui.webp" title="Original Table Description"/></div>
-      <ProjectFacts duration="100+ hours · 1.5 months"/>
+      <ProjectFacts duration={TIME.mysql}/>
       <div className="works-actions"><GitHubSource repo={REPOS.mysql}/><a href="/works/docs.html#mysql-docs" onClick={(event)=>internal(event,"/works/docs.html#mysql-docs")}>Docs <ActionArrow/></a></div>
     </article>
     <article id="bonus">

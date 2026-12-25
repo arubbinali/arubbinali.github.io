@@ -17,7 +17,7 @@ function facts(stage) {
   if (p < 3.4) return ["light paths u″ = 1.5 rₛu² − u", `up to ${scene.stepsPerRay} steps per ray`, `camera at ${shot.distance.toFixed(1)} rₛ, ${(90 - shot.tilt).toFixed(0)}° up`];
   if (p < 4.3) return [count, "arms θ = −3.35 ln(r / 4)"];
   const { places } = scene.stars, soon = places.filter((place) => place.soon).length;
-  return [`${places.length - soon} named stars, ${soon} to come`, count, "arms θ = −3.35 ln(r / 4)"];
+  return [`${places.length - soon} named stars, ${soon} locked`, count, "arms θ = −3.35 ln(r / 4)"];
 }
 
 export default function SceneGuide({ stage }) {
