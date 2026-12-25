@@ -41,33 +41,17 @@ Software Engineering student at Monash University Malaysia. Python developer wit
 
 URL: https://doaor.com/works/
 
-doaor · selected work · 2017—present
+## My works
 
-## Arub bin Ali
+Software Engineering student at Monash University Malaysia, building with Python, the web and AI. This is what I have made and learned since 2017.
 
-Software Engineering student at Monash University Malaysia, building with Python, the web and AI.
+[Projects Selected work, prototypes, and deployed builds. ](https://doaor.com/works/projects.html)
+5 projects [Docs Source code and technical documentation. ](https://doaor.com/works/docs.html)
+11 files [Certifications Professional credentials and learning milestones. ](https://doaor.com/works/certifications.html)
+4 certificates [Learning Sources The tools and places that shaped how I build. ](https://doaor.com/works/learningsources.html)
+28 places [About About the portfolio and the person behind it.](https://doaor.com/works/about.html)
 
-01
-
-Projects Selected work, prototypes, and deployed builds.
-
-02
-
-Docs Source code and technical documentation.
-
-03
-
-Certifications Professional credentials and learning milestones.
-
-04
-
-Learning Sources The tools and places that shaped how I build.
-
-05
-
-About About the portfolio and the person behind it.
-
-[View my previous portfolio](https://doaor.com/old/)
+[My previous portfolio](https://doaor.com/old/) is still there too.
 
 ---
 
@@ -75,19 +59,27 @@ About About the portfolio and the person behind it.
 
 URL: https://doaor.com/works/projects.html
 
-Work, with its history intact
-
 ## Projects
 
-A showcase of my original projects, their development history, demonstrations, and documentation.
+My original projects, with their history, their demos and their documentation. Most of them run right here in the page.
 
-01 · Website · approved 16 November 2024
+### My School's Revamped Website
 
-### My School's Revamped Website (Main Page)
+Website, approved 16 November 2024
+
+The whole page, with everything working.
 
 I officially presented my [school](https://pisjes.edu.sa/) 's enhanced variant of its existing website to the school's [principal and web developer](https://www.linkedin.com/in/adnannasir/). The project was approved on 16 November 2024.
 
-The complete main page is embedded below so it can be explored directly and compared with the school's website as it appeared on that date.
+The complete main page is right here, so it can be explored directly and compared with the school's website as it appeared on that date.
+
+Made with: HTML, CSS, JavaScript
+
+Time: 150+ hours over 2.5 months
+
+Source: 3,270 lines
+
+#### What is new
 
 - Dark mode
 - Interactive navigation, buttons, and footer
@@ -95,32 +87,36 @@ The complete main page is embedded below so it can be explored directly and comp
 - Smoother transitions and fluid animations
 - Color variants and enhanced typography
 
-Project duration 150+ hours · 2.5 months
+[See the website](https://doaor.com/old/for%20site/move/main.html) [The original on that day](https://web.archive.org/web/20241116012342/https://pisjes.edu.sa/) [Docs](https://doaor.com/works/docs.html#school-docs)
 
-[See Website](https://doaor.com/old/for%20site/move/main.html) [16 November 2024 archive](https://web.archive.org/web/20241116012342/https://pisjes.edu.sa/) [Docs](https://doaor.com/works/docs.html#school-docs)
+### Islamic Inheritance Calculator
 
-02 · Python · November 2021 · Grade 9
+Python, November 2021, Grade 9
 
-### Terminal-Based Islamic Inheritance Calculator
+Downloads Python the first time, so give it a few seconds.
 
 A terminal-based graphical inheritance calculator developed solely in [Python](https://www.python.org/), designed to model inheritance distribution according to [Islamic jurisprudence laws](https://islamqa.info/en/answers/225165/rules-of-inheritance-in-islam).
 
 I presented it as my first project at my school's annual science and art exhibition in November 2021, where it placed second.
 
-Input Details
+Made with: Python
 
-The program prompts you to indicate the following:
+Result: Second place at the school's exhibition
 
-- 13 inputs on relationship count (spouse, children, grandchildren, siblings, etc.)
+Time: 90+ hours over 29 days
+
+Source: 2,222 lines
+
+#### What it asks for
+
+- 13 inputs on relationship count: spouse, children, grandchildren, siblings and more
 - Wealth
 - Zakat
 - Mehr
 - Loan
 - Will
 
-Display Layouts
-
-The shares of the heirs are presented as:
+#### How it shows the shares
 
 - Text
 - Percentages and fractions of each heir's share
@@ -129,58 +125,80 @@ The shares of the heirs are presented as:
 - Array format
 - Pie chart
 
-Project Features
+#### What is in it
 
 - Complex validations and exceptions
 - Multiple libraries for a graphical, user-friendly terminal interface
 - Loading bars, colors, and emojis
 - Accurately implemented Islamic inheritance laws
 
-Project duration 90+ hours · 29 days
+#### Recordings of the original
 
 [GitHub source](https://github.com/arubbinali/islamic-inheritance-calculator) [Docs](https://doaor.com/works/docs.html#inheritance-docs)
 
-03 · Python · Tkinter · November 2023 · Grade 11
+### Mathematical & Utility GUI
 
-### Mathematical & Utility GUI Software
+Python and Tkinter, November 2023, Grade 11
+
+Opens instantly, works on phones too.
 
 A prototype GUI application developed in [Python](https://www.python.org/) with [Tkinter](https://docs.python.org/3/library/tkinter.html) and [CustomTkinter](https://customtkinter.tomschimansky.com/), featuring mathematical calculators, time, utility, and miscellaneous modules.
 
 I presented it with [Shariq](https://github.com/shariqnauman/) and [Ahmad](https://github.com/Badareharm/) at my school's annual science and art exhibition in November 2023. It was my first GUI software project and placed second.
 
-Project duration 120+ hours · 2 months
+Made with: Python, Tkinter, CustomTkinter
+
+Team: [Shariq](https://github.com/shariqnauman/), [Ahmad](https://github.com/Badareharm/) and me
+
+Result: Second place at the school's exhibition
+
+Time: 120+ hours over 2 months
+
+Source: 2,334 lines
+
+Inside: 18 pages, 67 buttons, 117 functions, 141 validations
+
+#### Recordings of the original
 
 [GitHub source](https://github.com/arubbinali/mathlab-gui) [Docs](https://doaor.com/works/docs.html#gui-docs)
 
-04 · Python · CustomTkinter · SQL · September 2024
+### MySQL Query Executor & Visualizer
 
-### MySQL Query Executor & Visualizer (GUI)
+Python, CustomTkinter and SQL, September 2024
+
+Comes with two sample databases to query.
 
 A graphical MySQL query executor developed in [Python](https://www.python.org/), [Tkinter](https://docs.python.org/3/library/tkinter.html), [CustomTkinter](https://customtkinter.tomschimansky.com/), and [SQL](https://www.mysql.com/). It includes Data Manipulation and Data Query Language executors, query history, and a table-schema viewer.
 
 This was a private group project completed with [Ahmad](https://github.com/Badareharm/) in September 2024.
 
-Project duration 100+ hours · 1.5 months
+Made with: Python, CustomTkinter, SQL
+
+Team: [Ahmad](https://github.com/Badareharm/) and me
+
+Time: 100+ hours over 1.5 months
+
+Source: 731 lines in four files
+
+#### Recordings of the original
 
 [GitHub source](https://github.com/arubbinali/query-visualizer) [Docs](https://doaor.com/works/docs.html#mysql-docs)
 
-05 · Archive · 2017—present
-
 ### Bonus projects
 
-#### A compilation of my mini Js projects on Khan Academy
+2017 to today
 
-I began learning [JavaScript](https://www.javascript.com/) ( [ProcessingJS](https://github.com/processing-js/processing-js)) on [Khan Academy](https://www.khanacademy.org/) in 2017 and developed several mini-projects along the way. This project serves as the final [compilation](https://www.khanacademy.org/computer-programming/a-compilation-of-my-mini-js-programs-2017-2020/6623482539327488), linking all my previous work into one central project.
+#### My mini JavaScript projects on Khan Academy
 
-Compilation of my Khan Academy projects from 2017 to 2020.
+I began learning [JavaScript](https://www.javascript.com/) ( [ProcessingJS](https://github.com/processing-js/processing-js)) on [Khan Academy](https://www.khanacademy.org/) in 2017 and developed several mini-projects along the way. This is the final compilation, linking all my work from 2017 to 2020 into one central project.
 
-#### My Digital Portfolio (This Website)
+[Open the compilation](https://www.khanacademy.org/computer-programming/a-compilation-of-my-mini-js-programs-2017-2020/6623482539327488)
 
-A compilation showcasing all my professional solo projects, group projects, certifications and docs. Learn more [about](https://doaor.com/works/about.html) the website.
+#### This website
 
-All showcased work on the website is from 2017 to the present day.
+A compilation showcasing all my professional solo projects, group projects, certifications and docs, from 2017 to the present day.
 
-[Open compilation](https://www.khanacademy.org/computer-programming/a-compilation-of-my-mini-js-programs-2017-2020/6623482539327488) [About this portfolio](https://doaor.com/works/about.html) [GitHub source](https://github.com/arubbinali/arubbinali.github.io)
+[GitHub source](https://github.com/arubbinali/arubbinali.github.io) [About it](https://doaor.com/works/about.html)
 
 ---
 
@@ -188,93 +206,67 @@ All showcased work on the website is from 2017 to the present day.
 
 URL: https://doaor.com/works/docs.html
 
-Licensed code and notes
-
 ## Docs
 
-The original project and certification source library—preserved in its project history, then organized into focused, expandable files.
-
-Original builds
-
-### Projects
-
-Source preserved project by project.
-
-Web project
+The original source of my projects and my certification notes, file by file. Open one to read it here.
 
 ### My School's Revamped Website
 
-HTML, CSS, and JavaScript · 3,270 source lines
+HTML, CSS, and JavaScript, 3,270 source lines
 
-main.html html
+main.html HTML Preview
 
-syles.css css
+styles.css CSS Preview
 
-script.js javascript
+script.js JavaScript Preview
 
-[View project](https://doaor.com/works/projects.html#school)
-
-Python project
+[View the project](https://doaor.com/works/projects.html#school)
 
 ### Islamic Inheritance Calculator
 
-Inheritance.py · 2,222 source lines
+Inheritance.py, 2,222 source lines
 
-Inheritance.py python
+Inheritance.py Python 2,222 lines
 
-[GitHub source](https://github.com/arubbinali/islamic-inheritance-calculator) [View project](https://doaor.com/works/projects.html#inheritance)
-
-Python · Tkinter
+[GitHub source](https://github.com/arubbinali/islamic-inheritance-calculator) [View the project](https://doaor.com/works/projects.html#inheritance)
 
 ### Mathematical & Utility GUI
 
-MathLab GUI.py · 2,334 source lines
+MathLab GUI.py, 2,334 source lines
 
-MathLab GUI.py python
+MathLab GUI.py Python 2,334 lines
 
-[GitHub source](https://github.com/arubbinali/mathlab-gui) [View project](https://doaor.com/works/projects.html#mathlab)
-
-Python · SQL
+[GitHub source](https://github.com/arubbinali/mathlab-gui) [View the project](https://doaor.com/works/projects.html#mathlab)
 
 ### MySQL Query Executor & Visualizer
 
-Four modules · 731 source lines
+Four modules, 731 source lines
 
-main.py python
+main.py Python 109 lines
 
-DQLExecutor.py python
+DQLExecutor.py Python 283 lines
 
-DMLExecutor.py python
+DMLExecutor.py Python 131 lines
 
-TableDescription.py python
+TableDescription.py Python 208 lines
 
-[GitHub source](https://github.com/arubbinali/query-visualizer) [View project](https://doaor.com/works/projects.html#mysql)
+[GitHub source](https://github.com/arubbinali/query-visualizer) [View the project](https://doaor.com/works/projects.html#mysql)
 
-Certification notes
+### PCAP notes
 
-### Certifications
+Associate Python notes, 6,257 source lines
 
-Study notes retained with their original credentials.
+PCAP.py Python 6,257 lines
 
-Certification notes
+[GitHub source](https://github.com/arubbinali/docs/blob/main/Python%20Institute/PCAP/PCAP.py) [View the certification](https://doaor.com/works/certifications.html#pcap)
 
-### PCAP
+### PCEP notes
 
-Associate Python notes · 6,257 source lines
+Entry-level Python notes, 1,541 source lines
 
-PCAP.py python
+PCEP.py Python 1,541 lines
 
-[GitHub source](https://github.com/arubbinali/docs/blob/main/Python%20Institute/PCAP/PCAP.py) [View certification](https://doaor.com/works/certifications.html#pcap)
-
-Certification notes
-
-### PCEP
-
-Entry-level Python notes · 1,541 source lines
-
-PCEP.py python
-
-[GitHub source](https://github.com/arubbinali/docs/blob/main/Python%20Institute/PCEP/PCEP.py) [View certification](https://doaor.com/works/certifications.html#pcep)
+[GitHub source](https://github.com/arubbinali/docs/blob/main/Python%20Institute/PCEP/PCEP.py) [View the certification](https://doaor.com/works/certifications.html#pcep)
 
 ---
 
@@ -282,43 +274,41 @@ PCEP.py python
 
 URL: https://doaor.com/works/certifications.html
 
-Credentials, with context
-
 ## Certifications
 
-A concise record of professional programs and verified Python foundations.
-
-IBM AI Dev · February 2026
+Professional programs and verified Python foundations. Every one of them can be checked with the people who issued it.
 
 ### IBM AI Developer Professional Certificate
+
+IBM, Coursera February 2026
 
 A beginner-friendly, career-focused program covering artificial intelligence, generative AI, Python, Flask, IBM Watson services, hands-on labs, chatbots, and practical AI-powered applications.
 
 [View credential](https://www.coursera.org/account/accomplishments/specialization/certificate/KZ08H9YHRFNF)
 
-Linux · November 2026
-
 ### Linux Unhatched
+
+Cisco, NDG November 2026
 
 A Cisco Networking Academy credential, delivered with NDG, covering the Linux command line: navigating home and system directories, creating, moving and deleting files, turning repetitive commands into scripts, and managing permissions and ownership.
 
 [View credential](https://www.credly.com/badges/aa2f8985-daec-40ad-9b8c-e14785037826)
 
-PCAP · August 2024
-
 ### PCAP – Certified Associate Python Programmer
+
+Python Institute August 2024
 
 An intermediate Python credential focused on object-oriented programming, modules, exception handling, and advanced language features.
 
-[View credential](https://www.credly.com/badges/fe90d652-5440-431e-ae78-8781988a27a7) [Docs](https://doaor.com/works/docs.html#pcap-docs)
-
-PCEP · July 2023
+[View credential](https://www.credly.com/badges/fe90d652-5440-431e-ae78-8781988a27a7) [My notes](https://doaor.com/works/docs.html#pcap-docs)
 
 ### PCEP – Certified Entry-Level Python Programmer
 
+Python Institute July 2023
+
 A foundational Python credential covering data types, functions, control flow, and exception handling.
 
-[View credential](https://www.credly.com/badges/3c618000-5b62-40a0-96db-f98c1a3b77bd) [Docs](https://doaor.com/works/docs.html#pcep-docs)
+[View credential](https://www.credly.com/badges/3c618000-5b62-40a0-96db-f98c1a3b77bd) [My notes](https://doaor.com/works/docs.html#pcep-docs)
 
 ---
 
@@ -326,35 +316,57 @@ A foundational Python credential covering data types, functions, control flow, a
 
 URL: https://doaor.com/works/learningsources.html
 
-A learning trail
-
 ## Learning Sources
 
 The languages, platforms, tools, and communities that have shaped how I build.
 
-01
-
 ### Languages
 
-[Python](https://www.python.org) [Tkinter](https://docs.python.org/3/library/tkinter.html) [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter) [SQL](https://www.mysql.com) [HTML](https://www.w3schools.com/html/) [CSS](https://www.w3schools.com/css/) [JavaScript](https://www.javascript.com) [Java](https://www.java.com) [C](https://en.wikipedia.org/wiki/C_programming_language) [C++](https://en.wikipedia.org/wiki/C%2B%2B)
+10
 
-02
+- [Python](https://www.python.org)
+- [Tkinter](https://docs.python.org/3/library/tkinter.html)
+- [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter)
+- [SQL](https://www.mysql.com)
+- [HTML](https://www.w3schools.com/html/)
+- [CSS](https://www.w3schools.com/css/)
+- [JavaScript](https://www.javascript.com)
+- [Java](https://www.java.com)
+- [C](https://en.wikipedia.org/wiki/C_programming_language)
+- [C++](https://en.wikipedia.org/wiki/C%2B%2B)
 
 ### Websites & platforms
 
-[GitHub](https://github.com) [Python Institute](https://pythoninstitute.org) [Edube](https://edube.org) [Stack Overflow](https://stackoverflow.com) [GeeksforGeeks](https://www.geeksforgeeks.org) [W3Schools](https://www.w3schools.com) [Khan Academy](https://www.khanacademy.org) [LeetCode](https://leetcode.com) [Snakify](https://snakify.org) [freeCodeCamp](https://www.freecodecamp.org) [Discord](https://discord.com) [Reddit](https://reddit.com)
+12
 
-03
+- [GitHub](https://github.com)
+- [Python Institute](https://pythoninstitute.org)
+- [Edube](https://edube.org)
+- [Stack Overflow](https://stackoverflow.com)
+- [GeeksforGeeks](https://www.geeksforgeeks.org)
+- [W3Schools](https://www.w3schools.com)
+- [Khan Academy](https://www.khanacademy.org)
+- [LeetCode](https://leetcode.com)
+- [Snakify](https://snakify.org)
+- [freeCodeCamp](https://www.freecodecamp.org)
+- [Discord](https://discord.com)
+- [Reddit](https://reddit.com)
 
 ### AI
 
-[ChatGPT](https://openai.com/chatgpt) [Claude](https://claude.ai) [Lovable](https://www.lovable.dev) [Gemini](https://gemini.google.com)
+4
 
-04
+- [ChatGPT](https://openai.com/chatgpt)
+- [Claude](https://claude.ai)
+- [Lovable](https://www.lovable.dev)
+- [Gemini](https://gemini.google.com)
 
 ### Editors & IDEs
 
-[Visual Studio Code](https://code.visualstudio.com) [JetBrains](https://www.jetbrains.com)
+2
+
+- [Visual Studio Code](https://code.visualstudio.com)
+- [JetBrains](https://www.jetbrains.com)
 
 ---
 
@@ -362,29 +374,25 @@ The languages, platforms, tools, and communities that have shaped how I build.
 
 URL: https://doaor.com/works/about.html
 
-About this website
-
 ## About
 
 My portfolio, its history, and where it may go next.
 
-This website serves as my portfolio, showcasing all my solo & group [projects](https://doaor.com/works/projects.html), [certifications](https://doaor.com/works/certifications.html) and [docs](https://doaor.com/works/docs.html) I've worked on from 2017 to the present day. It is also my latest project and my second professional website, following my work on enhancing my [school's website](https://doaor.com/works/projects.html#school).
+This website serves as my portfolio, showcasing all my solo and group [projects](https://doaor.com/works/projects.html), [certifications](https://doaor.com/works/certifications.html) and [docs](https://doaor.com/works/docs.html) I've worked on from 2017 to the present day. It is also my latest project and my second professional website, following my work on enhancing my [school's website](https://doaor.com/works/projects.html#school).
 
 While the site is primarily a portfolio at the moment, I am open to exploring different directions for its future purpose. If you have any suggestions, ideas, come across any bugs or have recommendations for improvements, feel free to get in touch.
 
-Contact me via:
+[More about me](https://doaor.com/about)
 
-Mail
+### Contact
 
-arubbinali@outlook.com
+Mail: [arubbinali@outlook.com](mailto:arubbinali@outlook.com)
 
-Discord
+Discord: doaor
 
-doaor
+LinkedIn: [arubbinali](https://www.linkedin.com/in/arubbinali)
 
-LinkedIn
-
-arubbinali
+GitHub: [arubbinali](https://github.com/arubbinali)
 
 ---
 
@@ -392,25 +400,13 @@ arubbinali
 
 URL: https://doaor.com/about
 
-A LITTLE CONTEXT
-
-## About this space.
+## About this space
 
 I'm currently studying engineering and use this site for da'wah, showcasing some of my work, and sharing ideas actually worth reading.
 
-[Explore my works ↗](https://doaor.com/works/)
+[Explore my works](https://doaor.com/works/) [Certifications](https://doaor.com/works/certifications.html)
 
-Community
-
-Join Discord
-
-GitHub
-
-arubbinali
-
-LinkedIn
-
-arubbinali
+[Discord Join the community](https://discord.gg/MhAPygZpQQ) [GitHub arubbinali](https://github.com/arubbinali) [LinkedIn arubbinali](https://www.linkedin.com/in/arubbinali) [Mail arubbinali@outlook.com](mailto:arubbinali@outlook.com)
 
 ---
 
@@ -426,4 +422,197 @@ A live record of visits and page activity on doaor.
 
 URL: https://doaor.com/history
 
-The commit history behind doaor.
+## Commit history
+
+Every published change to this site, dated in UTC. Each one leads to its exact code on GitHub.
+
+829 changes since September 2024
+
+### December 2026
+
+- [25 A click anywhere beside the terminal closes it on the main page too New 0eabb2b](https://github.com/arubbinali/arubbinali.github.io/commit/0eabb2b)
+- [25 On the way to the directory the white rolls in like smoke, the dark takes its time, and the clouds come up slowly New 22be843](https://github.com/arubbinali/arubbinali.github.io/commit/22be843)
+- [25 A new terminal with a map of the site, suggestions while typing and a way to find anything New c3a6ec6](https://github.com/arubbinali/arubbinali.github.io/commit/c3a6ec6)
+- [25 A page stays still for as long as anything over it is open, and a closed search lets go at once Fix 9ebc1c9](https://github.com/arubbinali/arubbinali.github.io/commit/9ebc1c9)
+- [25 The search, the directory and the terminal find pages and games in one list Clean-up 7675fe2](https://github.com/arubbinali/arubbinali.github.io/commit/7675fe2)
+- [25 On the main page the word comes together out of the same dust, and stays New 387ef04](https://github.com/arubbinali/arubbinali.github.io/commit/387ef04)
+- [25 The dust of the intro flies in from every side and becomes the word New b8970fd](https://github.com/arubbinali/arubbinali.github.io/commit/b8970fd)
+- [25 The word doaor unwinds out of the spiral before the first page New 4b7e71c](https://github.com/arubbinali/arubbinali.github.io/commit/4b7e71c)
+- [25 The page copies for readers without JavaScript are written again Fix 8d66539](https://github.com/arubbinali/arubbinali.github.io/commit/8d66539)
+- [25 The Software page keeps its teal in light mode Fix 30ca8df](https://github.com/arubbinali/arubbinali.github.io/commit/30ca8df)
+- [25 In light mode the menu lights up in teal, not in red Fix eb36430](https://github.com/arubbinali/arubbinali.github.io/commit/eb36430)
+- [25 The lock in the menu has its own place under the number Fix 6a500bf](https://github.com/arubbinali/arubbinali.github.io/commit/6a500bf)
+- [25 Behind an open search the rest of the page goes out of focus New 3691e62](https://github.com/arubbinali/arubbinali.github.io/commit/3691e62)
+- [25 In light mode the terminal is light on every page, not only on the main page Fix d6ea818](https://github.com/arubbinali/arubbinali.github.io/commit/d6ea818)
+- [25 The menu closes once a page was picked from it Fix aef50ae](https://github.com/arubbinali/arubbinali.github.io/commit/aef50ae)
+- [25 The locked pages can be clicked everywhere and open with a password New fa79031](https://github.com/arubbinali/arubbinali.github.io/commit/fa79031)
+- [25 Home and Terminal light up calmly on every page, as on the main page Fix e2e30f2](https://github.com/arubbinali/arubbinali.github.io/commit/e2e30f2)
+- [25 One kind of button everywhere, filled and without a border New 958b63b](https://github.com/arubbinali/arubbinali.github.io/commit/958b63b)
+- [25 No Breathing in the corner, and Games is the first button, View my works the middle one New 2232f65](https://github.com/arubbinali/arubbinali.github.io/commit/2232f65)
+- [25 Nothing moves in the directory while you point at pages, and the buttons under it work Fix abcd068](https://github.com/arubbinali/arubbinali.github.io/commit/abcd068)
+- [25 Light or dark can be switched while the menu is open Fix 1d1ac89](https://github.com/arubbinali/arubbinali.github.io/commit/1d1ac89)
+- [25 The first part of the main page is called Home New d819a10](https://github.com/arubbinali/arubbinali.github.io/commit/d819a10)
+- [25 The terminal greets without the name and the university line Fix bd8c635](https://github.com/arubbinali/arubbinali.github.io/commit/bd8c635)
+- [25 The verse of Light waits for its typeface, so it never changes in front of the reader Fix 2de5f13](https://github.com/arubbinali/arubbinali.github.io/commit/2de5f13)
+- [25 The light ground no longer repeats itself like a grid Fix 25234a8](https://github.com/arubbinali/arubbinali.github.io/commit/25234a8)
+- [25 Native controls and inner scrollbars start from dark on every page Fix 17eaee9](https://github.com/arubbinali/arubbinali.github.io/commit/17eaee9)
+- [25 The notes on the scene tell of the spiral, the directory and the ink Docs 5496153](https://github.com/arubbinali/arubbinali.github.io/commit/5496153)
+- [25 The next drops of ink are ready seven times faster Speed 7d70a00](https://github.com/arubbinali/arubbinali.github.io/commit/7d70a00)
+- [25 TRL and Software in the colours of the site, with text one can read Fix 0c7c72d](https://github.com/arubbinali/arubbinali.github.io/commit/0c7c72d)
+- [25 The search finds the games, videos keep their colours in full screen, download links are remembered New a81184e](https://github.com/arubbinali/arubbinali.github.io/commit/a81184e)
+- [25 The school website at the size it was made for, and lists that keep together New 623efab](https://github.com/arubbinali/arubbinali.github.io/commit/623efab)
+- [25 Text size as before, room in the header on phones, titles land below it Fix d58133c](https://github.com/arubbinali/arubbinali.github.io/commit/d58133c)
+- [25 The readable copies of the pages know the new pages Build eaa47ab](https://github.com/arubbinali/arubbinali.github.io/commit/eaa47ab)
+- [25 Light as a library to read in, still locked for visitors New 1eb35b2](https://github.com/arubbinali/arubbinali.github.io/commit/1eb35b2)
+- [25 About, Stats, Commit history and the smaller pages in the same frame New 8f73c78](https://github.com/arubbinali/arubbinali.github.io/commit/8f73c78)
+- [25 Projects, Docs, Certifications and the other works pages anew New 52541c5](https://github.com/arubbinali/arubbinali.github.io/commit/52541c5)
+- [25 One frame for every page, with the clouds, the header and one search New 8c0f0b7](https://github.com/arubbinali/arubbinali.github.io/commit/8c0f0b7)
+- [25 Light and dark, turned by drops of ink that fall on the page New e57933a](https://github.com/arubbinali/arubbinali.github.io/commit/e57933a)
+- [25 From the dust through the spiral to the directory, which is the second screen now New 6999a0f](https://github.com/arubbinali/arubbinali.github.io/commit/6999a0f)
+- [25 Finer black hole and galaxy, every page on the map, better on phones Published edf1c1f](https://github.com/arubbinali/arubbinali.github.io/commit/edf1c1f)
+- [25 The scene moves on behind the terminal Docs cffbf93](https://github.com/arubbinali/arubbinali.github.io/commit/cffbf93)
+- [25 The flash to white is back before the galaxy, and the scene moves on behind the terminal New 116fb1c](https://github.com/arubbinali/arubbinali.github.io/commit/116fb1c)
+- [25 Breathing glows as slowly as Stats, Visual and Terminal Fix 96b4ac9](https://github.com/arubbinali/arubbinali.github.io/commit/96b4ac9)
+- [25 Every page is on the galaxy's map, locked ones with a lock, with lines along the arms and a real card for each New c058212](https://github.com/arubbinali/arubbinali.github.io/commit/c058212)
+- [25 Phones get a sharper scene, and smaller words and buttons over it New 61ccaa9](https://github.com/arubbinali/arubbinali.github.io/commit/61ccaa9)
+- [25 A galaxy of fine stars, clusters and dust threads New e65353a](https://github.com/arubbinali/arubbinali.github.io/commit/e65353a)
+- [25 The camera steps back, so the whole black hole is seen, and its gas glows New 091a9a1](https://github.com/arubbinali/arubbinali.github.io/commit/091a9a1)
+- [25 New main page, dust to black hole to galaxy Published 351beb6](https://github.com/arubbinali/arubbinali.github.io/commit/351beb6)
+- [25 The still picture for browsers without graphics shows the new dust, and the directory button needs no shadow Fix a267958](https://github.com/arubbinali/arubbinali.github.io/commit/a267958)
+- [25 The scene's notes follow the new shot, and small phones on their side have room Docs 8ea29fb](https://github.com/arubbinali/arubbinali.github.io/commit/8ea29fb)
+- [25 The directory is always there, opens and closes like a curtain and shows where a page is New f3ca1ac](https://github.com/arubbinali/arubbinali.github.io/commit/f3ca1ac)
+- [25 A scroll button you can see, on a ground of its own New 40c2015](https://github.com/arubbinali/arubbinali.github.io/commit/40c2015)
+- [25 On phones the open stats stay in their own row and lie on nothing Fix e0b7468](https://github.com/arubbinali/arubbinali.github.io/commit/e0b7468)
+- [25 The dust is spun silk now, with its own quality ladder up to a million grains at full sharpness New c957aeb](https://github.com/arubbinali/arubbinali.github.io/commit/c957aeb)
+- [25 The collapse chapter is gone, the black hole's disc opens straight into the galaxy New 7b64fbe](https://github.com/arubbinali/arubbinali.github.io/commit/7b64fbe)
+- [25 A graphics card that goes away while the scene is tried out no longer ends in the still picture Fix 419a701](https://github.com/arubbinali/arubbinali.github.io/commit/419a701)
+- [25 The collapse glows more the smaller it gets, and has no more spikes Fix b5745a4](https://github.com/arubbinali/arubbinali.github.io/commit/b5745a4)
+- [25 The burst begins as a fine spray, and the edge of the paper is made of ink specks New ab8c23e](https://github.com/arubbinali/arubbinali.github.io/commit/ab8c23e)
+- [25 Names of stars can be pressed, named stars go before quiet ones, names find a free place more often Fix fb966a5](https://github.com/arubbinali/arubbinali.github.io/commit/fb966a5)
+- [25 Nothing of the galaxy is drawn above its horizon or beyond its edge Fix 63eb398](https://github.com/arubbinali/arubbinali.github.io/commit/63eb398)
+- [25 No more lint warnings in the scene Clean-up b9cca93](https://github.com/arubbinali/arubbinali.github.io/commit/b9cca93)
+- [25 Finer galaxy, smooth disc edge and crisp streaks on every quality level New 3fbebbf](https://github.com/arubbinali/arubbinali.github.io/commit/3fbebbf)
+- [25 The scene steps down a level before pictures come late, going by the usual picture and not the quickest Fix 8f72567](https://github.com/arubbinali/arubbinali.github.io/commit/8f72567)
+- [25 How the galaxy and the words over the scene work, names a little further from their stars Docs 66a17ec](https://github.com/arubbinali/arubbinali.github.io/commit/66a17ec)
+- [25 Names keep clear of the open card, the small type fades instead of popping, stills keep their words readable Fix cce170a](https://github.com/arubbinali/arubbinali.github.io/commit/cce170a)
+- [25 Focus rings that show on paper, and the small type names the negative only once it is one Fix 0fbc8cd](https://github.com/arubbinali/arubbinali.github.io/commit/0fbc8cd)
+- [25 The galaxy keeps its detail up close, and Light and Software stay in view New 5d329f9](https://github.com/arubbinali/arubbinali.github.io/commit/5d329f9)
+- [24 Calm light behind the words, the story stays put when the window is resized, the scene stops with its page Fix 3aa764b](https://github.com/arubbinali/arubbinali.github.io/commit/3aa764b)
+- [24 How the living scene works Docs 9c2cb57](https://github.com/arubbinali/arubbinali.github.io/commit/9c2cb57)
+- [24 Breathing is a button that holds the scene New d80539c](https://github.com/arubbinali/arubbinali.github.io/commit/d80539c)
+- [24 The page around the scene, on black and on paper New 4ab2cd2](https://github.com/arubbinali/arubbinali.github.io/commit/4ab2cd2)
+- [24 The scene builds in the background, fits itself to the device and keeps text readable New cdafe4a](https://github.com/arubbinali/arubbinali.github.io/commit/cdafe4a)
+- [24 The site's pages and projects as named stars, with cards and a plain list New 6fa5314](https://github.com/arubbinali/arubbinali.github.io/commit/6fa5314)
+- [24 The works list moves to its own data file Clean-up d5ed275](https://github.com/arubbinali/arubbinali.github.io/commit/d5ed275)
+- [24 Disc unwinds into Aizawa threads, chapter marks, colour flip, Breathing holds the scene New 80e8129](https://github.com/arubbinali/arubbinali.github.io/commit/80e8129)
+- [24 Astrophoto galaxy, grain flip, smoother wind-up New 0b6d0e6](https://github.com/arubbinali/arubbinali.github.io/commit/0b6d0e6)
+- [24 The living scene on the main page, dust winds into the black hole New 9cc2d99](https://github.com/arubbinali/arubbinali.github.io/commit/9cc2d99)
+- [24 Particle system, ink eye, attractor collapse and galaxy for the scene New 05d1620](https://github.com/arubbinali/arubbinali.github.io/commit/05d1620)
+- [24 Ray-traced black hole for the new main page scene New 063ccd2](https://github.com/arubbinali/arubbinali.github.io/commit/063ccd2)
+- [24 Orange Games button, moving game previews, Bulwark title fit Published 679102a](https://github.com/arubbinali/arubbinali.github.io/commit/679102a)
+- [24 Orange Games button, moving game previews New f7a98a9](https://github.com/arubbinali/arubbinali.github.io/commit/f7a98a9)
+- [24 Under development note on the games page Published 81d2e09](https://github.com/arubbinali/arubbinali.github.io/commit/81d2e09)
+- [24 Games button on the homepage Published 8dee1ff](https://github.com/arubbinali/arubbinali.github.io/commit/8dee1ff)
+- [24 Games button on the homepage New 45c341a](https://github.com/arubbinali/arubbinali.github.io/commit/45c341a)
+- [24 Games page with Raptor, Guns and Bulwark Published ed813b3](https://github.com/arubbinali/arubbinali.github.io/commit/ed813b3)
+- [24 Social underline gap Published 783aae7](https://github.com/arubbinali/arubbinali.github.io/commit/783aae7)
+- [24 A little more gap under the social links Look 68e9d43](https://github.com/arubbinali/arubbinali.github.io/commit/68e9d43)
+- [24 Terminal and menu polish Published d859fc8](https://github.com/arubbinali/arubbinali.github.io/commit/d859fc8)
+- [24 Social underline position in the production build Fix 648f3c7](https://github.com/arubbinali/arubbinali.github.io/commit/648f3c7)
+- [24 Thumb-sized Works buttons on phones Look 9c4fc8a](https://github.com/arubbinali/arubbinali.github.io/commit/9c4fc8a)
+- [24 Menu coming soon roll, social underlines closer to the text Look 2902fdf](https://github.com/arubbinali/arubbinali.github.io/commit/2902fdf)
+- [24 Matching window buttons and a cleaner shortcut bar in the terminal Look eae5eda](https://github.com/arubbinali/arubbinali.github.io/commit/eae5eda)
+- [24 New repo links, matching arrows, readable wordmark Published ccf7a07](https://github.com/arubbinali/arubbinali.github.io/commit/ccf7a07)
+- [24 Link the new project repositories, add GitHub buttons on Projects New c987c84](https://github.com/arubbinali/arubbinali.github.io/commit/c987c84)
+- [24 Keep the doaor wordmark readable over every veil colour Look 3093757](https://github.com/arubbinali/arubbinali.github.io/commit/3093757)
+- [24 Use the main page arrow on every Works button Look c115151](https://github.com/arubbinali/arubbinali.github.io/commit/c115151)
+- [24 Expanding search, About button, terminal close fade Published 0f29d85](https://github.com/arubbinali/arubbinali.github.io/commit/0f29d85)
+- [23 Fade the terminal out when it closes over a page Fix 7fb78e9](https://github.com/arubbinali/arubbinali.github.io/commit/7fb78e9)
+- [23 About button on the main page, remove the name and intro line New 3599f5d](https://github.com/arubbinali/arubbinali.github.io/commit/3599f5d)
+- [23 Expanding search button on the Works pages New af44650](https://github.com/arubbinali/arubbinali.github.io/commit/af44650)
+- [22 Launch redesigned site Published 30a3ee6](https://github.com/arubbinali/arubbinali.github.io/commit/30a3ee6)
+- [22 Fix terminal scrolling, smooth section links, AI-readable pages and security policy 1b3153c](https://github.com/arubbinali/arubbinali.github.io/commit/1b3153c)
+- [22 Drop the globe and space out the JS and TS logos Look 86693ed](https://github.com/arubbinali/arubbinali.github.io/commit/86693ed)
+- [22 Main page logo loop adds JavaScript, Java, C++, Linux and web New 064c67f](https://github.com/arubbinali/arubbinali.github.io/commit/064c67f)
+- [22 One terminal and one menu on every page; shared header file; remove the old works terminal and nav New 62c0109](https://github.com/arubbinali/arubbinali.github.io/commit/62c0109)
+- [22 Main page terminal upgrade, menu gutter fix, and Light/Software marked coming soon site-wide New 0651ecb](https://github.com/arubbinali/arubbinali.github.io/commit/0651ecb)
+- [22 'On this page' sidebar on Projects; fix sticky positioning site-wide New d6f78e9](https://github.com/arubbinali/arubbinali.github.io/commit/d6f78e9)
+- [22 Polynomial solver lint Clean-up 9774971](https://github.com/arubbinali/arubbinali.github.io/commit/9774971)
+- [22 Redesign round 3: live project demos, preview clips, Windows app builds, works page nav and header fixes b329249](https://github.com/arubbinali/arubbinali.github.io/commit/b329249)
+- [22 Redesign round 2: shared PrimaryShell header on Light, main, history, notes and trl; SiteChrome primary mode keeps reading themes + ⌘K; /resume now redirects home a54e858](https://github.com/arubbinali/arubbinali.github.io/commit/a54e858)
+- [22 Make the works menu layer click-through; homepage CTA reads 'View my works' with icon arrows Fix dbfb81f](https://github.com/arubbinali/arubbinali.github.io/commit/dbfb81f)
+- [22 Redesign: move /works onto the primary theme, add name + CTAs to homepage, serve real route pages instead of 404 redirects b9be4f5](https://github.com/arubbinali/arubbinali.github.io/commit/b9be4f5)
+- [3 Publish terminal scroll fix and cleaner main page Published b7bfe8c](https://github.com/arubbinali/arubbinali.github.io/commit/b7bfe8c)
+- [3 Keep terminal scrollback at the prompt while typing and drop main-page particle rain Fix 387c523](https://github.com/arubbinali/arubbinali.github.io/commit/387c523)
+
+### November 2026
+
+- [30 Ship main-page redesign with zoom-safe DarkVeil background New 0e24327](https://github.com/arubbinali/arubbinali.github.io/commit/0e24327)
+- [28 Publish Linux Unhatched certification and doaor wordmark Published a081390](https://github.com/arubbinali/arubbinali.github.io/commit/a081390)
+- [28 Add Linux Unhatched certification and shorten the intro wordmark New 195cf5b](https://github.com/arubbinali/arubbinali.github.io/commit/195cf5b)
+- [13 Publish performance and navigation fixes Published e990c49](https://github.com/arubbinali/arubbinali.github.io/commit/e990c49)
+- [13 Optimize primary pages and card navigation Fix ece64b4](https://github.com/arubbinali/arubbinali.github.io/commit/ece64b4)
+- [12 Publish refreshed website Published 2e022ee](https://github.com/arubbinali/arubbinali.github.io/commit/2e022ee)
+- [12 Refresh primary website experience New 3b9460c](https://github.com/arubbinali/arubbinali.github.io/commit/3b9460c)
+
+### October 2026
+
+- [24 Fix stats history resolution b16756b](https://github.com/arubbinali/arubbinali.github.io/commit/b16756b)
+
+### September 2026
+
+- [30 Refresh primary site experience and traffic stats fd8bf08](https://github.com/arubbinali/arubbinali.github.io/commit/fd8bf08)
+- [26 Force service worker refresh 6b26ca6](https://github.com/arubbinali/arubbinali.github.io/commit/6b26ca6)
+- [26 Refresh cached site routes 1ffdafa](https://github.com/arubbinali/arubbinali.github.io/commit/1ffdafa)
+- [26 Fix Works intro handoff e07948a](https://github.com/arubbinali/arubbinali.github.io/commit/e07948a)
+- [26 Update visit counter 94eb2be](https://github.com/arubbinali/arubbinali.github.io/commit/94eb2be)
+- [26 Update site 9fa5ecb](https://github.com/arubbinali/arubbinali.github.io/commit/9fa5ecb)
+- [26 Fix stale SPA route caching 8252364](https://github.com/arubbinali/arubbinali.github.io/commit/8252364)
+- [26 Refine homepage stats and publish software updates 834bf2e](https://github.com/arubbinali/arubbinali.github.io/commit/834bf2e)
+- [26 Add persistent homepage visits counter 4159bc4](https://github.com/arubbinali/arubbinali.github.io/commit/4159bc4)
+- [26 Deploy refreshed homepage and software page c137adc](https://github.com/arubbinali/arubbinali.github.io/commit/c137adc)
+- [24 Refine site intro and gateway New 2dd2d0e](https://github.com/arubbinali/arubbinali.github.io/commit/2dd2d0e)
+- [24 Redesign software landing page New 97f4efa](https://github.com/arubbinali/arubbinali.github.io/commit/97f4efa)
+- [24 Restore white wordmark and deploy site updates 1b1e689](https://github.com/arubbinali/arubbinali.github.io/commit/1b1e689)
+- [11 Redesign gateway and reorganize portfolio routes f73da40](https://github.com/arubbinali/arubbinali.github.io/commit/f73da40)
+- [5 Unify site search and refine the portfolio experience 1c6708e](https://github.com/arubbinali/arubbinali.github.io/commit/1c6708e)
+- [2 Fix deployment to target the active Pages source eee8908](https://github.com/arubbinali/arubbinali.github.io/commit/eee8908)
+- [2 Deploy the current Light site from the configured Pages source 28902ed](https://github.com/arubbinali/arubbinali.github.io/commit/28902ed)
+- [2 Refine the Creator proof and reading experience be9f0b7](https://github.com/arubbinali/arubbinali.github.io/commit/be9f0b7)
+- [1 Deleted repeated text from quran.md 32ace37](https://github.com/arubbinali/arubbinali.github.io/commit/32ace37)
+- [1 Add Quranic context to the Creator proof e2aa53f](https://github.com/arubbinali/arubbinali.github.io/commit/e2aa53f)
+- [1 Created the commit history page & misc. f97566b](https://github.com/arubbinali/arubbinali.github.io/commit/f97566b)
+
+### August 2026
+
+- [30 Add Microsoft Clarity analytics and deploy 64ab824](https://github.com/arubbinali/arubbinali.github.io/commit/64ab824)
+- [29 Publish latest site build Published 7ec52fa](https://github.com/arubbinali/arubbinali.github.io/commit/7ec52fa)
+- [29 Refine the Light library with smoother navigation and richer reading tools 4c4282f](https://github.com/arubbinali/arubbinali.github.io/commit/4c4282f)
+- [29 Publish latest site build Published 6cf7ed9](https://github.com/arubbinali/arubbinali.github.io/commit/6cf7ed9)
+- [29 Update blur effects, settings hover behavior, language dropdown, and content edits 2aa593c](https://github.com/arubbinali/arubbinali.github.io/commit/2aa593c)
+- [28 Publish latest site build Published 62ca058](https://github.com/arubbinali/arubbinali.github.io/commit/62ca058)
+- [28 Add new content in multiple languages addressing various themes of faith and inquiry 802d7cd](https://github.com/arubbinali/arubbinali.github.io/commit/802d7cd)
+- [27 Publish latest site build with about page, directory redesign, and font updates Published cea4abf](https://github.com/arubbinali/arubbinali.github.io/commit/cea4abf)
+- [27 Remove old build artifacts Clean-up f36daf6](https://github.com/arubbinali/arubbinali.github.io/commit/f36daf6)
+- [27 Publish latest site build Published 0d45238](https://github.com/arubbinali/arubbinali.github.io/commit/0d45238)
+- [27 Use King Fahd Complex V2 font for all Quran aayaat 9d76819](https://github.com/arubbinali/arubbinali.github.io/commit/9d76819)
+- [27 Remove TRL from homepage, skip intro on light page, improve verse visibility 131c890](https://github.com/arubbinali/arubbinali.github.io/commit/131c890)
+- [27 Publish light directory Published 0a46a28](https://github.com/arubbinali/arubbinali.github.io/commit/0a46a28)
+- [27 Add light reading directory New d166d26](https://github.com/arubbinali/arubbinali.github.io/commit/d166d26)
+- [17 Publish latest site build Published 2458bf8](https://github.com/arubbinali/arubbinali.github.io/commit/2458bf8)
+- [17 Refine site navigation and connections New b8ab854](https://github.com/arubbinali/arubbinali.github.io/commit/b8ab854)
+- [17 Launch interactive TRL workspace New 1627211](https://github.com/arubbinali/arubbinali.github.io/commit/1627211)
+- [16 Reveal portfolio widgets from scroll prompt Fix 5a6ca82](https://github.com/arubbinali/arubbinali.github.io/commit/5a6ca82)
+- [15 Refine digital portfolio experience New eb652be](https://github.com/arubbinali/arubbinali.github.io/commit/eb652be)
+- [11 Repo moved 7bdf52c](https://github.com/arubbinali/arubbinali.github.io/commit/7bdf52c)
+- [11 Create CNAME e6ff0a6](https://github.com/arubbinali/arubbinali.github.io/commit/e6ff0a6)
+- [10 Initialize "Notes" 5bd8eb2](https://github.com/arubbinali/arubbinali.github.io/commit/5bd8eb2)
+- [8 Main name changed to doaor 8c03007](https://github.com/arubbinali/arubbinali.github.io/commit/8c03007)
+- [8 Discord username changed 975824f](https://github.com/arubbinali/arubbinali.github.io/commit/975824f)
+
+### August 2025
+
+- [5 Update About.html eda32db](https://github.com/arubbinali/arubbinali.github.io/commit/eda32db)
+- [5 Update About.html 2a35cf9](https://github.com/arubbinali/arubbinali.github.io/commit/2a35cf9)
+
+Most of the early changes were published without a word about them. They are in the bars above.
