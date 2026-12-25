@@ -6,6 +6,7 @@ import { PageFoot, PageHead, PageTree, Pill } from "../components/Page";
 import VirtualCode from "../components/VirtualCode";
 import { DOC_GROUPS } from "../data/works.mjs";
 import { WORKS_CODE_SNIPPETS } from "../generated/worksData";
+import DustText from "../components/DustText";
 
 const JS = new Set("async await break case catch class const continue debugger default delete do else export extends false finally for from function get if import in instanceof let new null of return set static super switch this throw true try typeof undefined var void while with yield".split(" "));
 const KEYWORDS = {
@@ -81,7 +82,7 @@ export default function Docs() {
           {groups.map((group) => {
             const files = WORKS_CODE_SNIPPETS.filter((item) => item.section === group.id.replace(/-/g, " ")), preview = group.id === "school-docs";
             return <article className="part is-docs" id={group.id} key={group.id}>
-              <header data-rise=""><h2>{TITLES[group.id] || group.title}</h2><p>{group.note.replace(" · ", ", ")}</p></header>
+              <header><DustText>{TITLES[group.id] || group.title}</DustText><p data-rise="">{group.note.replace(" · ", ", ")}</p></header>
               <div className="files" data-rise="">{files.map((item) => <AnimatedDetails className="file" key={item.id} summary={<><strong>{item.title}</strong><span>{NAMES[item.language] || item.language}</span><span>{preview ? "Preview" : `${item.code.split("\n").length.toLocaleString("en")} lines`}</span><i aria-hidden="true" /></>}><Code item={item} preview={preview} /></AnimatedDetails>)}</div>
               <div className="pills" data-rise="">{group.source && <Pill href={group.source}>GitHub source</Pill>}<Pill href={group.project}>{group.project.includes("projects") ? "View the project" : "View the certification"}</Pill></div>
             </article>;

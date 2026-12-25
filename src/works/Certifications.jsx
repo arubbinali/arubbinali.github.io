@@ -7,6 +7,7 @@ import ibm from "../assets/works/certificate-ibm.webp";
 import linux from "../assets/works/certificate-linux-unhatched.webp";
 import pcap from "../assets/works/certificate-pcap.webp";
 import pcep from "../assets/works/certificate-pcep.webp";
+import DustText from "../components/DustText";
 
 const PICTURES = { ibm: [ibm, 1400, 1079], linux: [linux, 1400, 1085], pcap: [pcap, 1400, 755], pcep: [pcep, 1400, 725] };
 const TREE = CERTIFICATIONS.map((one) => ({ id: one.id, name: one.short }));
@@ -32,11 +33,11 @@ export default function Certifications() {
           <div className="certificate-sheet" data-rise=""><button type="button" aria-label={`Enlarge the ${one.title} certificate`} onPointerMove={lean} onPointerLeave={lie} onClick={() => setLarge(one)}>
             <img className="as-taken" src={src} width={width} height={height} alt={`${one.title} certificate`} loading="lazy" /><i aria-hidden="true"><FiMaximize2 /></i>
           </button></div>
-          <div className="certificate-text" data-rise="" style={{ "--i": 1 }}>
-            <h2>{one.title}</h2>
-            <p className="certificate-line">{one.issuer.replace(" · ", ", ")}<br />{one.date}</p>
-            <p>{one.body}</p>
-            <div className="pills"><Pill href={one.href}>View credential</Pill>{one.docs !== false && one.id !== "ibm" && <Pill href={`/works/docs.html#${one.id}-docs`}>My notes</Pill>}</div>
+          <div className="certificate-text" style={{ "--i": 1 }}>
+            <DustText>{one.title}</DustText>
+            <p className="certificate-line" data-rise="">{one.issuer.replace(" · ", ", ")}<br />{one.date}</p>
+            <p data-rise="">{one.body}</p>
+            <div className="pills" data-rise=""><Pill href={one.href}>View credential</Pill>{one.docs !== false && one.id !== "ibm" && <Pill href={`/works/docs.html#${one.id}-docs`}>My notes</Pill>}</div>
           </div>
         </article>;
       })}</div>

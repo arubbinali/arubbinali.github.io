@@ -1,6 +1,7 @@
 import React, { Fragment, memo, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { GLOSSARY } from "./library";
+import DustText from "../components/DustText";
 
 const TERMS = new RegExp(`\\b(${Object.keys(GLOSSARY).sort((a, b) => b.length - a.length).join("|")})\\b`, "gi");
 const ARABIC = /[\u0600-\u06ff]/;
@@ -31,7 +32,7 @@ export default memo(function Article({ text }) {
       p: ({ children }) => (ARABIC.test(saidBy(children)) && !/[a-z]{4}/i.test(saidBy(children)) ? <p lang="ar" dir="rtl">{children}</p> : <p>{explain(children)}</p>),
       li: ({ children }) => <li>{explain(children)}</li>,
       a: ({ children, href }) => <a href={href} {...(/^https?:/.test(href) && { target: "_blank", rel: "noreferrer" })}>{children}</a>,
-      h1: Head("h2"), h2: Head("h3"), h3: Head("h4"),
+      h1: ({ children }) => <DustText id={idOf(saidBy(children))}>{children}</DustText>, h2: Head("h3"), h3: Head("h4"),
       h4: ({ children }) => <p className="reading-note">{children}</p>,
     };
     // A new text starts with no word met.

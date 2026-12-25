@@ -7,6 +7,7 @@ import { useLocks } from "../locks/locks";
 import { WORKS_PAGES } from "../data/works.mjs";
 import { afterIntro } from "../intro/playing";
 import { onSectionLink, scrollToSection } from "../smoothScroll";
+import DustText from "./DustText";
 import "./page.css";
 
 // Whatever carries data-rise comes up as soon as it is in view.
@@ -39,7 +40,7 @@ export function usePlace() {
 export function PageHead({ way = [], title, children }) {
   return <header className="page-head">
     <nav className="page-way" aria-label="Where this page is"><a href="/">doaor</a>{way.map(([name, href]) => <a key={href} href={href}>{name}</a>)}</nav>
-    <h1>{title}</h1>
+    <DustText as="h1">{title}</DustText>
     {children && <p>{children}</p>}
   </header>;
 }

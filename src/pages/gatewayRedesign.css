@@ -104,45 +104,9 @@
 /* Width column for the wordmark and the rows; its height is its content, so
    the centred group grows and shrinks with the row animation. */
 .mg-stage { flex: 0 0 auto; max-width: 100%; width: min(100%, 760px); }
-/* Registered stops so a preset change interpolates the gradient colours
-   instead of snapping; the 1600ms matches the veil's own crossfade. */
-@property --mg-brand-1 { syntax: "<color>"; inherits: false; initial-value: #b8860b; }
-@property --mg-brand-2 { syntax: "<color>"; inherits: false; initial-value: #f5d77a; }
-@property --mg-brand-3 { syntax: "<color>"; inherits: false; initial-value: #fff3c4; }
-@property --mg-brand-4 { syntax: "<color>"; inherits: false; initial-value: #d4a017; }
-.mg-brand {
-  --mg-brand-1: #b8860b;
-  --mg-brand-2: #f5d77a;
-  --mg-brand-3: #fff3c4;
-  --mg-brand-4: #d4a017;
-  color: #d4a017;
-  background: linear-gradient(90deg, var(--mg-brand-1) 0%, var(--mg-brand-2) 25%, var(--mg-brand-3) 50%, var(--mg-brand-4) 75%, var(--mg-brand-1) 100%);
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  /* The same delayed entrance as the page chrome; GatewaySimple moves the shimmer. */
-  animation: gatewayMenuButtonIn 2.8s cubic-bezier(.16, 1, .3, 1) 1s backwards;
-  font-size: clamp(2.4rem, 6vw, 4.5rem);
-  font-weight: 400;
-  letter-spacing: .252em;
-  margin: 0;
-  padding-left: .42em;
-  text-transform: lowercase;
-  text-shadow:
-    0 0 10px rgba(245, 200, 105, .45),
-    0 0 30px rgba(184, 134, 11, .35);
-  text-rendering: optimizeLegibility;
-  transition: --mg-brand-1 1600ms ease, --mg-brand-2 1600ms ease,
-    --mg-brand-3 1600ms ease, --mg-brand-4 1600ms ease;
-}
-/* The glow follows the gradient; the plain gold shadow above stays the
-   fallback wherever color-mix() is unavailable. */
-.mg-brand {
-  text-shadow:
-    0 0 10px color-mix(in srgb, var(--mg-brand-2) 45%, transparent),
-    0 0 30px color-mix(in srgb, var(--mg-brand-1) 35%, transparent);
-}
+/* The word itself is dust (WordOfDust.jsx). Its box is as wide as the word, whether its font is
+   there already or not. */
+.mg-brand { color: #f4f5f8; font-size: clamp(4.1rem, 9.4vw, 8.8rem); line-height: 1.12; margin: 0; pointer-events: none; text-align: center; text-transform: lowercase; width: 3.06em; }
 /* A soft shade behind the wordmark, so it never sits on a bright patch of the
    veil in its own colour. It has no visible edge of its own. */
 .mg-brand-wrap { isolation: isolate; position: relative; }
@@ -378,7 +342,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mg-brand { animation: none; transition: none; }
   .mg-brand-wrap::before { animation: none; }
   .mg-index-list { animation: none; }
   .mg-logos { animation: none; }

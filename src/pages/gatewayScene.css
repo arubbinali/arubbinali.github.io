@@ -33,7 +33,8 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
 /* From the middle of the screen to its edges. The number is given to these three only and
    not handed down, so the browser has nothing else to work out again on every frame. */
 @property --dock { syntax: "<number>"; inherits: false; initial-value: 0; }
-.mg-brand-wrap { transform: translate3d(0, calc(var(--dock, 0) * var(--brand-dy, 0px)), 0) scale(calc(1 - .62 * var(--dock, 0))); }
+/* The word gets smaller on its way, too, but that is drawn (GatewaySimple.jsx). */
+.mg-brand-wrap { pointer-events: none; transform: translate3d(0, calc(var(--dock, 0) * var(--brand-dy, 0px)), 0); }
 .mg-dock-cta { transform: translate3d(calc(var(--dock, 0) * var(--cta-dx, 0px)), calc(var(--dock, 0) * var(--cta-dy, 0px)), 0) scale(calc(1 - .16 * var(--dock, 0))); }
 .mg-dock-logos { opacity: calc(1 - 2.4 * var(--dock, 0)); width: min(100%, 760px); }
 .mg-index[data-moving] :is(.mg-brand-wrap, .mg-dock-cta) { will-change: transform; } /* on the way they are only scaled, not drawn again */
@@ -43,7 +44,6 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
    scene sets on each part of the page as the ground behind it turns. The scene has no colour of
    its own, so neither has the wordmark. */
 .gateway-page, .gateway-page [data-tone="dark"] { --ground-rgb: 5 6 7; --key: #f4f5f8; --key-glow: rgb(0 255 238 / .24); --key-ink: #050607; --key-lit: #00ffee; --key-lit-ink: #050607; --tone-accent: #00ffee; --tone-ink: #f7f8f9; --tone-rgb: 245 247 249; }
-.mg-brand { --mg-brand-1: #b7b8bc; --mg-brand-2: #dedfe2; --mg-brand-3: #fff; --mg-brand-4: #aaabb0; transition: --mg-brand-1 .35s ease, --mg-brand-2 .35s ease, --mg-brand-3 .35s ease, --mg-brand-4 .35s ease, text-shadow .5s ease; }
 
 /* On paper every colour is the negative of what it is on black: 241, the paper, less that. So
    the ink ends on exactly what the page looks like after it. Only the teal is too pale to
@@ -51,7 +51,6 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
    around them makes up for. */
 .gateway-page [data-tone="paper"] { --glow-off: 0 0 7px rgb(0 122 114 / 0), 0 0 16px rgb(0 122 114 / 0); --glow-on: 0 0 7px rgb(0 122 114 / .3), 0 0 16px rgb(0 122 114 / .22); --ground-rgb: 236 235 234; --key: #030407; --key-glow: transparent; --key-ink: #ecebea; --key-lit: #007a72; --key-lit-ink: #fff; --primary-accent: #007a72; --tone-accent: #007a72; --tone-ink: #060708; --tone-rgb: 4 6 8; -webkit-text-stroke: var(--paper-stroke, .18px); }
 @media (max-resolution: 1.4dppx) { .gateway-page { --paper-stroke: .28px; } }
-.gateway-page .mg-brand { -webkit-text-stroke: 0; }
 /* One kind of button, as on every page of the site: filled, without a border. */
 .gateway-page :is(.mg-cta a, .scene-hint, .directory-toggle) { background: var(--key); border: 0; color: var(--key-ink); -webkit-text-stroke: 0; }
 .gateway-page :is(.mg-cta a, .scene-hint, .directory-toggle):is(:hover, :focus-visible) { background: var(--key-lit); color: var(--key-lit-ink); }
@@ -89,7 +88,8 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
 .gateway-page .primary-menu[data-tone="paper"] :focus-visible { outline-color: #007a72 !important; }
 .gateway-page .primary-menu[data-tone="paper"] .sm-panel-itemLabel { text-shadow: none !important; }
 .gateway-page .primary-menu[data-tone="paper"] :is(.sm-toggle, .sm-panel-itemLabel, .sm-socials-link)::after { background: #007a72; }
-.mg-brand-wrap[data-tone="paper"] .mg-brand { --mg-brand-1: #3a3935; --mg-brand-2: #13120f; --mg-brand-3: #0e0e0e; --mg-brand-4: #474641; text-shadow: none; }
+.gateway-page [data-tone="paper"] { --dust-turn: invert(1); }
+.mg-brand-wrap[data-tone="paper"] .mg-brand { color: #0b0a07; }
 .mg-brand-wrap[data-tone="paper"]::before { background: radial-gradient(closest-side, rgba(241, 241, 241, .62), rgba(241, 241, 241, .46) 45%, rgba(241, 241, 241, .16) 75%, transparent); }
 .mg-brand-wrap::before { transition: opacity .3s ease; }
 .mg-index.is-docked .mg-brand-wrap::before { animation: none; opacity: 0; }
@@ -103,7 +103,6 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
 
 /* Everything a size smaller on a phone, the parts to press stay as easy to hit. */
 @media (max-width: 720px) {
-  .gateway-page .mg-brand { font-size: 1.95rem; }
   .gateway-page .mg-mode { gap: 15px; }
   .gateway-page :is(.mg-mode button, .primary-menu .sm-toggle, .gateway-stats-toggle) { font-size: .86rem; }
 }
@@ -144,7 +143,6 @@ html[data-ground="paper"]:not(:has(.gateway-page)) :is(.mg-terminal, .mg-term-do
    else. They are back when it is dry. */
 html[data-inked] :is(.gateway-page, .gateway-page [data-tone]) { --glow-on: var(--glow-off); --key-glow: transparent; --key-lit: var(--key); --key-lit-ink: var(--key-ink); --primary-accent: rgb(var(--tone-rgb)); --tone-accent: rgb(var(--tone-rgb)); }
 html[data-inked] .gateway-page .mg-cta .mg-cta-games { background: var(--key); box-shadow: 0 0 22px transparent; color: var(--key-ink); }
-html[data-inked] .mg-brand { text-shadow: 0 0 10px transparent, 0 0 30px transparent; }
 html[data-inked] .gateway-page .primary-menu.primary-menu { --sm-accent: rgb(var(--tone-rgb)) !important; }
 html[data-inked] .mg-mode-indicator { background: var(--tone-ink) !important; }
 .mg-dock-cta .mg-cta-games, .mg-mode-indicator { transition-duration: .45s; }

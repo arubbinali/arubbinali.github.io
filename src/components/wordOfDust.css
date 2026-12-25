@@ -1,12 +1,7 @@
-/* The word of the main page as dust (WordOfDust.jsx). It is over the page, and under everything
-   that can be opened on it. */
+/* The word of the main page, out of dust (WordOfDust.jsx). While that comes in from all over the
+   screen it is over the page, and under everything that can be opened on it. */
 .word-of-dust { inset: 0; overflow: hidden; pointer-events: none; position: fixed; z-index: 1; }
-.word-of-dust canvas { display: block; height: 100%; inset: 0; position: absolute; width: 100%; }
-.word-of-dust[data-cut] { opacity: 0; transition: opacity .42s ease; }
-.gateway-page[data-word] .mg-brand { animation: none; }
-.gateway-page[data-word="dust"] .mg-brand { opacity: .002; }
-.gateway-page[data-word="stands"] .mg-brand { animation: wordLetters .7s ease backwards; }
-@keyframes wordLetters { from { opacity: .002; } }
+.word-of-dust canvas { display: block; filter: var(--dust-turn, none); height: 100%; inset: 0; position: absolute; width: 100%; }
 
 /* When somebody has just arrived, the rest of the page waits for the word, and then comes in
    around it: from the middle outwards. */

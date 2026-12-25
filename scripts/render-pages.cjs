@@ -17,7 +17,8 @@ const loadJs = Module._extensions[".js"];
 const loadMjs = Module._extensions[".mjs"] || loadJs;
 const compileSource = (fallback) => (module, filename) => {
   if (!filename.startsWith(src)) return fallback(module, filename);
-  const { code } = babel.transformSync(fs.readFileSync(filename, "utf8"), {
+  // import.meta only says where the workers are, and nothing starts one here.
+  const { code } = babel.transformSync(fs.readFileSync(filename, "utf8").replace(/import\.meta\.url/g, '""'), {
     filename,
     babelrc: false,
     configFile: false,

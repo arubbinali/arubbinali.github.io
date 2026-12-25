@@ -12,6 +12,7 @@ import dql from "../assets/works/video-dqlexecutor.webp";
 import inheritance from "../assets/works/video-inheritance.webp";
 import mathlab from "../assets/works/video-mathlabgui.webp";
 import tables from "../assets/works/video-tabledescription.webp";
+import DustText from "../components/DustText";
 
 const legacy = (path) => `/old/${path}`;
 const SCHOOL = legacy("for%20site/move/main.html");
@@ -111,7 +112,7 @@ export default function Projects() {
       <PageTree name="Projects" items={TREE} />
       <div className="page-parts">
         {PROJECTS.map((project) => <article className="part" id={project.id} key={project.id}>
-          <header data-rise=""><h2>{project.title}</h2><p>{project.line}</p></header>
+          <header><DustText>{project.title}</DustText><p data-rise="">{project.line}</p></header>
           <div data-rise="">{project.stage}</div>
           <div className="part-text" data-rise=""><div className="prose">{project.text}</div>
             <dl className="facts">{project.facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl></div>
@@ -120,7 +121,7 @@ export default function Projects() {
           <div className="pills" data-rise="">{project.links}</div>
         </article>)}
         <article className="part" id="bonus">
-          <header data-rise=""><h2>Bonus projects</h2><p>2017 to today</p></header>
+          <header><DustText>Bonus projects</DustText><p data-rise="">2017 to today</p></header>
           <div className="part-pair">
             <section data-rise=""><h3>My mini JavaScript projects on Khan Academy</h3>
               <p>I began learning <A to="https://www.javascript.com/">JavaScript</A> (<A to="https://github.com/processing-js/processing-js">ProcessingJS</A>) on <A to="https://www.khanacademy.org/">Khan Academy</A> in 2017 and developed several mini-projects along the way. This is the final compilation, linking all my work from 2017 to 2020 into one central project.</p>

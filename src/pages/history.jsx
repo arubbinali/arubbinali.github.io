@@ -4,6 +4,7 @@ import { PageFoot, PageHead, PageTree, usePlace, useRise } from "../components/P
 import Veil, { Over } from "../components/Veil";
 import { REPOS } from "../data/repos.mjs";
 import { CHANGES, MONTHS } from "../generated/history";
+import DustText from "../components/DustText";
 import "./history.css";
 
 const long = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -56,7 +57,7 @@ export default function History() {
         <div className="history-changes" data-on={at || undefined} onFocus={(event) => { if (event.target.type === "search") setAt(true); }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget) && document.hasFocus()) setAt(false); }}>
         <label className="history-filter" data-rise=""><FiSearch aria-hidden="true" /><input type="search" value={words} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); if (words) setWords(""); else event.currentTarget.blur(); } }} onChange={(event) => setWords(event.target.value)} placeholder="Filter the changes" aria-label="Filter the changes" /><span role="status">{wanted ? `${groups.reduce((sum, [, list]) => sum + list.length, 0)} found` : ""}</span></label>
         {groups.map(([month, list]) => <section key={month} id={`in-${month}`} className="history-month">
-          <h2>{long.format(when(month))}</h2>
+          <DustText>{long.format(when(month))}</DustText>
           <ol>{list.map((one) => <li key={one.hash}><a href={`${REPOS.portfolio.url}/commit/${one.hash}`} target="_blank" rel="noreferrer">
             <time dateTime={`${one.date}Z`}>{one.day}</time><strong>{one.text}</strong><span>{one.kind}</span><code>{one.hash}</code><FiArrowUpRight aria-hidden="true" />
           </a></li>)}</ol>

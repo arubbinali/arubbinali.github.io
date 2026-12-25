@@ -1,55 +1,71 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { inks } from "../dust/dust";
+import { doaorOf } from "../dust/grains";
+import { landing } from "../dust/heading";
+import { Word, dustDraws, openAir } from "../dust/letters";
 import { holdScroll } from "../smoothScroll";
 import "./intro.css";
 
 const WORD = "doaor";
 const quiet = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-const look = () => {
-  const { innerWidth: width, innerHeight: height, devicePixelRatio: ratio = 1 } = window;
-  return { width, height, ratio, ink: [1, 1, 1], accent: inks(getComputedStyle(document.documentElement).getPropertyValue("--accent") || "#0fe") };
-};
+// The word in the middle of the screen: how large, and where its upper left corner is.
+function place() {
+  const { innerWidth: wide, innerHeight: high } = window, size = Math.min(wide * 0.27, high * 0.3, 74 + wide * 0.1), { width, height } = doaorOf(size);
+  return { size, at: [(wide - width) / 2, (high - height) * 0.485] };
+}
 
-// The way into the pages: the word doaor out of dust, see src/intro. Whoever does anything at all
-// goes on at once. Where dust cannot be drawn, or nothing is to move, there is the plain word.
+// The way into the pages: dust comes in from everywhere and stands as the word doaor, in the type
+// of all headings. Then it goes on and becomes the heading of the page. Whoever does anything at all
+// goes on at once. Where dust cannot be drawn there is the plain word.
 //   onLeave   the word goes, and the page may come in
 //   onFinish  nothing is left of it
 export default function IntroAnimation({ onLeave, onFinish }) {
   const [state, setState] = useState("wait"), [plain, setPlain] = useState(false);
-  const air = useRef(null), word = useRef(null), left = useRef(false), now = useRef({}), later = useRef([]);
-  now.current = { onLeave, onFinish, plain };
+  const air = useRef(null), dust = useRef(null), left = useRef(false), now = useRef({}), later = useRef([]);
+  now.current = { onLeave, onFinish };
+  const after = (ms, run) => { later.current.push(window.setTimeout(run, ms)); };
 
   const finish = useCallback(() => { setState("gone"); now.current.onFinish?.(); }, []);
   const leave = useCallback(() => {
     if (left.current) return;
     left.current = true;
     setState("out");
-    // On a locked page the dust becomes the lock.
-    const lock = document.querySelector(".lock-gate[data-standing] .lock-room")?.getBoundingClientRect();
-    word.current?.leave(...(lock ? [lock.left + lock.width / 2, lock.top + lock.height * 0.56] : []));
+    const one = dust.current, there = one && landing();
+    if (one) one.lands = Boolean(there);
+    if (there) there.follow(one.word, one.at, window.innerWidth, window.innerHeight, finish);
+    else one?.word.scatter([window.innerWidth, window.innerHeight]);
     // The page comes in once the letters have come loose.
-    later.current.push(window.setTimeout(() => now.current.onLeave?.(), word.current ? (lock ? 380 : 520) : 160));
-    if (!word.current) later.current.push(window.setTimeout(finish, 900));
+    after(one ? 260 : 160, () => now.current.onLeave?.());
+    after(one ? 3600 : 900, finish);
   }, [finish]);
+  // Once it has stood for a moment. If the page is not there yet, it stands until that is.
+  const go = useCallback((tries = 0) => {
+    if (left.current) return;
+    if (landing() || (tries > 4 && document.querySelector(".route-stage main, .lock-gate")) || tries > 24) leave(); else after(110, () => go(tries + 1));
+  }, [leave]);
 
   useEffect(() => {
-    const host = air.current;
-    let off = false, one = null;
-    const without = () => { one?.end(); one = word.current = null; if (!off) setPlain(true); };
+    if (!dustDraws()) { setPlain(true); return undefined; }
+    const host = air.current, sky = openAir(host), one = dust.current = { ...place(), word: null }, still = quiet();
     const hear = (news) => {
-      if (off) return;
-      if (news === "here") setState((was) => (was === "wait" ? "in" : was));
-      else if (news === "stands") leave();
-      else if (news === "gone") finish();
-      else if (left.current) finish(); else without();
+      if (news === "here") { setState((was) => (was === "wait" ? "in" : was)); after(still ? 1100 : 2050, go); }
+      else if (news === "gone") { if (!one.lands) finish(); }
+      else if (news === "lost") { dust.current = null; if (left.current) finish(); else setPlain(true); }
     };
-    const size = () => one?.room(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1), point = (event) => one?.point(event.clientX, event.clientY);
-    if (quiet() || !window.WebGL2RenderingContext) without();
-    else import(/* webpackMode: "eager" */ "../intro/start").then(({ start }) => { if (!off) one = word.current = start(host, look(), hear); }).catch(without);
+    one.word = new Word(null, hear);
+    one.word.lay(doaorOf(one.size), null);
+    if (still) one.word.stand(one.at); else one.word.gather([window.innerWidth, window.innerHeight], one.at);
+    const size = () => {
+      sky.fit();
+      if (left.current) return;
+      Object.assign(one, place());
+      one.word.lay(doaorOf(one.size), null);
+      one.word.stand(one.at);
+    };
+    const point = (event) => { if (!left.current && !still && event.pointerType !== "touch") one.word.ask("point", [event.clientX - one.at[0], event.clientY - one.at[1]]); };
     window.addEventListener("resize", size);
     window.addEventListener("pointermove", point, { passive: true });
-    return () => { off = true; window.removeEventListener("resize", size); window.removeEventListener("pointermove", point); one?.end(); host.replaceChildren(); word.current = null; };
-  }, [leave, finish]);
+    return () => { window.removeEventListener("resize", size); window.removeEventListener("pointermove", point); one.word.drop(); sky.end(); dust.current = null; };
+  }, [finish, go]);
 
   // The plain word takes less time. And nothing may ever keep the page back for good.
   useEffect(() => {

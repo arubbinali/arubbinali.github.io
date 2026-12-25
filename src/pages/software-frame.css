@@ -1,7 +1,8 @@
 /* Software in the frame all pages share: the clouds behind it, and the same type and buttons. */
 .software-page { --ink: #f4f5f8; background: none; font-family: var(--page-font); padding: 0 var(--site-gutter); }
 .software-page .software-kicker { color: var(--ink-dim); font-size: 1.02rem; letter-spacing: -.01em; text-transform: none; }
-.software-page :is(h1, h2, h3) { font-family: var(--page-font) !important; font-weight: 500 !important; letter-spacing: -.055em !important; }
+.software-page :is(h1, h2, h3) { font-family: var(--page-font) !important; }
+.software-page :is(h1, h2, h3):not(.in-dust) { font-weight: 500 !important; letter-spacing: -.055em !important; }
 .software-page h3 { font-weight: 600 !important; letter-spacing: -.03em !important; }
 .software-page .software-hero h1 span { color: var(--ink-dim); }
 .software-page :is(.software-hero-actions, .software-closing-actions) > :is(button, a) { background: var(--ink); border: 0; border-radius: 999px; color: #050607; font: 600 .92rem/1 var(--page-font); min-height: 46px; padding: 0 1.3rem; transform: none; transition: background-color .3s ease; }

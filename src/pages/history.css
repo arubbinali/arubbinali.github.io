@@ -20,7 +20,7 @@
 .history-filter input::placeholder { color: var(--ink-dim); opacity: 1; }
 .history-filter span { color: var(--ink-dim); font-size: .9rem; font-weight: 500; }
 .history-month { margin-top: 54px; scroll-margin-top: 118px; }
-.history-month h2 { font-size: 1.5rem; font-weight: 600; letter-spacing: -.035em; line-height: 1.2; margin-bottom: 14px; }
+.history-month h2 { font-size: 1.6rem; line-height: 1.2; margin-bottom: 14px; }
 .history-month ol { border-top: 1px solid var(--rule); list-style: none; margin: 0; padding: 0; }
 .history-month li a { align-items: baseline; border-bottom: 1px solid var(--rule); color: var(--ink); display: grid; gap: 18px; grid-template-columns: 30px minmax(0, 1fr) auto 74px 16px; padding: 14px 0; text-decoration: none; }
 .history-month time { color: var(--ink-dim); font-variant-numeric: tabular-nums; font-weight: 500; }

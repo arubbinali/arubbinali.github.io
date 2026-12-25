@@ -1,0 +1,7 @@
+/* Headings made of dust (DustText.jsx), in the type of the word at the top of the terminal. Their
+   letters are still there to be read aloud, found and copied, but it is the dust that is seen. */
+.in-dust.in-dust { font-family: "Montserrat Dust", Montserrat, "Segoe UI", sans-serif; font-weight: 600; letter-spacing: 0; position: relative; }
+.in-dust[data-dust], .in-dust[data-dust] * { color: transparent !important; }
+/* The dust is white. Where nothing else turns the colours of the page, --dust-turn makes it ink. */
+.in-dust > canvas { filter: var(--dust-turn, none); max-width: none; pointer-events: none; position: absolute; z-index: 1; }
+@media print { .in-dust > canvas { display: none; } .in-dust[data-dust], .in-dust[data-dust] * { color: #000 !important; } }

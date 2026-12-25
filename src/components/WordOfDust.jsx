@@ -1,91 +1,68 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
-import { inks } from "../dust/dust";
-import { HIGH, WIDE } from "../intro/letters";
+import { HeadingOfDust, flies } from "../dust/heading";
+import { openAir } from "../dust/letters";
 import { cardIsUp } from "../scene/card";
 import { isLight, onLight } from "../theme/theme";
 import "./wordOfDust.css";
 
-export const dustFlies = () => Boolean(window.WebGL2RenderingContext) && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const dustFlies = flies;
 
-// Where the word is on the page: its middle, and the size of its type. A mark without any height
-// tells which line the letters stand on.
-function placeOf(heading) {
-  const text = document.createRange(), mark = document.createElement("i"), size = parseFloat(window.getComputedStyle(heading).fontSize);
-  text.selectNodeContents(heading);
-  const { left } = text.getBoundingClientRect();
-  mark.style.display = "inline-block";
-  heading.append(mark);
-  const line = mark.getBoundingClientRect().bottom;
-  mark.remove();
-  return [left + (size * WIDE) / 2, line - size * HIGH, size];
-}
-
-// The word doaor of the main page comes together out of dust that flies in from every side, drawn
-// by src/intro. It lands on the very letters of the page; a light goes through it, and they are
-// there where it has been. Whoever does not want to wait goes on at once.
+// The word doaor in the middle of the main page. Its dust comes in from all over the screen, stands
+// as letters and stays: it makes way for the pointer, like every heading of the site. Whoever does
+// not want to wait goes on at once.
 //   waited   the rest of the page is waiting for it
 //   away     something else is in front of it by now
-//   onStand  the letters are to be seen from here on
+//   onStand  the rest may come in
 export default function WordOfDust({ stage, waited, away, onStand }) {
   const host = useRef(null), now = useRef({}), hurry = useRef(() => {});
   useLayoutEffect(() => { now.current = { onStand }; });
 
   useEffect(() => {
-    const air = host.current, heading = air.closest("main").querySelector(".mg-brand"), timers = [];
-    let off = false, one = null, stood = false, here = false, free = () => {};
-    const after = (ms, run) => timers.push(window.setTimeout(run, ms));
-    const room = () => [window.innerWidth, window.innerHeight, window.devicePixelRatio || 1, placeOf(heading)];
-    const clear = () => { one?.end(); one = null; air.replaceChildren(); };
-    const stand = (short) => {
-      if (stood) return;
-      stood = true;
-      free();
-      one?.settle();
-      if (short) { air.dataset.cut = ""; after(460, clear); }
-      now.current.onStand();
-    };
+    const timers = [], after = (ms, run) => timers.push(window.setTimeout(run, ms));
+    let off = false, stood = false, begun = false, air = null, free = () => {};
+    const clear = () => { air?.end(); air = null; };
+    const stand = () => { if (stood) return; stood = true; free(); now.current.onStand(); };
     const hear = (news) => {
       if (off) return;
-      if (news === "here") { here = true; free(); }
-      else if (news === "stands") stand(false);
-      else { stand(true); clear(); }
+      if (news === "here") free();
+      else if (news === "stands") stand();
+      else if (news === "lost") { stand(); clear(); }
     };
-    const size = () => { if (!stood) one?.room(...room()); };
-    const point = (event) => one?.point(event.clientX, event.clientY);
+    const one = new HeadingOfDust(host.current.closest("main").querySelector(".mg-brand"), { own: true, hear });
     const begin = () => {
-      if (off || stood || document.hidden) return;
+      if (off || begun || document.hidden) return;
+      begun = true;
       document.removeEventListener("visibilitychange", begin);
-      Promise.all([import(/* webpackMode: "eager" */ "../intro/start"), cardIsUp()]).then(([{ start }]) => {
-        if (off || stood) return;
-        const [width, height, ratio, at] = room(), css = window.getComputedStyle(air), ink = (name) => inks(css.getPropertyValue(name));
-        one = start(air, { width, height, ratio, at, ink: ink("--tone-ink"), accent: ink("--tone-accent") }, hear);
-      }).catch(() => stand(true));
-      document.fonts?.ready.then(size); // the letters may just have become others
-      after(2900, () => { if (!here) stand(true); });
-      after(6000, () => stand(true));
+      cardIsUp().catch(() => {}).then(() => {
+        if (off || one.none) { if (!off) stand(); return; }
+        if (stood) { one.begun = true; one.word?.stand(); return; }
+        air = openAir(host.current);
+        one.fly(window.innerWidth, window.innerHeight, clear);
+      });
+      after(6000, stand);
     };
-    hurry.current = () => stand(true);
-    // Both begin with a lot to prepare. The word goes first, or nothing would be seen for longer.
-    stage.first = new Promise((done) => { free = done; });
-    after(2400, free);
-    document.addEventListener("visibilitychange", begin);
-    begin();
-
-    const skip = () => stand(true), ways = waited ? ["pointerdown", "keydown", "wheel", "touchmove"] : [];
+    const skip = () => { one.word?.ask("hurry", 2.8); stand(); }, leave = () => { skip(); one.home(); };
+    hurry.current = leave;
+    if (!flies()) { one.begun = true; one.word?.stand(); stand(); }
+    else {
+      // Both begin with a lot to prepare. The word goes first, or nothing would be seen for longer.
+      stage.first = new Promise((done) => { free = done; });
+      after(2400, free);
+      document.addEventListener("visibilitychange", begin);
+      begin();
+    }
+    const ways = waited ? ["pointerdown", "keydown", "wheel", "touchmove"] : [], fit = () => air?.fit();
     ways.forEach((name) => window.addEventListener(name, skip, { capture: true, passive: true }));
-    window.addEventListener("resize", size);
-    window.addEventListener("pointermove", point, { passive: true });
-    // The letters leave with the scroll, and light and dark turn everything.
-    const still = stage.watch(() => { if (!stood && stage.p > 0.03) skip(); }), same = onLight(skip);
+    window.addEventListener("resize", fit);
+    // Light and dark turn everything, and the air is over all of it.
+    const same = onLight(leave);
     return () => {
       off = true;
       timers.forEach((timer) => window.clearTimeout(timer));
       ways.forEach((name) => window.removeEventListener(name, skip, { capture: true }));
       document.removeEventListener("visibilitychange", begin);
-      window.removeEventListener("resize", size);
-      window.removeEventListener("pointermove", point);
-      still(); same(); clear();
-      delete air.dataset.cut;
+      window.removeEventListener("resize", fit);
+      same(); one.end(); clear();
     };
   }, [stage, waited]);
 

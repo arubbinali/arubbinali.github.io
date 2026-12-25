@@ -10,12 +10,16 @@
 .intro-dust, .intro-dust canvas { display: block; height: 100%; inset: 0; position: absolute; width: 100%; }
 
 /* The word as plain letters, at the same place and in the same size as the dust. */
-.intro-text { color: #f7f8f9; display: flex; font: 400 min(21.8vw, 25vh, 60px + 8vw)/1 "Montserrat", "Helvetica Neue", Arial, sans-serif; gap: .252em; left: 50%; opacity: 0; position: absolute; top: 50%; transform: translate(-50%, -52%); }
+.intro-text { color: #f4f5f8; display: flex; font: 600 min(27vw, 30vh, 74px + 10vw)/1 "Montserrat Dust", "Montserrat", "Helvetica Neue", Arial, sans-serif; left: 50%; opacity: 0; position: absolute; top: 50%; transform: translate(-50%, -52%); }
 .intro-container[data-plain] .intro-text { opacity: 1; }
 .intro-text span { opacity: 0; transform: translateY(.12em); transition: opacity .9s ease calc(var(--i) * .09s), transform 1.3s cubic-bezier(.16, 1, .3, 1) calc(var(--i) * .09s); }
 .intro-container[data-state="in"] .intro-text span { opacity: 1; transform: none; }
 .intro-container[data-state="out"] .intro-text span { opacity: 0; transform: translateX(.2em); transition: opacity .5s ease calc(var(--i) * .04s), transform .6s cubic-bezier(.5, 0, .8, .4) calc(var(--i) * .04s); }
-@media (prefers-reduced-motion: reduce) { .intro-container .intro-text span { transform: none; transition: opacity .3s ease; } }
+@media (prefers-reduced-motion: reduce) {
+  .intro-container .intro-text span { transform: none; transition: opacity .3s ease; }
+  .intro-dust { opacity: 0; transition: opacity .4s ease; }
+  .intro-container[data-state="in"] .intro-dust { opacity: 1; }
+}
 
 /* Behind it everything but the clouds stands at the start of its own entrance. It is drawn already,
    too faint to be seen: what the browser has to prepare for that should not get in the way of the

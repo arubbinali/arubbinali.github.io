@@ -6,6 +6,7 @@ import Article, { partsOf } from "../light/Article";
 import ReadingTools, { useArabic, useTint } from "../light/ReadingTools";
 import { DIRECTORY, ENTRIES, latestText, NOTE, pathOf, READERS, textOf, UI_COPY, wordsIn } from "../light/library";
 import { jumpTo } from "../smoothScroll";
+import DustText from "../components/DustText";
 import "../light/light.css";
 
 const copy = UI_COPY.en, LIGHT = ["Light", "/main"], LIBRARY = ["Library", "/light"];
@@ -30,10 +31,10 @@ function Library() {
     <div className="page-body">
       <PageTree name={copy.library} items={tree} />
       <div className="page-parts">
-        {DIRECTORY.map((section) => <section key={section.id} id={section.id} className="library-part" data-rise="">
-          <header><h2>{section.title}</h2><p>{section.eyebrow}</p></header>
-          <Readings of={ENTRIES.filter((entry) => entry.section === section)} />
-          {section.id === "introduction" && <nav className="library-readers" aria-label={copy.reading}><span>{copy.reading} a</span>{READERS.map((reader) => <a key={reader.id} href={pathOf(ENTRIES[0], reader)}>{reader.label}</a>)}</nav>}
+        {DIRECTORY.map((section) => <section key={section.id} id={section.id} className="library-part">
+          <header><DustText>{section.title}</DustText><p data-rise="">{section.eyebrow}</p></header>
+          <div data-rise=""><Readings of={ENTRIES.filter((entry) => entry.section === section)} />
+          {section.id === "introduction" && <nav className="library-readers" aria-label={copy.reading}><span>{copy.reading} a</span>{READERS.map((reader) => <a key={reader.id} href={pathOf(ENTRIES[0], reader)}>{reader.label}</a>)}</nav>}</div>
         </section>)}
         <aside className="library-note" data-rise=""><p>{NOTE}</p><Pill href="/about">{copy.contribute}</Pill></aside>
       </div>
@@ -103,7 +104,7 @@ function Reading({ entry, reader }) {
         <article className="reading" key={key} ref={article}><Article text={text} /></article>
       </div>
     </>}
-    <section className="reading-next" data-rise="" aria-label="More from the library"><h2>Read on</h2><Readings of={next} /></section>
+    <section className="reading-next" aria-label="More from the library"><DustText>Read on</DustText><div data-rise=""><Readings of={next} /></div></section>
     <PageFoot />
   </main>;
 }
