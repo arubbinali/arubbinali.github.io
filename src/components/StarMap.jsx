@@ -5,7 +5,7 @@ import { glideTo } from "../smoothScroll";
 import { LENGTH } from "../scene/timeline.js";
 import "./starMap.css";
 
-const GAP = 17; // from a star to its name
+const GAP = 20; // from a star to its name
 
 // Where a name can stand, best first. Returns its left and top edge.
 const SIDES = [

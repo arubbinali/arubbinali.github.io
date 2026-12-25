@@ -29,7 +29,7 @@ rearranged. One unit of scroll (`p` in `timeline.js`) is one screen.
 | `hole.js`, `lens.js` | The traced black hole, and the same bending of light for the grains around it. |
 | `threads.js` | The paths of the attractor. |
 | `galaxy.js`, `stars.js` | The galaxy, and the named stars with the lines between them. |
-| `paper.js`, `post.js` | Where the picture is a negative. Glow and film curve. |
+| `paper.js`, `post.js` | Where the picture is a negative, and where it stays quiet behind the words. Glow and film curve. |
 | `noise.js`, `random.js` | Textures drawn once at the start, and random numbers. |
 | `quality.js` | How much the device can do. |
 | `build.js` | Builds the shaders in the background, so the page stays free. |
@@ -56,6 +56,22 @@ driver seconds to build.
 a black hole, and shades the gas wherever that path crosses the disc. So the disc's far side
 shows above and below the shadow, the photon ring is there, and the side that moves toward
 the camera is brighter (relativistic beaming and redshift).
+
+## The galaxy
+
+Seen from above it is one map, drawn at the start: light, dust and young stars. Each pixel
+looks through it at a few heights, so the dust sinks into the disc. When the camera flies to
+a star the map would get blurry, so finer clouds, threads of dust and faint stars come in
+that are worked out on the spot (`near` in `galaxy.js`).
+
+The galaxy keeps turning. The named stars (`stars.js`) sit where they never drift behind the
+buttons, however long somebody stays.
+
+## The words
+
+`Stage.tint` knows where the words are and tells the scene. Behind them the light is a little
+calmer, and when the edge of the paper passes, its grains thin out there. It also marks each
+part with `data-tone`, so the page's colours turn at the moment the ground behind them does.
 
 ## The picture
 
