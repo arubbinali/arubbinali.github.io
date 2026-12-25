@@ -9,7 +9,7 @@ import { Builder, breathe } from "./build.js";
 import { SKY, bakeRough, bakeSky } from "./noise.js";
 import { FULL, Particles } from "./particles.js";
 import { Glow, film, target } from "./post.js";
-import { chance, paperAt, quietSpots } from "./paper.js";
+import { chance, paperAt, paperFibre, quietSpots } from "./paper.js";
 import { CLEAR, ease, fronts, shotAt, wound } from "./timeline.js";
 
 const DEG = Math.PI / 180;
@@ -74,9 +74,9 @@ export class LivingScene {
     for (const one of baked) await make.drawing(one.quad, one.quad.camera, one.target);
     const [rough, silk, sky] = baked.map((one) => one.texture);
     this.main = target(1, 1);
-    const roughMap = texture(rough);
+    const roughMap = texture(rough), silkMap = texture(silk);
 
-    this.particles = new Particles({ count: options.count, u, maps: { rough: roughMap, silk: texture(silk) }, bunch: this.webgpu ? 256 : 1 });
+    this.particles = new Particles({ count: options.count, u, maps: { rough: roughMap, silk: silkMap }, bunch: this.webgpu ? 256 : 1 });
     await make.computing(this.particles.program);
 
     // The ground under the particles: the clouds far behind, and the light in the middle.
@@ -127,7 +127,7 @@ export class LivingScene {
         paper.assign(mix(paper, paper.oneMinus(), u.light)); // light mode is the same picture as a negative
         // The negative: the same light, printed dark on paper. While ink runs over the page it is
         // the plain negative instead, because that is what the ink makes of the dark one.
-        const fibre = roughMap.sample(pixel.mul(0.0061)).level(0).x.sub(0.5).mul(0.02).add(roughMap.sample(pixel.mul(0.031)).level(0).y.sub(0.5).mul(0.018));
+        const fibre = paperFibre(pixel, roughMap, silkMap, specks);
         const print = mix(abs(float(0.945).sub(seen)), float(0.945).add(fibre).sub(edge.mul(0.018)).mul(float(1).sub(pow(seen, 1.12).mul(0.985))), u.still);
         shown.assign(mix(seen, print, paper));
       });

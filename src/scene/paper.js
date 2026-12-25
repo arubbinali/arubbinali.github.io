@@ -4,7 +4,7 @@
 // around its middle, `pixel` the same place in screen pixels, and `lean` pushes the grains
 // there toward the new ground (above 0) or toward the old one (below).
 import { DataTexture, LinearFilter, RGFormat, RepeatWrapping, UnsignedByteType, Vector2, Vector4 } from "three/webgpu";
-import { Fn, Loop, abs, atan, dot, fwidth, length, log, max, smoothstep, texture, uniformArray, vec2 } from "three/tsl";
+import { Fn, Loop, abs, atan, dot, floor, fwidth, length, log, max, mix, sin, smoothstep, texture, uniformArray, vec2 } from "three/tsl";
 
 // Pure chance, smoothed between its points. Cut off at some height, it makes round specks.
 export function chance(side = 256) {
@@ -17,6 +17,16 @@ export function chance(side = 256) {
   map.needsUpdate = true;
   return texture(map);
 }
+
+// What the paper itself looks like up close: hardly anything. A small tile laid out again and
+// again would still show as a grid on so even a ground. So it is laid in patches with soft edges,
+// each of them cut from another place of the tile.
+export const paperFibre = (pixel, rough, silk, specks) => {
+  const patch = silk.sample(pixel.mul(0.00071)).level(0).z.mul(9).toVar(), one = floor(patch).toVar();
+  const cutFrom = (n) => rough.sample(pixel.mul(0.0043).add(sin(vec2(3, 7).mul(n)))).level(0).x;
+  const soft = mix(cutFrom(one), cutFrom(one.add(1)), smoothstep(0.15, 0.85, patch.sub(one)));
+  return soft.sub(0.5).mul(0.024).add(specks.sample(pixel.mul(0.5 / 256)).level(0).y.sub(0.5).mul(0.012));
+};
 
 // The edge is never a line: it is where the grains of one world thin out into the other, with
 // a few lost ones far from home.
