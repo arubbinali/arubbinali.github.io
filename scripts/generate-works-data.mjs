@@ -22,7 +22,7 @@ while ((match = pattern.exec(source))) {
   const before = source.slice(0, match.index);
   const titleWindow = before.slice(Math.max(0, before.length - 2200));
   const titles = [...titleWindow.matchAll(/<(?:h2|h5)[^>]*(?:class=["'][^"']*(?:project-heading|code-snippet-title)[^"']*["'])?[^>]*>([\s\S]*?)<\/(?:h2|h5)>/gi)];
-  const title = decodeText(titles.at(-1)?.[1] || `Code excerpt ${snippets.length + 1}`).replace(/\s+/g, " ").trim();
+  const title = decodeText(titles.at(-1)?.[1] || `Code excerpt ${snippets.length + 1}`).replace(/\s+/g, " ").trim().replace(/^syles\.css$/, "styles.css");
   const ids = [...before.matchAll(/<div[^>]+id=["']([^"']+-docs)["']/gi)];
   const language = match[1].match(/language-([\w-]+)/i)?.[1] || "text";
   snippets.push({ id: `code-${snippets.length + 1}`, title, section: (ids.at(-1)?.[1] || "documentation").replace(/-/g, " "), language, code });

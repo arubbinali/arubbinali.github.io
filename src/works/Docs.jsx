@@ -1,0 +1,94 @@
+import React, { memo, useContext, useEffect, useRef, useState } from "react";
+import Lenis from "lenis";
+import { FiCheck, FiCopy } from "react-icons/fi";
+import AnimatedDetails, { DetailsRevealed } from "../components/AnimatedDetails";
+import { PageFoot, PageHead, PageTree, Pill } from "../components/Page";
+import VirtualCode from "../components/VirtualCode";
+import { DOC_GROUPS } from "../data/works.mjs";
+import { WORKS_CODE_SNIPPETS } from "../generated/worksData";
+
+const JS = new Set("async await break case catch class const continue debugger default delete do else export extends false finally for from function get if import in instanceof let new null of return set static super switch this throw true try typeof undefined var void while with yield".split(" "));
+const KEYWORDS = {
+  python: new Set("and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield self".split(" ")),
+  javascript: JS, js: JS,
+  css: new Set("important inherit initial unset auto none block flex grid relative absolute fixed sticky hidden visible solid transparent".split(" ")),
+};
+const NAMES = { python: "Python", javascript: "JavaScript", js: "JavaScript", css: "CSS", html: "HTML" };
+
+function highlightedLine(line, language, lineIndex) {
+  const keywords = KEYWORDS[language] || JS;
+  const pattern = language === "html" ? /(<!--[\s\S]*?-->|<\/?[A-Za-z][^>]*>|&[A-Za-z#0-9]+;)/g
+    : language === "python" ? /(#.*$|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][\w$]*\b)/g
+      : /(\/\/.*$|\/\*.*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][\w$]*\b)/g;
+  const pieces = [];
+  let last = 0, match;
+  while ((match = pattern.exec(line))) {
+    if (match.index > last) pieces.push(line.slice(last, match.index));
+    const token = match[0];
+    let kind = "";
+    if (language === "html") kind = token.startsWith("<!--") ? "comment" : token.startsWith("<") ? "tag" : "entity";
+    else if (/^(#|\/\/|\/\*)/.test(token)) kind = "comment";
+    else if (/^['"`]/.test(token)) kind = "string";
+    else if (/^\d/.test(token)) kind = "number";
+    else if (keywords.has(token)) kind = "keyword";
+    pieces.push(kind ? <span className={`tok-${kind}`} key={`${lineIndex}-${match.index}`}>{token}</span> : token);
+    last = pattern.lastIndex;
+  }
+  if (last < line.length) pieces.push(line.slice(last));
+  return pieces;
+}
+
+const Short = memo(function Short({ code, language }) { return code.split(/\r?\n/).map((line, i) => <span className="works-code-line" key={i}>{highlightedLine(line, language, i)}{"\n"}</span>); });
+
+function Copy({ code }) {
+  const [done, setDone] = useState(false), later = useRef(0);
+  useEffect(() => () => window.clearTimeout(later.current), []);
+  const copy = () => navigator.clipboard.writeText(code).then(() => { setDone(true); window.clearTimeout(later.current); later.current = window.setTimeout(() => setDone(false), 1800); }).catch(() => {});
+  return <button type="button" className="code-copy" onClick={copy}>{done ? <FiCheck aria-hidden="true" /> : <FiCopy aria-hidden="true" />}<span aria-live="polite">{done ? "Copied" : "Copy"}</span></button>;
+}
+
+// Rendered once before the height of the opening is measured, and then kept.
+function Code({ item, preview }) {
+  const pane = useRef(null), revealed = useContext(DetailsRevealed);
+  useEffect(() => {
+    if (preview || !revealed || !pane.current) return undefined;
+    const wheel = new Lenis({ wrapper: pane.current, content: pane.current.querySelector(".code-inner"), duration: 1.2, easing: (t) => Math.min(1, 1.001 - 2 ** (-10 * t)), smoothWheel: true });
+    let frame;
+    const step = (time) => { wheel.raf(time); frame = window.requestAnimationFrame(step); };
+    frame = window.requestAnimationFrame(step);
+    return () => { window.cancelAnimationFrame(frame); wheel.destroy(); };
+  }, [preview, revealed]);
+  return <div className="code">
+    {revealed && <div className="code-bar"><span>{item.title}</span>{preview ? <span>The first lines only</span> : <Copy code={item.code} />}</div>}
+    <div ref={pane} className="code-pane" data-lenis-prevent={preview ? undefined : "true"} tabIndex="0" role="region" aria-label={`The code of ${item.title}`}>
+      {revealed && <div className="code-inner">{preview ? <pre className="works-virtual-code"><code><Short code={item.code} language={item.language} /></code></pre> : <VirtualCode code={item.code} language={item.language} paneRef={pane} renderLine={highlightedLine} />}</div>}
+    </div>
+  </div>;
+}
+
+const CHAPTERS = [["project-docs", "Projects", DOC_GROUPS.filter((group) => group.project.includes("projects"))], ["certification-docs", "Certifications", DOC_GROUPS.filter((group) => group.project.includes("certifications"))]];
+const SHORT = { "school-docs": "School site", "inheritance-docs": "Inheritance", "gui-docs": "MathLab GUI", "mysql-docs": "Query Executor", "pcap-docs": "PCAP", "pcep-docs": "PCEP" };
+const TREE = CHAPTERS.map(([id, name, groups]) => ({ id, name, children: groups.map((group) => ({ id: group.id, name: SHORT[group.id] })) }));
+const TITLES = { "pcap-docs": "PCAP notes", "pcep-docs": "PCEP notes" };
+
+export default function Docs() {
+  return <>
+    <PageHead way={[["My works", "/works/"]]} title="Docs">The original source of my projects and my certification notes, file by file. Open one to read it here.</PageHead>
+    <div className="page-body">
+      <PageTree name="Docs" items={TREE} />
+      <div className="page-parts">
+        {CHAPTERS.map(([id, name, groups]) => <section className="chapter" id={id} key={id} aria-label={name}>
+          {groups.map((group) => {
+            const files = WORKS_CODE_SNIPPETS.filter((item) => item.section === group.id.replace(/-/g, " ")), preview = group.id === "school-docs";
+            return <article className="part is-docs" id={group.id} key={group.id}>
+              <header data-rise=""><h2>{TITLES[group.id] || group.title}</h2><p>{group.note.replace(" · ", ", ")}</p></header>
+              <div className="files" data-rise="">{files.map((item) => <AnimatedDetails className="file" key={item.id} summary={<><strong>{item.title}</strong><span>{NAMES[item.language] || item.language}</span><span>{preview ? "Preview" : `${item.code.split("\n").length.toLocaleString("en")} lines`}</span><i aria-hidden="true" /></>}><Code item={item} preview={preview} /></AnimatedDetails>)}</div>
+              <div className="pills" data-rise="">{group.source && <Pill href={group.source}>GitHub source</Pill>}<Pill href={group.project}>{group.project.includes("projects") ? "View the project" : "View the certification"}</Pill></div>
+            </article>;
+          })}
+        </section>)}
+      </div>
+    </div>
+    <PageFoot />
+  </>;
+}

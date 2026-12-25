@@ -9,7 +9,7 @@ export const WORKS_CODE_SNIPPETS = [
   },
   {
     "id": "code-2",
-    "title": "syles.css",
+    "title": "styles.css",
     "section": "school docs",
     "language": "css",
     "code": "/* General */\r\nbody {\r\n    font-family: 'Poppins', sans-serif;\r\n    margin: 0;\r\n    padding: 0;\r\n    background-color: #f0f0f0;\r\n    color: #333;\r\n    transition: background-color 1.5s, color 0.3s;\r\n}\r\n/* Dark Mode */\r\nbody.dark-mode {\r\n    background-color: #1a1a1a;\r\n    color: #f0f0f0;\r\n}"

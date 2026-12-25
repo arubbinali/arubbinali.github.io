@@ -20,7 +20,7 @@ export function DesktopDownload({ file }) {
   const [asset, setAsset] = useState(null);
   useEffect(() => { let live = true; releaseAssets().then((assets) => { if (live) setAsset(assets.find((item) => item.name === file) || null); }); return () => { live = false; }; }, [file]);
   if (!asset) return null;
-  return <a className="demo-download" href={asset.browser_download_url}><FiDownload aria-hidden="true" /> Download for Windows ({Math.round(asset.size / 1048576)} MB)</a>;
+  return <a className="pill" href={asset.browser_download_url}><FiDownload aria-hidden="true" />Download for Windows ({Math.round(asset.size / 1048576)} MB)</a>;
 }
 
 class DemoBoundary extends Component {
@@ -38,18 +38,21 @@ export function DemoClip({ name, label }) {
     observer.observe(video);
     return () => observer.disconnect();
   }, []);
-  return <video ref={ref} className="demo-clip" muted loop playsInline preload="none" poster={`/demos/${name}.jpg`} aria-label={label}><source src={`/demos/${name}.mp4`} type="video/mp4" /></video>;
+  return <video ref={ref} className="demo-clip as-taken" muted loop playsInline preload="none" poster={`/demos/${name}.jpg`} aria-label={label}><source src={`/demos/${name}.mp4`} type="video/mp4" /></video>;
 }
 
-export default function ProjectDemo({ id, file }) {
-  const [open, setOpen] = useState(false);
+// The preview of a project, and the project itself in its place as soon as someone wants to try it.
+export default function ProjectDemo({ id, clip }) {
+  const [open, setOpen] = useState(false), stage = useRef(null);
   const { load: Demo, label, hint } = DEMOS[id];
-  return <div className="project-demo">
-    <div className="project-demo-actions">
-      <button type="button" className="demo-launch" aria-expanded={open} onClick={() => setOpen((now) => !now)}>{open ? <><FiX aria-hidden="true" /> Close demo</> : <><FiPlay aria-hidden="true" /> {label}</>}</button>
-      {file && <DesktopDownload file={file} />}
-      {!open && <span>{hint}</span>}
-    </div>
-    {open && <DemoBoundary><Suspense fallback={<p className="demo-empty" role="status">Opening…</p>}><Demo /></Suspense></DemoBoundary>}
+  const turn = (to) => { setOpen(to); window.requestAnimationFrame(() => stage.current?.querySelector("button")?.focus({ preventScroll: true })); };
+  return <div className="stage" ref={stage} data-open={open || undefined}>
+    {open ? <>
+      <div className="stage-bar"><span>Running in your browser</span><button type="button" onClick={() => turn(false)}><FiX aria-hidden="true" />Close</button></div>
+      <div className={id === "mathlab" ? "as-taken" : "in-colour"}><DemoBoundary><Suspense fallback={<p className="stage-wait" role="status">Opening…</p>}><Demo /></Suspense></DemoBoundary></div>
+    </> : <>
+      <DemoClip name={id} label={clip} />
+      <div className="stage-start"><button type="button" className="pill is-main" onClick={() => turn(true)}><FiPlay aria-hidden="true" />{label}</button><span>{hint}</span></div>
+    </>}
   </div>;
 }

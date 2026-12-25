@@ -1,7 +1,7 @@
 // What My Works holds. The works page and the galaxy on the main page both read these lists.
 import { REPOS } from "./repos.mjs";
 
-const legacyAsset = (path) => `https://doaor.com/old/${path}`;
+const legacyAsset = (path) => `/old/${path}`;
 
 export const WORKS_PAGES = [
   { id: "projects.html", key: "projects", title: "Projects", summary: "Selected work, prototypes, and deployed builds." },
