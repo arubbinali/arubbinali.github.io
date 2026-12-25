@@ -37,19 +37,19 @@ export function track(...points) {
 const power = (...points) => { const f = track(...points.map(([x, y]) => [x, Math.log(y)])); return (x) => Math.exp(f(x)); };
 
 // Camera, wide screen.
-const distance = power([0, 53], [0.35, 51], [1, 34], [1.55, 21], [2, 18], [2.6, 17], [3.1, 16.4], [4, 44], [4.6, 60], [5, 58]);
-const tilt = track([0.2, 0], [1, 38], [1.9, 80], [2.6, 83], [3.1, 82], [4, 66], [5, 60]);
-const roll = track([0.15, 90], [1.1, 24], [1.9, -14], [2.6, -19], [3.1, -20], [4, 2], [5, 15]);
+const distance = power([0, 53], [0.35, 51], [1, 36], [1.55, 29], [2, 27.5], [2.6, 26], [3.1, 26.5], [4, 50], [4.6, 68], [5, 66]);
+const tilt = track([0.2, 0], [1, 38], [1.9, 81], [2.6, 84.5], [3.1, 83.5], [4, 66], [5, 58]);
+const roll = track([0.15, 90], [1.1, 24], [1.9, -9], [2.6, -13], [3.1, -14], [4, 2], [5, 15]);
 const yaw = track([1, 0], [1.9, 14], [3.1, 30], [4, 62], [5, 96]);
 // The same shot on a tall screen: farther back, and leaning along the diagonal.
-const tallDistance = power([0, 60], [0.35, 58], [1, 44], [1.55, 32], [2, 27], [2.6, 25], [3.1, 24.4], [4, 78], [4.6, 106], [5, 104]);
-const tallRoll = track([0.15, 90], [1.1, 52], [1.9, 28], [2.6, 24], [3.1, 24], [4, 22], [5, 26]);
-const tallTilt = track([0.2, 0], [1, 34], [1.9, 76], [2.6, 79], [3.1, 78], [4, 58], [5, 48]);
+const tallDistance = power([0, 78], [0.35, 75], [1, 58], [1.55, 46], [2, 41], [2.6, 39], [3.1, 40], [4, 92], [4.6, 132], [5, 128]);
+const tallRoll = track([0.15, 90], [1.1, 64], [1.9, 54], [2.6, 52], [3.1, 50], [4, 40], [5, 34]);
+const tallTilt = track([0.2, 0], [1, 34], [1.9, 78], [2.6, 82], [3.1, 81], [4, 58], [5, 46]);
 
 const mass = track([0.7, 0], [1.6, 1], [3.4, 1], [3.82, 0]); // from far away it is too small to be seen
 const wind = track([0.15, 0], [0.6, 26], [1.1, 110], [1.9, 300]);
 const inner = track([0.7, 0.3], [1.6, 2.95], [3.4, 2.95], [3.82, 0.05]);
-const outer = track([0.7, 3], [1.3, 17], [1.9, 30]);
+const outer = track([0.7, 3], [1.3, 13], [1.9, 16]);
 const gain = track([0.75, 0], [1.25, 1.3], [1.8, 4.4], [3.2, 4.4], [3.5, 5.2], [3.9, 2.4]);
 const falloff = track([0.8, 1.6], [1.8, 3.1], [3.2, 3.1], [3.9, 2.2]);
 const tear = track([0.75, 1], [1.75, 0], [3.2, 0], [3.95, 0.85]);
@@ -77,7 +77,8 @@ export function shotAt(p, aspect) {
     tear: tear(p),
     disc: ease(0.7, 1.1, p) * (1 - ease(3.55, SWAP, p)),
     ring: 2.2 * ease(1.15, 1.75, p) * (1 - ease(3.1, 3.5, p)),
-    sky: 0.3 * ease(0.8, 1.9, p) * (1 - 0.45 * ease(3.3, 4.1, p)),
+    sky: 0.12 * ease(0.8, 1.9, p),
+    bloom: 0.06 + 0.06 * ease(1.2, 2, p) * (1 - ease(3.3, 3.8, p)), // hot gas shines into the lens
     heart: ease(3.64, 3.95, p) * (1 - ease(3.95, 4.4, p)), // the light in the middle, from the one picture to the other
     galaxy: ease(SWAP, 4.45, p),
   };
