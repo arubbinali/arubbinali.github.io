@@ -42,19 +42,18 @@ li[data-state="chosen"] .star::before { opacity: 1; transform: none; }
   opacity: 0;
   pointer-events: none;
   position: absolute;
-  text-align: left;
   text-shadow: var(--scene-halo), 0 0 30px #000;
   top: 22px;
-  transform: translate(17px, -50%);
   transition: color .25s ease, opacity .35s ease;
   white-space: nowrap;
 }
 .star-name small { color: rgba(244, 246, 248, .66); display: block; font-size: .66rem; font-weight: 500; }
-li[data-side="left"] .star-name { text-align: right; transform: translate(calc(-100% - 17px), -50%); }
-li[data-side="below"] .star-name { text-align: center; transform: translate(-50%, 14px); }
-li[data-side="above"] .star-name { text-align: center; transform: translate(-50%, calc(-100% - 14px)); }
 li[data-main] .star-name { font-size: .84rem; font-weight: 600; }
 li[data-soon] .star-name { color: rgba(244, 246, 248, .74); }
+/* A name that shows can be pressed too, and goes before the quiet stars around it. */
+li:is([data-state="rest"], [data-state="kin"]) { z-index: 1; }
+li:not([data-state="quiet"]) .star-name { pointer-events: auto; }
+.star-name::after { content: ""; inset: -9px -8px; position: absolute; }
 li[data-state="rest"] .star-name { opacity: .92; }
 li[data-state="kin"] .star-name { opacity: 1; }
 li[data-state="chosen"] { z-index: 2; }

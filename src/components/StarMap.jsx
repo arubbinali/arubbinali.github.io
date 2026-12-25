@@ -13,6 +13,10 @@ const SIDES = [
   ["left", (w, h) => [-GAP - w, -h / 2]],
   ["below", (w) => [-w / 2, GAP - 3]],
   ["above", (w, h) => [-w / 2, -GAP + 3 - h]],
+  ["below right", () => [GAP - 8, GAP - 10]],
+  ["above right", (w, h) => [GAP - 8, -GAP + 10 - h]],
+  ["below left", (w) => [-GAP + 8 - w, GAP - 10]],
+  ["above left", (w, h) => [-GAP + 8 - w, -GAP + 10 - h]],
 ];
 
 export function usePlaces() {
@@ -73,24 +77,31 @@ export default function StarMap({ stage, places, onVisit, flat }) {
   const [hovered, setHovered] = useState(null);
   const [open, setOpen] = useState(null);
   const [listed, setListed] = useState(false);
-  const nodes = useRef(new Map()), toggle = useRef(null), root = useRef(null);
+  const nodes = useRef(new Map()), toggle = useRef(null), root = useRef(null), wish = useRef(0);
   const pointed = hovered || open;
+
+  // Whoever only passes over a star on the way to another one does not mean it.
+  const hover = useCallback((id, after = 0) => {
+    window.clearTimeout(wish.current);
+    if (after) wish.current = window.setTimeout(() => setHovered(id), after); else setHovered(id);
+  }, []);
+  useEffect(() => () => window.clearTimeout(wish.current), []);
 
   const close = useCallback((refocus = true) => {
     setOpen((id) => {
       if (id && refocus) nodes.current.get(id)?.querySelector("button")?.focus({ preventScroll: true });
       return null;
     });
-    setHovered(null);
-  }, []);
-  const go = useCallback((id) => { setListed(false); setHovered(null); setOpen(id); }, []);
+    hover(null);
+  }, [hover]);
+  const go = useCallback((id) => { setListed(false); hover(null); setOpen(id); }, [hover]);
 
   useEffect(() => { onVisit(open ? "star" : listed ? "list" : null); }, [open, listed, onVisit]);
   useEffect(() => { stage.scene?.visit(open); }, [stage, open, here]);
 
   useEffect(() => {
     let on = false, wait = 0, known = null, solid = null, guest = null;
-    const names = new Map(); // id → { w, h, side }
+    const names = new Map(); // id → { w, h, side, out }
     const measure = () => { names.clear(); solid = null; };
     document.fonts?.ready.then(measure);
     window.addEventListener("resize", measure);
@@ -101,34 +112,39 @@ export default function StarMap({ stage, places, onVisit, flat }) {
       // The chapter marks and the small type were there first. During a visit it is the card.
       if (guest !== stage.scene.guest.id) { guest = stage.scene.guest.id; solid = null; }
       if (!solid?.length) solid = (guest ? [".star-card"] : [".scene-rail", ".scene-facts", ".star-list-toggle"]).map((part) => document.querySelector(part)?.getBoundingClientRect()).filter((box) => box?.width).map((box) => ({ x: box.left, y: box.top, w: box.width, h: box.height }));
-      const taken = [...solid];
       const rank = (star) => (star === chosen ? 3 : chosen?.links.includes(star.id) ? 2 : star.main ? 1 : 0);
+      const wants = (star) => (chosen ? rank(star) >= 2 : star.main || star.soon);
+      const taken = [...solid, ...stars.places.filter(wants).map((star) => ({ own: star, x: star.px - 10, y: star.py - 10, w: 20, h: 20 }))];
       for (const star of [...stars.places].sort((a, b) => rank(b) - rank(a))) {
         const node = nodes.current.get(star.id);
         if (!node) continue;
         const label = node.querySelector(".star-name");
-        if (!names.has(star.id)) names.set(star.id, { w: label.offsetWidth, h: label.offsetHeight, side: null });
+        if (!names.has(star.id)) names.set(star.id, { w: label.offsetWidth, h: label.offsetHeight, side: null, out: 0 });
         const name = names.get(star.id), level = rank(star);
-        const wanted = chosen ? level >= 2 : star.main || star.soon;
         let side = null;
-        if (wanted) {
+        if (wants(star)) {
           const free = ([, place]) => {
             const [dx, dy] = place(name.w, name.h), x = star.px + dx, y = star.py + dy;
             if (x < 12 || y < 70 || x + name.w > W - 12 || y + name.h > H - 80) return false;
-            return !taken.some((t) => x < t.x + t.w + 6 && x + name.w + 6 > t.x && y < t.y + t.h + 2 && y + name.h + 2 > t.y);
+            return !taken.some((t) => t.own !== star && x < t.x + t.w + 6 && x + name.w + 6 > t.x && y < t.y + t.h + 2 && y + name.h + 2 > t.y);
           };
           const best = SIDES.find((option) => option[0] === name.side && free(option)) || SIDES.find(free) || (level === 3 ? SIDES[0] : null);
           if (best) {
-            [side] = best;
-            const [dx, dy] = best[1](name.w, name.h);
+            const [dx, dy] = best[1](name.w, name.h), moves = best[0] !== name.side;
             taken.push({ x: star.px + dx, y: star.py + dy, w: name.w, h: name.h });
+            // A name that shows never hops to its other side: it goes out, and comes back there.
+            if (moves && node.dataset.state !== "quiet" && level < 3) name.out = 2;
+            if (name.out > 0) name.out -= 1; else [side] = best;
+            if (side && moves) {
+              name.side = side;
+              label.style.transform = `translate(${dx}px, ${dy}px)`;
+              label.style.textAlign = side.includes("left") ? "right" : side.includes("right") ? "left" : "center";
+            }
           }
         }
-        if (side) name.side = side;
         star.quiet = !side;
         const state = !side ? "quiet" : level === 3 ? "chosen" : level === 2 ? "kin" : "rest";
         if (node.dataset.state !== state) node.dataset.state = state;
-        if (side && node.dataset.side !== side) node.dataset.side = side;
       }
     };
 
@@ -179,9 +195,9 @@ export default function StarMap({ stage, places, onVisit, flat }) {
         ref={(node) => { if (node) nodes.current.set(one.id, node); else nodes.current.delete(one.id); }}>
         <button type="button" className="star" aria-expanded={open === one.id}
           aria-label={`${one.name}${one.soon ? ", coming soon" : ""}`}
-          onPointerEnter={(event) => { if (event.pointerType !== "touch") setHovered(one.id); }}
-          onPointerLeave={() => setHovered(null)}
-          onFocus={() => setHovered(one.id)} onBlur={() => setHovered(null)}
+          onPointerEnter={(event) => { if (event.pointerType !== "touch") hover(one.id, hovered ? 110 : 0); }}
+          onPointerLeave={() => hover(null, 110)}
+          onFocus={() => hover(one.id)} onBlur={() => hover(null)}
           onClick={() => { if (open === one.id) close(); else go(one.id); }}>
           <span className="star-name" aria-hidden="true">{one.name}{one.soon && <small>coming soon</small>}</span>
         </button>

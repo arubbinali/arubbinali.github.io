@@ -65,7 +65,9 @@ threads of dust and the faint stars are worked out on the spot (`near` in `galax
 they stay sharp when the camera flies to a star.
 
 The galaxy keeps turning. The named stars (`stars.js`) sit where they never drift behind the
-buttons, however long somebody stays.
+buttons, however long somebody stays. `arrange` in `StarMap.jsx` gives every name a free place
+next to its star, the most important ones first; one that has to change sides goes out and
+comes back there. A name can be pressed just like its star.
 
 ## The words
 
