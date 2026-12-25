@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FiPlay } from "react-icons/fi";
 import { PageFoot, PageHead, PageTree, Pill } from "../components/Page";
 import Viewer from "../components/Viewer";
@@ -67,10 +67,20 @@ const PROJECTS = [
 
 const TREE = PROJECT_ENTRIES.map((entry) => ({ id: entry.id.split("#")[1], name: entry.short }));
 
-// The site itself, scrolling and all. It only takes the wheel once it has been asked to, so that
-// nobody gets stuck in it on the way down the page.
+// The site itself, scrolling and all, as large as the laptop it was made on and scaled to fit
+// here. It only takes the wheel once it has been asked to, so that nobody gets stuck in it on the
+// way down the page.
+const LAPTOP = 1280;
 function SchoolSite() {
   const [live, setLive] = useState(false), frame = useRef(null);
+  useLayoutEffect(() => {
+    const stage = frame.current, fit = () => stage.style.setProperty("--fit", Math.min(1, stage.clientWidth / LAPTOP).toFixed(4));
+    fit();
+    if (!("ResizeObserver" in window)) return undefined;
+    const watch = new ResizeObserver(fit);
+    watch.observe(stage);
+    return () => watch.disconnect();
+  }, []);
   useEffect(() => {
     if (!live) return undefined;
     const out = (event) => { if (!frame.current?.contains(event.target)) setLive(false); };

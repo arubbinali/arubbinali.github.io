@@ -94,7 +94,7 @@ html:has(.site-frame)::-webkit-scrollbar { display: none; }
 .page-foot-end { align-items: flex-end; color: var(--ink-dim); display: flex; flex-direction: column; justify-content: space-between; text-align: right; }
 
 /* The pages of My works, in the header. The line glides from one to the other. */
-.site-tabs { animation: primaryMenuIn 1.2s var(--ease-out) .1s backwards; display: flex; font: 500 .95rem/1.2 var(--page-font); gap: clamp(18px, 2vw, 32px); left: 50%; letter-spacing: -.02em; position: fixed; top: var(--site-header-top); transform: translateX(-50%); transition: opacity .3s ease; white-space: nowrap; z-index: 88; }
+.site-tabs { animation: primaryMenuIn 1.2s var(--ease-out) .1s backwards; display: flex; font: 500 .95rem/1.2 var(--page-font); gap: clamp(18px, 2vw, 32px); left: 50%; letter-spacing: -.02em; position: fixed; top: var(--site-header-top); transition: opacity .3s ease; translate: -50%; white-space: nowrap; z-index: 88; }
 .site-tabs a { align-items: center; color: var(--ink-dim); display: flex; min-height: 44px; text-decoration: none; transition: color .3s ease; }
 .site-tabs a:is(:hover, :focus-visible) { color: var(--accent); }
 .site-tabs a[aria-current] { color: var(--ink); }
@@ -130,10 +130,11 @@ html:has(.site-search[data-open]) .site-tabs { opacity: 0; pointer-events: none;
 .trl-app .trl-workspace { padding-top: 84px; }
 
 @media (max-width: 1180px) {
-  .site-tabs { background: linear-gradient(transparent, transparent); left: 0; overflow-x: auto; padding: 0 var(--site-gutter); right: 0; scrollbar-width: none; top: calc(var(--site-header-top) + 46px); transform: none; }
+  .site-tabs { background: linear-gradient(transparent, transparent); left: 0; overflow-x: auto; padding: 0 var(--site-gutter); right: 0; scrollbar-width: none; top: calc(var(--site-header-top) + 46px); translate: none; }
   .site-tabs::-webkit-scrollbar { display: none; }
   html:has(.site-tabs) .page { padding-top: clamp(150px, 20svh, 200px); }
-  html:has(.site-tabs) .site-frame-shade { height: 146px; }
+  html:has(.site-tabs) .page-side { top: 158px; }
+  html:has(.site-tabs) .site-frame-shade { background: linear-gradient(rgb(0 0 0 / .95) 66%, rgb(0 0 0 / .8)); height: 164px; mask-image: linear-gradient(#000 68%, transparent); }
   html:has(.site-search[data-open]) .site-tabs { opacity: 1; pointer-events: auto; }
 }
 @media (max-width: 980px) {
@@ -146,7 +147,7 @@ html:has(.site-search[data-open]) .site-tabs { opacity: 0; pointer-events: none;
   .page-way { font-size: .92rem; }
   .page-head h1 { font-size: clamp(2.6rem, 13.4vw, 4.2rem); }
   .page-head > p { max-width: none; padding: 16px 0 0; }
-  .site-search { right: calc(var(--site-gutter) + 108px); }
+  .site-search { right: calc(var(--site-gutter) + 112px); }
   .site-search-bar > svg { height: 18px; width: 18px; }
   .site-search[data-open] { left: var(--site-gutter); right: var(--site-gutter); width: auto; z-index: 93; }
   .site-search[data-open] .site-search-bar { width: 100%; }
@@ -160,7 +161,7 @@ html:has(.site-search[data-open]) .site-tabs { opacity: 0; pointer-events: none;
   .page-foot li a { padding: 9px 0; }
 }
 @media (max-width: 350px) {
-  .site-search:not([data-open]) { right: calc(var(--site-gutter) + 99px); }
+  .site-search:not([data-open]) { right: calc(var(--site-gutter) + 104px); }
   .site-search:not([data-open]) :is(.site-search-bar, .site-search-bar > button) { width: 32px; }
   .site-search:not([data-open]) { width: 32px; }
   .site-search:not([data-open]) .site-search-bar > svg { margin: 0 6px; }

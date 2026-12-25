@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { FiArrowRight, FiArrowUpRight } from "react-icons/fi";
+import { useLocation } from "react-router-dom";
 import { isComingSoon } from "../data/comingSoon.mjs";
 import { WORKS_PAGES } from "../data/works.mjs";
 import { onSectionLink, scrollToSection } from "../smoothScroll";
@@ -19,6 +20,16 @@ export function useRise(ref, key) {
     all.forEach((one) => watch.observe(one));
     return () => watch.disconnect();
   }, [ref, key]);
+}
+
+// To the part of the page that the address names, once the page stands.
+export function usePlace() {
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!hash) return undefined;
+    const later = window.setTimeout(() => scrollToSection(decodeURIComponent(hash.slice(1))), 160);
+    return () => window.clearTimeout(later);
+  }, [hash]);
 }
 
 // The way to a page, like the path in the directory, and then its name.

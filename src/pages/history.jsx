@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FiArrowUpRight, FiSearch } from "react-icons/fi";
-import { PageFoot, PageHead, PageTree, useRise } from "../components/Page";
+import { PageFoot, PageHead, PageTree, usePlace, useRise } from "../components/Page";
 import { REPOS } from "../data/repos.mjs";
 import { CHANGES, MONTHS } from "../generated/history";
 import "./history.css";
@@ -41,8 +41,9 @@ export default function History() {
     }
     return [...by];
   }, [wanted]);
-  const tree = useMemo(() => [...new Set(ALL.map((one) => one.month))].map((month) => ({ id: `in-${month}`, name: short.format(when(month)) })), []);
+  const tree = useMemo(() => groups.map(([month]) => ({ id: `in-${month}`, name: short.format(when(month)) })), [groups]);
   useRise(page);
+  usePlace();
   useEffect(() => { document.title = "Commit history | doaor"; }, []);
 
   return <main className="page history" id="top" ref={page}>

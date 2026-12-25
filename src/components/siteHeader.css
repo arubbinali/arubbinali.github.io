@@ -67,7 +67,11 @@
   .site-frame .primary-home-link, .site-terminal-trigger, .sm-scope .primary-menu .sm-toggle { font-size: .86rem; }
   .site-frame .primary-home-link { gap: 7px; }
   .site-terminal-trigger { left: calc(var(--site-gutter) + 5.6rem); }
-  .theme-toggle.is-site { right: calc(var(--site-gutter) + 68px); width: 40px; }
+  .theme-toggle.is-site { right: calc(var(--site-gutter) + 72px); width: 40px; }
+}
+@media (max-width: 350px) {
+  .site-frame .primary-home-link, .site-terminal-trigger, .sm-scope .primary-menu .sm-toggle { font-size: .79rem; }
+  .site-terminal-trigger { left: calc(var(--site-gutter) + 5.15rem); }
 }
 @media (prefers-reduced-motion: reduce) { .site-terminal-trigger, .theme-toggle.is-site { animation: none; } }
 /* On the other pages the menu has the one colour of the site, and is never washed over. */

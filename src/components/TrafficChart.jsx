@@ -12,14 +12,16 @@ export function AnimatedNumber({ value, prefix = "", fallback = "" }) {
   useEffect(() => {
     const element = numberRef.current;
     if (!element) return undefined;
+    const room = element.parentElement;
     const fit = () => {
+      if (!element.isConnected) return; // one last call can come after the number is gone
       element.style.fontSize = '';
-      const available = element.parentElement.clientWidth;
+      const available = room.clientWidth;
       if (element.scrollWidth > available) element.style.fontSize = `${parseFloat(getComputedStyle(element).fontSize) * available / element.scrollWidth}px`;
     };
     fit();
     const observer = new ResizeObserver(fit);
-    observer.observe(element.parentElement);
+    observer.observe(room);
     return () => observer.disconnect();
   }, [display]);
   useEffect(() => {
