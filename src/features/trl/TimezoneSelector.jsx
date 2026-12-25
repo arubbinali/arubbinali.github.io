@@ -1,29 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import Veil, { Over, useStay } from "../../components/Veil";
 import { searchTimezones } from "./timezoneData";
 import TRLIcon from "./TRLIcon";
 
 function TimezoneSelector({ open, selectedIds, onAdd, onClose }) {
   const [query, setQuery] = useState("");
-  const [rendered, setRendered] = useState(open);
-  const [closing, setClosing] = useState(false);
+  const stay = useStay(open);
   const inputRef = useRef(null);
   const panelRef = useRef(null);
   const results = useMemo(() => searchTimezones(query, selectedIds), [query, selectedIds]);
-
-  useEffect(() => {
-    if (open) {
-      setRendered(true);
-      setClosing(false);
-      return undefined;
-    }
-    if (!rendered) return undefined;
-    setClosing(true);
-    const timer = window.setTimeout(() => {
-      setRendered(false);
-      setClosing(false);
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [open, rendered]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -50,12 +35,10 @@ function TimezoneSelector({ open, selectedIds, onAdd, onClose }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
-  if (!rendered) return null;
-
   return (
-    <div className={`trl-modal-layer ${closing ? "is-closing" : ""}`}>
-      <button className="trl-modal-backdrop" type="button" onClick={onClose} aria-label="Close timezone selector" />
-      <div className="trl-timezone-selector" ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="timezone-selector-title">
+    <Over><div className="trl-over">
+      <Veil on={open} keep={panelRef} onPress={onClose} />
+      {stay && <div className={`trl-timezone-selector ${stay === "closing" ? "is-closing" : ""}`} ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="timezone-selector-title">
         <div className="trl-selector-heading">
           <div><p className="trl-kicker">World clock</p><h3 id="timezone-selector-title">Add timezone</h3></div>
           <button type="button" onClick={onClose} aria-label="Close"><TRLIcon name="close" /></button>
@@ -75,8 +58,8 @@ function TimezoneSelector({ open, selectedIds, onAdd, onClose }) {
             </button>
           )) : <p className="trl-no-results">No matching timezone found.</p>}
         </div>
-      </div>
-    </div>
+      </div>}
+    </div></Over>
   );
 }
 

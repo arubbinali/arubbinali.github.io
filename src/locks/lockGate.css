@@ -1,0 +1,72 @@
+/* What stands in front of the locked pages. The lock itself is dust, see padlock.js. */
+.lock-gate { --gate-accent: #00ffee; --gate-ground: 5 6 7; --gate-ink: #f7f8f9; --gate-key: #050607; --gate-lit: var(--accent); --gate-rgb: 244 245 248; color: rgb(var(--gate-rgb)); font-family: "Montserrat", "Helvetica Neue", Arial, sans-serif; inset: 0; position: fixed; z-index: 91; }
+/* On other pages light mode is the negative of all this, and the teal has to be turned beforehand. */
+html[data-ground="paper"]:not(:has(.gateway-page)) .lock-gate { --gate-accent: #f1777f; }
+html[data-ground="paper"]:has(.gateway-page) .lock-gate { --gate-accent: #007a72; --gate-ground: 236 235 234; --gate-ink: #060708; --gate-key: #ecebea; --gate-lit: #007a72; --gate-rgb: 4 6 8; }
+html[data-inked] .lock-gate { --gate-accent: rgb(var(--gate-rgb)); --gate-lit: rgb(var(--gate-rgb)); }
+/* In the place of a page it lies under the header, which works as ever. */
+.lock-gate[data-standing] { pointer-events: none; z-index: 30; }
+.lock-gate[data-standing]:not([data-state="in"]) .lock-form { pointer-events: auto; }
+.lock-dust, .lock-dust canvas { display: block; height: 100%; inset: 0; pointer-events: none; position: absolute; width: 100%; }
+
+.lock-form { align-items: center; display: flex; flex-direction: column; left: 50%; margin: 0; max-width: 100vw; padding: 0 20px; pointer-events: none; position: absolute; text-align: center; top: calc(var(--above, 0px) + var(--seen, 100svh) / 2); transform: translate(-50%, -52%); width: 440px; box-sizing: border-box; }
+.lock-form > * { pointer-events: auto; }
+.lock-room { height: clamp(120px, calc(var(--seen, 100svh) * .33), 430px); pointer-events: none; width: 100%; }
+.lock-room .lock { height: 62%; margin-top: 15%; opacity: .9; stroke-width: 1.1; width: auto; }
+.lock-form h2 { font-size: clamp(2.3rem, 5vw, 3.5rem); font-weight: 500; letter-spacing: -.055em; line-height: 1.05; margin: clamp(2px, 1.4vh, 14px) 0 0; }
+.lock-form h2 span { animation: lockNameIn .9s cubic-bezier(.16, 1, .3, 1); display: inline-block; }
+@keyframes lockNameIn { from { opacity: 0; transform: translateY(.35em); } }
+.lock-form p { color: rgb(var(--gate-rgb) / .8); font-size: 1rem; font-weight: 500; letter-spacing: -.01em; line-height: 1.5; margin: 10px 0 0; text-wrap: balance; }
+
+/* It rises into place, one line after the other, and sinks the same way. */
+.lock-form > :is(h2, p, .lock-field, .lock-back) { opacity: 0; transform: translateY(22px); transition: opacity .3s ease, transform .5s cubic-bezier(.5, 0, .8, .4); }
+.lock-gate:is([data-state="wait"], [data-state="wrong"], [data-state="right"]) .lock-form > :is(h2, p, .lock-field, .lock-back) { opacity: 1; transform: none; transition: opacity .9s ease calc(.3s + var(--i, 0) * .08s), transform 1.3s cubic-bezier(.16, 1, .3, 1) calc(.26s + var(--i, 0) * .08s); }
+
+/* The field. The real one lies over it unseen: what is typed appears as dots of its own. */
+.lock-field { align-items: center; background: rgb(var(--gate-rgb) / .1); border-radius: 999px; box-sizing: border-box; display: flex; height: 60px; margin-top: 26px; max-width: 100%; padding: 0 8px 0 28px; position: relative; width: 392px; }
+.lock-field::before { background: rgb(var(--gate-rgb) / .07); border-radius: inherit; content: ""; inset: 0; opacity: 0; position: absolute; transition: opacity .4s ease; }
+.lock-field:focus-within::before { opacity: 1; }
+.lock-field input { appearance: none; background: none; border: 0; border-radius: 999px; box-sizing: border-box; caret-color: transparent; color: transparent; cursor: text; font: 500 1.05rem/1 Montserrat, sans-serif; height: 100%; inset: 0; letter-spacing: 11px; opacity: 0; outline: none !important; padding: 0 130px 0 28px; position: absolute; width: 100%; }
+.lock-letters { align-items: center; display: flex; flex: 1; height: 100%; min-width: 0; pointer-events: none; position: relative; }
+.lock-letters em { color: rgb(var(--gate-rgb) / .62); font-size: 1rem; font-style: normal; font-weight: 500; left: 8px; letter-spacing: -.01em; position: absolute; }
+.lock-letters i { animation: lockLetterIn .42s cubic-bezier(.3, 1.8, .5, 1); background: rgb(var(--gate-rgb)); border-radius: 50%; flex: 0 1 9px; height: 9px; margin-right: 8px; max-width: 9px; min-width: 2px; transition: background-color .25s ease; }
+.lock-letters i[data-marked] { background: var(--gate-lit); }
+@keyframes lockLetterIn { from { opacity: 0; transform: translateY(9px) scale(.1); } }
+/* The caret glides from letter to letter, and rests with a slow blink. */
+.lock-letters b { background: var(--gate-lit); border-radius: 2px; height: 24px; left: 0; opacity: 0; position: absolute; top: calc(50% - 12px); transform: translateX(calc(var(--at) * 17px - 4px)); transition: transform .28s cubic-bezier(.2, 1.3, .4, 1); width: 2px; }
+.lock-field:focus-within .lock-letters b { animation: lockCaret 1.15s ease-in-out infinite; opacity: 1; }
+.lock-gate:is([data-state="right"], [data-state="out"]) .lock-field .lock-letters b { animation: none; opacity: 0; }
+@keyframes lockCaret { 0%, 45% { opacity: 1; } 70%, 85% { opacity: .1; } }
+.lock-letters s { animation: lockLetterFalls .8s cubic-bezier(.5, 0, .9, .6) both; background: rgb(var(--gate-rgb)); border-radius: 50%; height: 9px; position: absolute; width: 9px; }
+@keyframes lockLetterFalls { 25% { opacity: 1; } to { opacity: 0; transform: translate(var(--dx), 120px) scale(.5); } }
+.lock-field .pill { background: rgb(var(--gate-rgb)); color: var(--gate-key); cursor: pointer; opacity: .42; position: relative; transition: background-color .3s ease, opacity .35s ease; }
+.lock-field .pill:is([data-ready], :hover, :focus-visible) { opacity: 1; }
+.lock-field .pill:is(:hover, :focus-visible) { background: var(--gate-lit); }
+.lock-gate :is(.pill, .lock-back):focus-visible { outline: 2px solid var(--gate-lit); outline-offset: 3px; }
+
+/* Wrong: it shakes its head. Right: the field closes around the button and is gone. */
+.lock-gate[data-state="wrong"] .lock-field { animation: lockNo .62s cubic-bezier(.3, .1, .3, 1); }
+@keyframes lockNo { 12% { transform: translateX(-11px); } 30% { transform: translateX(9px); } 48% { transform: translateX(-6px); } 66% { transform: translateX(4px); } 84% { transform: translateX(-2px); } }
+.lock-gate[data-state="right"] .lock-field .pill { background: var(--gate-lit); opacity: 1; }
+.lock-form .lock-note { color: rgb(var(--gate-rgb) / .9); font-size: .94rem; height: 1.5em; margin: 14px 0 0; }
+.lock-gate:is([data-state="wait"], [data-state="wrong"], [data-state="right"]) .lock-form .lock-note { transition-delay: 0s; transition-duration: .2s; }
+.lock-note span { animation: lockNoteIn .5s cubic-bezier(.16, 1, .3, 1); display: inline-block; }
+@keyframes lockNoteIn { from { opacity: 0; transform: translateY(6px); } }
+.lock-back { background: none; border: 0; color: rgb(var(--gate-rgb) / .72); cursor: pointer; font: 500 .94rem/1 "Montserrat", "Helvetica Neue", Arial, sans-serif; letter-spacing: -.01em; margin-top: 8px; min-height: 44px; padding: 0 14px; }
+.lock-back:is(:hover, :focus-visible) { color: var(--gate-lit); }
+.lock-gate[data-state="right"] .lock-form .lock-back { opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+.lock-gate[data-state="out"] { pointer-events: none; }
+.lock-gate[data-state="out"] .lock-form > * { pointer-events: none; }
+html.has-lock-gate { overflow: hidden; }
+html.has-lock-gate:not(:has(.lock-gate[data-state="out"])) #root .theme-toggle { visibility: hidden; }
+.lock-gate .theme-toggle.theme-toggle { animation: none; color: rgb(var(--gate-rgb)); }
+.lock-gate .theme-toggle.theme-toggle:is(:hover, :focus-visible) { color: var(--gate-lit); }
+.lock-gate[data-state="out"] .theme-toggle { display: none; }
+
+/* The page a lock stands in front of is empty. */
+.page.is-locked { display: block; }
+
+@media (max-width: 720px) { .lock-field { height: 58px; } .lock-form p { font-size: .94rem; } }
+@media (max-height: 520px) { .lock-form h2 { font-size: 1.8rem; } .lock-field { height: 54px; margin-top: 12px; } .lock-form p { margin-top: 4px; } .lock-form .lock-note { margin-top: 6px; } .lock-back { margin-top: 0; min-height: 36px; } .lock-room { height: 96px; } }
+@media (max-height: 400px) { .lock-room { display: none; } }
+@media (prefers-reduced-motion: reduce) { .lock-gate *, .lock-gate { animation: none !important; transition-delay: 0s !important; transition-duration: .15s !important; } .lock-form > * { transform: none !important; } }

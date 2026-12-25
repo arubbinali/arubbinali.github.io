@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
+import Veil, { Over, useStay } from "../../components/Veil";
 
 function CreateWidgetDialog({ open, onClose, onCreate }) {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const inputRef = useRef(null);
+  const panelRef = useRef(null);
+  const stay = useStay(open, 220);
 
   useEffect(() => {
     if (!open) return;
@@ -12,8 +15,6 @@ function CreateWidgetDialog({ open, onClose, onCreate }) {
     window.setTimeout(() => inputRef.current?.focus(), 30);
   }, [open]);
 
-  if (!open) return null;
-
   const submit = (event) => {
     event.preventDefault();
     if (!title.trim()) return;
@@ -21,9 +22,9 @@ function CreateWidgetDialog({ open, onClose, onCreate }) {
   };
 
   return (
-    <div className="trl-create-layer" role="presentation">
-      <button className="trl-create-backdrop" type="button" aria-label="Close widget creator" onClick={onClose} />
-      <form className="trl-create-dialog" onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="trl-create-title">
+    <Over><div className="trl-over">
+      <Veil on={open} keep={panelRef} onPress={onClose} />
+      {stay && <form ref={panelRef} className={`trl-create-dialog ${stay === "closing" ? "is-closing" : ""}`} onKeyDown={(event) => { if (event.key === "Escape") onClose(); }} onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="trl-create-title">
         <p className="trl-kicker">Workspace</p>
         <h2 id="trl-create-title">Create a widget</h2>
         <label htmlFor="trl-widget-name">Widget name</label>
@@ -34,8 +35,8 @@ function CreateWidgetDialog({ open, onClose, onCreate }) {
           <button type="button" onClick={onClose}>Cancel</button>
           <button className="is-primary" type="submit" disabled={!title.trim()}>Create widget</button>
         </div>
-      </form>
-    </div>
+      </form>}
+    </div></Over>
   );
 }
 

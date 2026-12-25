@@ -7,7 +7,7 @@ export function codeWindow(scrollTop, viewportHeight, lineHeight, count) {
 
 // Keep the scrollbar's full range, but syntax-highlight only the visible window.
 export default function VirtualCode({ code, language, paneRef, renderLine }) {
-  const lines = useMemo(() => code.split("\n"), [code]);
+  const lines = useMemo(() => code.split(/\r?\n/), [code]);
   const longest = useMemo(() => lines.reduce((max, line) => Math.max(max, line.replace(/\t/g, "    ").length), 1), [lines]);
   const preRef = useRef(null);
   const [windowRange, setWindowRange] = useState({ start:0, end:80, lineHeight:20 });

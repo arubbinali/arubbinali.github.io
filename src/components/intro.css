@@ -1,148 +1,30 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
-@font-face {
-  font-family: 'DOAOR Montserrat Alternates';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 900;
-  src: url('../assets/fonts/montserrat-alternates-latin-900-normal.woff2') format('woff2');
-}
 
-.intro-container {
-  background-color: #000;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  /* cover viewport and stay on top so underlying scroll doesn’t show through */
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  overflow: hidden;
-}
+/* The word before the first page of a visit. Behind it is the dark, and while it takes shape the
+   clouds of the page come up through that. */
+.intro-container { inset: 0; overflow: hidden; position: fixed; z-index: 9999; }
+.intro-container::before { background: #000; content: ""; inset: 0; opacity: .996; position: absolute; transition: opacity 1.8s ease .8s; }
+.intro-container:not([data-state="wait"])::before { opacity: 0; }
+.intro-container[data-state="out"] { pointer-events: none; }
+.intro-container[data-state="out"]::before { transition: opacity .7s ease; }
+.intro-dust, .intro-dust canvas { display: block; height: 100%; inset: 0; position: absolute; width: 100%; }
 
-.intro-text {
-  align-items: center;
-  color: #fff;
-  display: flex;
-  font-family: 'DOAOR Montserrat Alternates', 'Montserrat Alternates', sans-serif;
-  font-size: clamp(4.8rem, 11vw, 7.4rem);
-  font-weight: 900;
-  font-synthesis: none;
-  gap: clamp(2px, .6vw, 8px);
-  justify-content: center;
-  letter-spacing: -.055em;
-  position: relative;
-  z-index: 1;
-}
-
-/* The gateway and Light landing pages intentionally share one fixed intro palette. */
-.intro-container.intro-doaor {
-  --particle-color: rgba(255,246,218,.9);
-  --particle-glow: rgba(255,242,202,.78);
-}
-
-/* Match the lighter doaor wordmark used by the gateway, regardless of route. */
-.intro-container.intro-doaor .intro-text {
-  font-family: "Montserrat Alternates", "Century Gothic", sans-serif;
-  font-weight: 300;
-}
-
-/* Root-only preview: match the Works Projects heading, with a softer reveal. */
-.intro-container.intro-root .intro-text {
-  font-family: "Montserrat", "Segoe UI", sans-serif;
-  font-weight: 500;
-}
-
-.intro-container.intro-root .intro-text > span {
-  animation-name: introRootReveal;
-  animation-duration: 1.05s;
-  animation-delay: calc(var(--intro-letter-delay) + .4s);
-  animation-timing-function: cubic-bezier(.16, 1, .3, 1);
-  text-shadow:
-    0 5px 16px rgba(0,0,0,.72),
-    0 0 14px rgba(255,255,255,.9),
-    0 0 34px rgba(255,255,255,.62),
-    0 0 72px rgba(255,255,255,.34),
-    0 0 120px rgba(255,255,255,.16);
-  transform: translateY(18px) scale(.985);
-}
-
-.intro-tagline {
-  color: rgba(255,255,255,.72);
-  font-family: "Montserrat", "Segoe UI", sans-serif;
-  font-size: clamp(.75rem,1.3vw,1rem);
-  font-weight: 500;
-  letter-spacing: .12em;
-  margin: 18px 0 0;
-  position: relative;
-  text-transform: lowercase;
-  z-index: 1;
-}
-
-.intro-tagline span {
-  animation: introRootReveal .72s cubic-bezier(.16,1,.3,1) var(--intro-tagline-delay) both;
-  display: inline-block;
-  filter: blur(3px);
-  transform: translateY(10px) scale(.985);
-}
-
-.intro-text > span {
-  animation: introVideoReveal 1s ease-in-out var(--intro-letter-delay) forwards;
-  display: block;
-  line-height: 1;
-  opacity: 0;
-  -webkit-text-stroke: clamp(.8px, .09vw, 1.35px) currentColor;
-  text-shadow:
-    0 4px 12px rgba(0,0,0,.65),
-    0 0 10px rgba(255,255,255,.72),
-    0 0 28px rgba(255,255,255,.38),
-    0 0 54px rgba(255,255,255,.2);
-  transform: translateY(10px) scale(.97);
-}
-
-.intro-text > span.intro-accent {
-  color: #e33b3b;
-  text-shadow: 0 0 16px rgba(225,46,46,.42);
-}
-
-.intro-container.intro-root .intro-text > span.intro-accent {
-  text-shadow: 0 0 16px rgba(225,46,46,.42);
-}
-
-@keyframes introVideoReveal {
-  to { opacity:1; transform:none; }
-}
-
-@keyframes introRootReveal {
-  0% { filter: blur(5px); opacity: 0; transform: translateY(18px) scale(.985); }
-  100% { filter: none; opacity: 1; transform: none; }
-}
-
-@keyframes introTaglineReveal {
-  from { filter: blur(4px); opacity:0; transform:translateY(9px); }
-  to { filter:none; opacity:1; transform:none; }
-}
-
-@keyframes fadeIn {
-  0% { opacity: 0; }
-  100% { opacity: 1; }
-}
-
+/* The word as plain letters, at the same place and in the same size as the dust. */
+.intro-text { color: #f4f5f8; display: flex; font: 600 min(27vw, 30vh, 74px + 10vw)/1 "Montserrat Dust", "Montserrat", "Helvetica Neue", Arial, sans-serif; left: 50%; opacity: 0; position: absolute; top: 50%; transform: translate(-50%, -52%); }
+.intro-container[data-plain] .intro-text { opacity: 1; }
+.intro-text span { opacity: 0; transform: translateY(.12em); transition: opacity .9s ease calc(var(--i) * .09s), transform 1.3s cubic-bezier(.16, 1, .3, 1) calc(var(--i) * .09s); }
+.intro-container[data-state="in"] .intro-text span { opacity: 1; transform: none; }
+.intro-container[data-state="out"] .intro-text span { opacity: 0; transform: translateX(.2em); transition: opacity .5s ease calc(var(--i) * .04s), transform .6s cubic-bezier(.5, 0, .8, .4) calc(var(--i) * .04s); }
 @media (prefers-reduced-motion: reduce) {
-  .intro-text > span { animation:fadeIn .01s linear forwards; transform:none; }
+  .intro-container .intro-text span { transform: none; transition: opacity .3s ease; }
+  .intro-dust { opacity: 0; transition: opacity .4s ease; }
+  .intro-container[data-state="in"] .intro-dust { opacity: 1; }
 }
 
-.fade-out {
-  animation: fadeOutAnim 1.2s ease forwards;
-}
-
-@keyframes fadeOutAnim {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
+/* Behind it everything but the clouds stands at the start of its own entrance. It is drawn already,
+   too faint to be seen: what the browser has to prepare for that should not get in the way of the
+   dust when the page comes in. */
+html.has-intro :is(.route-stage, .route-stage *, .site-frame > :not(.site-sky), .site-frame > :not(.site-sky) *) { animation-play-state: paused !important; }
+html.has-intro :is(.route-stage, .site-frame > :not(.site-sky), .lock-gate) { opacity: .002 !important; }
+html.has-intro [data-rise] { opacity: 1 !important; }
+html:is(.has-intro, .after-intro) :is([data-rise], .route-stage, .lock-form) { will-change: opacity, transform; }

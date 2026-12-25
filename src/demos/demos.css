@@ -11,12 +11,13 @@
 
 .demo-app { background: #0b0d11; border: 1px solid rgba(255,255,255,.16); border-radius: 14px; box-sizing: border-box; color: #e4e8ea; font: 400 .9rem/1.5 "Montserrat", sans-serif; margin-top: 1rem; overflow: hidden; padding: clamp(.8rem, 2vw, 1.3rem); }
 .demo-app *, .demo-app *::before { box-sizing: border-box; }
-.demo-app button, .demo-app select, .demo-app input, .demo-app textarea { background: #181b22; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; color: #f4f5f8; font: inherit; min-height: 40px; padding: .45rem .8rem; }
+.demo-app select, .demo-app input, .demo-app textarea { background: #181b22; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; color: #f4f5f8; font: inherit; min-height: 40px; padding: .45rem .8rem; }
+.demo-app button { background: #f4f5f8; border: 0; border-radius: 999px; color: #050607; font: inherit; font-weight: 600; min-height: 40px; padding: .45rem 1.1rem; transition: background-color .3s ease, color .3s ease; }
 /* 16px inputs stop iOS zooming the page on focus. */
 .demo-app input, .demo-app select, .demo-app textarea { font-size: 16px; max-width: 100%; }
 .demo-app input[type="checkbox"] { accent-color: #00ffee; min-height: 0; padding: 0; }
 .demo-app button { cursor: pointer; }
-.demo-app button:hover:not(:disabled) { border-color: #00ffee; }
+.demo-app button:hover:not(:disabled) { background: #00ffee; }
 .demo-app :is(button, input, select, textarea, [tabindex="0"]):focus-visible { outline: 2px solid #00ffee; outline-offset: 2px; }
 .demo-app button:disabled, .demo-app input:disabled { cursor: default; opacity: .45; }
 .demo-toolbar { align-items: center; display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: .9rem; }
@@ -42,14 +43,15 @@
 .demo-chart li b { font-variant-numeric: tabular-nums; font-weight: 500; margin-left: auto; padding-left: 1.4rem; }
 
 .demo-tabs { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: .4rem; }
-.demo-tabs button[aria-pressed="true"] { background: #f4f5f8; border-color: #f4f5f8; color: #050607; }
+.demo-app .demo-tabs button:not([aria-pressed="true"]) { background: rgb(244 245 248 / .1); color: #f4f5f8; }
+.demo-app .demo-tabs button:not([aria-pressed="true"]):hover { background: rgb(244 245 248 / .2); }
 .demo-sql-grid { display: grid; gap: 1.1rem; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
 .demo-sql-result { grid-column: 1 / -1; min-height: 120px; }
 .demo-sql textarea { display: block; font-family: Consolas, Menlo, monospace; resize: vertical; width: 100%; }
 .demo-row { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0 1rem; }
-.demo-app .demo-primary { background: #f4f5f8; border-color: #f4f5f8; color: #050607; }
 .demo-examples { display: grid; gap: .35rem; grid-template-columns: minmax(0, 1fr); }
-.demo-examples button, .demo-history button { font: 400 .78rem/1.45 Consolas, Menlo, monospace; overflow-wrap: anywhere; text-align: left; width: 100%; }
+.demo-app :is(.demo-examples, .demo-history) button { background: rgb(244 245 248 / .07); border-radius: 8px; color: #f4f5f8; font: 400 .78rem/1.45 Consolas, Menlo, monospace; overflow-wrap: anywhere; padding: .45rem .8rem; text-align: left; width: 100%; }
+.demo-app :is(.demo-examples, .demo-history) button:hover:not(:disabled) { background: rgb(244 245 248 / .16); }
 .demo-history { display: grid; grid-template-columns: minmax(0, 1fr); gap: .3rem; list-style: none; margin: 0 0 .6rem; max-height: 210px; overflow: auto; padding: 0; }
 .demo-table-scroll { border: 1px solid rgba(255,255,255,.14); border-radius: 8px; margin-bottom: 1rem; max-height: 330px; overflow: auto; }
 .demo-app table { border-collapse: collapse; font-size: .84rem; width: 100%; }
@@ -60,16 +62,19 @@
 /* MathLab keeps the palette of the 2023 Tkinter app. */
 .demo-mathlab { background: #262626; font-family: Consolas, Menlo, monospace; }
 .ml-bar { align-items: center; display: flex; gap: .8rem; justify-content: space-between; min-height: 40px; }
+.demo-mathlab .ml-bar button { background: #f0f0f0; border-radius: 3px; color: #111; font-weight: 400; }
+.demo-mathlab :is(.ml-calc, .ml-actions) button:hover:not(:disabled) { background: #686868; }
+.demo-mathlab .ml-bar button:hover:not(:disabled) { background: #24ac72; }
 .ml-bar span { background: #5be471; color: #0d130e; font-size: .78rem; padding: .2rem .5rem; }
 .ml-stage { align-items: center; display: flex; flex-direction: column; justify-content: center; min-height: 390px; padding: 1.4rem 0; }
 .demo-mathlab .ml-stage h3 { color: #ff99cc; font: 400 clamp(1.3rem, 3vw, 1.8rem)/1.2 Consolas, Menlo, monospace; margin: 0 0 1.4rem; outline: none; text-align: center; }
 .demo-mathlab .ml-stage h3.ml-logo { color: #00adef; font-size: clamp(2.2rem, 7vw, 3.6rem); }
 .ml-links { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); max-width: 760px; width: 100%; }
-.demo-mathlab .ml-links button { background: #f0f0f0; border-radius: 3px; color: #111; min-height: 54px; }
+.demo-mathlab .ml-links button { background: #f0f0f0; border-radius: 3px; color: #111; font-weight: 400; min-height: 54px; }
 .demo-mathlab .ml-links button:hover, .demo-mathlab .ml-links button:focus-visible { background: #24ac72; }
 .ml-calc { display: grid; gap: 3px; grid-template-columns: repeat(4, 1fr); max-width: 360px; width: 100%; }
 .ml-calc output { background: #111; border: 1px solid #777; font-size: 1.3rem; grid-column: 1 / -1; min-height: 46px; overflow: hidden; padding: .5rem .7rem; text-align: right; }
-.demo-mathlab .ml-calc button { background: #4d4d4d; border-radius: 3px; font-size: 1.05rem; min-height: 50px; }
+.demo-mathlab .ml-calc button { background: #4d4d4d; border-radius: 3px; color: #f4f5f8; font-size: 1.05rem; font-weight: 400; min-height: 50px; }
 .demo-mathlab .ml-calc .is-op { background: #737373; }
 .demo-mathlab .ml-calc .is-wide { grid-column: span 2; }
 .ml-fields { display: grid; gap: .6rem; max-width: 460px; width: 100%; }
@@ -77,7 +82,7 @@
 .ml-fields label { align-items: center; color: #ffff99; display: grid; gap: .6rem; grid-template-columns: 120px minmax(0, 1fr); }
 .demo-mathlab :is(.ml-fields, .ml-convert) :is(input, select) { background: #4a4a4a; width: 100%; }
 .ml-actions { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; }
-.demo-mathlab .ml-actions button { background: #4d4d4d; color: #8dffb5; min-width: 110px; }
+.demo-mathlab .ml-actions button { background: #4d4d4d; border-radius: 3px; color: #8dffb5; font-weight: 400; min-width: 110px; }
 .demo-app .ml-answer { color: #fff; font-size: .95rem; margin: .8rem 0; min-height: 1.5em; overflow-wrap: anywhere; text-align: center; }
 .ml-answer span { color: #ff9999; }
 .ml-answer b { color: #ff9b8f; font-weight: 400; }

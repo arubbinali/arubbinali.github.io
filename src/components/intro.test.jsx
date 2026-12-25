@@ -2,9 +2,7 @@ import React from "react";
 import { render } from "@testing-library/react";
 import IntroAnimation from "./intro";
 
-jest.mock("./ThemeParticleRain", () => ({ ThemeParticleRain: () => <div /> }));
-
-test("renders the original staggered white wordmark", () => {
+test("has the word doaor in it, letter by letter, for whoever sees no dust", () => {
   const { container } = render(<IntroAnimation onFinish={() => {}} />);
 
   const letters = [...container.querySelectorAll(".intro-text > span")];

@@ -5,8 +5,8 @@ export interface StaggeredMenuItem {
   label: string;
   ariaLabel: string;
   link: string;
-  /** Listed but not open yet: hovering says so and clicking does nothing. */
-  soon?: boolean;
+  /** A sign under the number, such as the lock of a page that needs the password. */
+  mark?: React.ReactNode;
 }
 export interface StaggeredMenuSocialItem {
   label: string;
@@ -29,15 +29,9 @@ export interface StaggeredMenuProps {
   closeOnClickAway?: boolean;
   onMenuOpen?: () => void;
   onMenuClose?: () => void;
+  /** The page one is on. The menu closes as soon as it is another one. */
+  page?: string;
 }
-
-// Touch screens have no hover, so a tap shows "Coming soon" for a moment.
-const peekSoon = (event: React.MouseEvent<HTMLButtonElement>) => {
-  const item = event.currentTarget;
-  window.clearTimeout(Number(item.dataset.peek));
-  item.classList.add('is-peeked');
-  item.dataset.peek = String(window.setTimeout(() => item.classList.remove('is-peeked'), 1600));
-};
 
 export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
   position = 'right',
@@ -55,7 +49,8 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
   isFixed = false,
   closeOnClickAway = true,
   onMenuOpen,
-  onMenuClose
+  onMenuClose,
+  page
 }: StaggeredMenuProps) => {
   const [open, setOpen] = useState(false);
   const openRef = useRef(false);
@@ -422,13 +417,19 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     }
   }, [playClose, animateIcon, animateColor, animateText, onMenuClose]);
 
+  const closeNow = useRef(closeMenu);
+  closeNow.current = closeMenu;
+  React.useEffect(() => { closeNow.current(); }, [page]);
+
   React.useEffect(() => {
     if (!open) return;
     const panel = panelRef.current;
     const toggle = toggleBtnRef.current;
     const scope = toggle?.closest('.sm-scope');
     const parent = scope?.parentElement;
-    const siblings = parent ? Array.from(parent.children).filter(el => el !== scope) as HTMLElement[] : [];
+    // Light or dark stays in reach: it lies beside the button that closes the menu.
+    const light = parent?.querySelector<HTMLElement>(':scope > .theme-toggle');
+    const siblings = parent ? Array.from(parent.children).filter(el => el !== scope && el !== light) as HTMLElement[] : [];
     const previous = siblings.map(el => el.inert);
     siblings.forEach(el => { el.inert = true; });
     const overflow = document.body.style.overflow;
@@ -436,7 +437,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     const keyboard = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { event.preventDefault(); closeMenu(); toggle?.focus({preventScroll:true}); }
       if (event.key === 'Tab' && panel && toggle) {
-        const controls = [toggle, ...Array.from(panel.querySelectorAll('a[href],button')) as HTMLElement[]];
+        const controls = [toggle, ...Array.from(panel.querySelectorAll('a[href],button')) as HTMLElement[], ...(light ? [light] : [])];
         const index = controls.indexOf(document.activeElement as HTMLElement);
         event.preventDefault();
         controls[(index+(event.shiftKey ? controls.length-1 : 1))%controls.length]?.focus({preventScroll:true});
@@ -458,7 +459,8 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
         panelRef.current &&
         !panelRef.current.contains(event.target as Node) &&
         toggleBtnRef.current &&
-        !toggleBtnRef.current.contains(event.target as Node)
+        !toggleBtnRef.current.contains(event.target as Node) &&
+        !(event.target as Element).closest?.('.theme-toggle')
       ) {
         closeMenu();
       }
@@ -579,22 +581,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
               {items && items.length ? (
                 items.map((it, idx) => (
                   <li className="sm-panel-itemWrap relative overflow-hidden leading-none" key={it.label + idx}>
-                    {it.soon ? <button
-                      type="button"
-                      className="sm-panel-item is-soon"
-                      aria-label={`${it.label}, coming soon`}
-                      aria-disabled="true"
-                      data-index={idx + 1}
-                      onClick={peekSoon}
-                    >
-                      <span className="sm-soon-front">
-                        <span className="sm-panel-itemLabel">
-                          {it.label}
-                          <svg className="sm-soon-lock" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-                        </span>
-                      </span>
-                      <span className="sm-soon-back" aria-hidden="true">Coming soon</span>
-                    </button> : <a
+                    <a
                       className="sm-panel-item relative text-black font-semibold text-[4rem] cursor-pointer leading-none tracking-[-2px] uppercase transition-[background,color] duration-150 ease-linear inline-block no-underline pr-[1.4em]"
                       href={it.link}
                       aria-label={it.ariaLabel}
@@ -603,7 +590,8 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
                       <span className="sm-panel-itemLabel inline-block [transform-origin:50%_100%] will-change-transform">
                         {it.label}
                       </span>
-                    </a>}
+                      {it.mark && <span className="sm-panel-mark">{it.mark}</span>}
+                    </a>
                   </li>
                 ))
               ) : (

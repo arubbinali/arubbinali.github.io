@@ -51,6 +51,11 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
+    "hash": "edf1c1f",
+    "date": "2026-12-25T12:19:50+05:00",
+    "message": "deploy: finer black hole and galaxy, every page on the map, better on phones"
+  },
+  {
     "hash": "ea4c705",
     "date": "2026-12-25T12:17:52+05:00",
     "message": "feat: a finer black hole and galaxy, every page on the map, and a better phone version"
@@ -104,10 +109,5 @@ export const SITE_COMMITS = [
     "hash": "a267958",
     "date": "2026-12-25T08:53:18+05:00",
     "message": "fix: the still picture for browsers without graphics shows the new dust, and the directory button needs no shadow"
-  },
-  {
-    "hash": "8ea29fb",
-    "date": "2026-12-25T08:50:10+05:00",
-    "message": "docs: the scene's notes follow the new shot, and small phones on their side have room"
   }
 ];

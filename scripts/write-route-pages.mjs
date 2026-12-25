@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { REPOS } from "../src/data/repos.mjs";
-import { lockedSection } from "../src/data/comingSoon.mjs";
+import { lockOf } from "../src/data/locks.mjs";
 import { PROFILE } from "../src/terminal/site.mjs";
 import { contentSecurityPolicy } from "./security.mjs";
 
@@ -34,8 +34,6 @@ const ROUTES = [
   ["notes.html", "/notes", "Notes | doaor", "Notes from doaor."],
   ["trl.html", "/trl", "TRL | doaor", "A widget workspace: calculator, notes, time zones and more."],
 ];
-// Reachable by link, but not advertised to search engines or assistants.
-const UNLISTED = new Set(["/notes", "/trl"]);
 
 const esc = (text) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const link = (path, text) => `<a href="${path.startsWith("/") ? SITE + path : path}">${esc(text)}</a>`;
@@ -71,21 +69,19 @@ const person = {
 };
 
 const HEAD = `<script>document.documentElement.classList.add("js")</script><style>.js .static-copy{display:none}.static-copy{background:#000;color:#e8eaee;font:400 1.05rem/1.7 Montserrat,Arial,sans-serif;margin:0 auto;max-width:760px;min-height:100vh;padding:48px 20px}.static-copy a{color:#7fb4ff}.static-copy nav a{margin-right:1rem}</style>`;
-const open = ROUTES.filter(([, path]) => !lockedSection(path) && !UNLISTED.has(path));
+// What is behind the password is not advertised to search engines or assistants, and its words are not in here.
+const open = ROUTES.filter(([, path]) => !lockOf(path));
 const siteNav = `<nav>${open.map(([, path, title]) => link(path, path === "/" ? "Home" : title.split(" | ")[0])).join(" ")}</nav>`;
 
 const template = await readFile(join(build, "index.html"), "utf8");
 if (!template.includes('<div id="root"></div>')) throw new Error("build/index.html has changed shape, or this script already ran. Run npm run build again.");
 const full = [];
 
-for (const [file, path, openTitle, openDescription] of ROUTES) {
-  const locked = lockedSection(path);
-  const hidden = locked || UNLISTED.has(path);
-  const title = locked ? `${locked[0].toUpperCase()}${locked.slice(1)} is coming soon | doaor` : openTitle;
-  const description = locked ? "This part of doaor isn't open yet." : openDescription;
+for (const [file, path, title, about] of ROUTES) {
+  const locked = lockOf(path), description = locked ? "This page opens with a password." : about;
   const rendered = path === "/" ? { html: homeHtml, markdown: homeMarkdown } : locked ? null : renderPage(path);
   const body = rendered?.html || `<h1>${esc(title.split(" | ")[0])}</h1><p>${esc(description)}</p>`;
-  if (!hidden) full.push(`# ${title}\n\nURL: ${SITE}${path}\n\n${rendered?.markdown || description}`);
+  if (!locked) full.push(`# ${title}\n\nURL: ${SITE}${path}\n\n${rendered?.markdown || description}`);
 
   let html = template
     .replace(/<title>[^<]*<\/title>/, () => `<title>${esc(title)}</title>`)
@@ -95,7 +91,7 @@ for (const [file, path, openTitle, openDescription] of ROUTES) {
     .replace(/(<meta property="og:url" content=")[^"]*(")/, (_, a, b) => `${a}${SITE}${path}${b}`)
     .replace(/<noscript>[\s\S]*?<\/noscript>/, "")
     .replace('<div id="root"></div>', () => `<div id="root"><div class="static-copy">${siteNav}${body}</div></div>`)
-    .replace("</head>", () => `${HEAD}<link rel="canonical" href="${SITE}${path}"/>${hidden ? '<meta name="robots" content="noindex"/>' : ""}${path === "/" ? `<script type="application/ld+json">${JSON.stringify(person).replace(/</g, "\\u003c")}</script>` : ""}</head>`);
+    .replace("</head>", () => `${HEAD}<link rel="canonical" href="${SITE}${path}"/>${locked ? '<meta name="robots" content="noindex"/>' : ""}${path === "/" ? `<script type="application/ld+json">${JSON.stringify(person).replace(/</g, "\\u003c")}</script>` : ""}</head>`);
   const policy = `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(html)}"/><meta name="referrer" content="strict-origin-when-cross-origin"/>`;
   html = html.replace(/<head>/, () => `<head><meta charset="utf-8"/>${policy}`);
 

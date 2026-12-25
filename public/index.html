@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
+    <script>
+      // Light or dark, before anything is seen. src/theme/theme.js goes on from here.
+      (function (root) {
+        var ground = "dark";
+        try { if (localStorage.getItem("doaor-light") === "1") ground = "paper"; } catch (error) { /* Storage may be disabled. */ }
+        root.dataset.ground = root.dataset.wish = root.dataset.print = ground;
+      })(document.documentElement);
+    </script>
+    <style>html { background: #000 } html[data-ground="paper"] { background: #f1f1f1 }</style>
     <script type="text/javascript">
       // Single Page Apps for GitHub Pages
       // https://github.com/rafgraph/spa-github-pages
@@ -15,6 +24,13 @@
         }
       }(window.location))
     </script>
+    <script>
+      // The main page is drawn with WebGPU. A browser's first step with that stops everything on the
+      // screen for half a second, so it is taken here, while there is nothing to be seen yet.
+      // src/scene/card.js goes on from here.
+      if (window.location.pathname === "/" && navigator.gpu) window.doaorCard = navigator.gpu.requestAdapter().then(function (card) { return card && card.requestDevice(); }).then(function (device) { if (device) device.destroy(); }).catch(function () {});
+    </script>
+    <link rel="preload" as="font" type="font/woff2" href="%PUBLIC_URL%/fonts/montserrat-latin-600.woff2" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;600&display=swap" rel="stylesheet">
     <meta charset="utf-8" />
     <link rel="icon" href="%PUBLIC_URL%/logo.png" />

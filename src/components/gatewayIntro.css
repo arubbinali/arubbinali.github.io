@@ -1,4 +1,4 @@
-/* Homepage buttons: where to go next, under the doaor wordmark. */
+/* Homepage buttons: where to go next, under the doaor wordmark. Their colours are in gatewayScene.css. */
 .mg-cta {
   animation: mgIntroIn 1s cubic-bezier(.16, 1, .3, 1) .55s backwards;
   display: flex;
@@ -9,37 +9,17 @@
 }
 .mg-cta a {
   align-items: center;
-  border: 1px solid rgba(255, 255, 255, .18);
   border-radius: 999px;
-  color: #eef1f2;
   display: inline-flex;
-  font-family: "Montserrat", "Helvetica Neue", Arial, sans-serif;
-  font-size: .82rem;
-  font-weight: 500;
-  gap: .5rem;
+  font: 600 .84rem/1 "Montserrat", "Helvetica Neue", Arial, sans-serif;
+  gap: .6em;
+  letter-spacing: -.01em;
   min-height: 44px;
   padding: 0 1.15rem;
   text-decoration: none;
-  transition: background-color .3s ease, border-color .3s ease, color .3s ease, box-shadow .35s ease, transform .35s cubic-bezier(.16, 1, .3, 1);
+  transition: background-color .3s ease, color .3s ease, box-shadow .45s ease;
 }
-.mg-cta a:hover,
-.mg-cta a:focus-visible {
-  border-color: rgba(0, 255, 238, .5);
-  box-shadow: 0 0 22px rgba(0, 255, 238, .18);
-  color: #00ffee;
-  transform: translateY(-2px);
-}
-.mg-cta .mg-cta-primary {
-  background: #f4f5f8;
-  border-color: #f4f5f8;
-  color: #050607;
-}
-.mg-cta .mg-cta-primary:hover,
-.mg-cta .mg-cta-primary:focus-visible { background: #00ffee; border-color: #00ffee; color: #050607; }
-.mg-cta .mg-cta-games { background: #ff9a3c; border-color: #ff9a3c; }
-.mg-cta .mg-cta-games:hover,
-.mg-cta .mg-cta-games:focus-visible { background: #ffb469; border-color: #ffb469; box-shadow: 0 0 22px rgba(255, 154, 60, .3); }
-.mg-cta-icon { flex: 0 0 auto; height: 1.05em; stroke-width: 2.2; transition: transform .35s cubic-bezier(.16, 1, .3, 1); width: 1.05em; }
+.mg-cta-icon { flex: 0 0 auto; height: 1.08em; stroke-width: 2.2; transition: transform .5s cubic-bezier(.16, 1, .3, 1); width: 1.08em; }
 .mg-cta a:hover .mg-cta-icon, .mg-cta a:focus-visible .mg-cta-icon { transform: translateX(3px); }
 .mg-cta a[target="_blank"]:hover .mg-cta-icon, .mg-cta a[target="_blank"]:focus-visible .mg-cta-icon { transform: translate(2px, -2px); }
 @keyframes mgIntroIn { from { filter: blur(6px); opacity: 0; transform: translateY(12px); } to { filter: none; opacity: 1; transform: none; } }

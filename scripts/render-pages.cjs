@@ -17,7 +17,8 @@ const loadJs = Module._extensions[".js"];
 const loadMjs = Module._extensions[".mjs"] || loadJs;
 const compileSource = (fallback) => (module, filename) => {
   if (!filename.startsWith(src)) return fallback(module, filename);
-  const { code } = babel.transformSync(fs.readFileSync(filename, "utf8"), {
+  // import.meta only says where the workers are, and nothing starts one here.
+  const { code } = babel.transformSync(fs.readFileSync(filename, "utf8").replace(/import\.meta\.url/g, '""'), {
     filename,
     babelrc: false,
     configFile: false,
@@ -30,7 +31,7 @@ const compileSource = (fallback) => (module, filename) => {
 Module._extensions[".js"] = compileSource(loadJs);
 Module._extensions[".mjs"] = compileSource(loadMjs);
 for (const extension of [".jsx", ".ts", ".tsx"]) Module._extensions[extension] = compileSource(loadJs);
-for (const extension of [".css", ".svg", ".png", ".woff2"]) Module._extensions[extension] = (module) => { module.exports = ""; };
+for (const extension of [".css", ".svg", ".png", ".jpg", ".webp", ".avif", ".woff2"]) Module._extensions[extension] = (module) => { module.exports = ""; };
 
 const React = fromSite("react");
 const { renderToStaticMarkup } = fromSite("react-dom/server");
@@ -38,7 +39,7 @@ const { StaticRouter } = fromSite("react-router-dom");
 const { JSDOM } = fromSite("jsdom");
 
 const SITE = "https://doaor.com";
-const DROP = "svg,style,script,iframe,video,button,input,label,canvas,[aria-hidden='true'],.works-docs-index,.project-demo,.works-media-widget:not(.works-detail-widget),summary i,summary small";
+const DROP = "svg,style,script,iframe,video,button,input,label,canvas,[aria-hidden='true'],.works-docs-index,.page-way,.page-side,.page-foot,summary i";
 const KEEP = new Set(["href", "id", "lang", "dir", "alt"]);
 
 // Keeps words, headings, lists and links; drops everything decorative.
@@ -48,7 +49,8 @@ function plain(markup, selector) {
   if (!content) throw new Error(`Nothing matched ${selector}`);
   content.querySelectorAll(DROP).forEach((node) => node.remove());
   content.querySelectorAll("br").forEach((node) => node.replaceWith(" "));
-  content.querySelectorAll("strong,small,em,span,summary").forEach((node) => node.after(" "));
+  content.querySelectorAll("dt").forEach((node) => node.append(": "));
+  content.querySelectorAll("strong,small,em,span,summary,time,code").forEach((node) => node.after(" "));
   content.querySelectorAll("a").forEach((node) => node.childNodes.forEach((child) => { if (child.nodeType === 3) child.textContent = child.textContent.replace(/\s*[\u2197\u2192]\s*$/, ""); }));
   content.querySelectorAll("a b,a i").forEach((node) => { if (/^\s*\u2197\s*$/.test(node.textContent)) node.remove(); });
   content.querySelectorAll("img").forEach((node) => node.remove());
@@ -79,7 +81,7 @@ function markdown(node) {
       case "H2": return `\n\n### ${text}\n\n`;
       case "H3": return `\n\n#### ${text}\n\n`;
       case "LI": return `\n- ${text}`;
-      case "A": return text.includes("\n") ? inner : ` [${text}](${item.getAttribute("href")}) `;
+      case "A": { const [name, ...rest] = text.split("\n"); return ` [${name}](${item.getAttribute("href")}) ${rest.join("\n")}`; }
       case "BR": return " ";
       case "P": case "DIV": case "SECTION": case "ARTICLE": case "HEADER": case "UL": case "DETAILS": case "SUMMARY": case "SMALL": case "NAV": return `\n\n${text}\n\n`;
       default: return inner;
@@ -90,8 +92,9 @@ function markdown(node) {
 
 const page = (file) => require(path.join(root, "src", "pages", file)).default;
 const RENDER = {
-  works: { load: () => page("works.jsx"), selector: ".works-page, .works-home-hub" },
-  about: { load: () => page("about.jsx"), selector: ".about-primary-shell" },
+  works: { load: () => page("works.jsx"), selector: ".page" },
+  about: { load: () => page("about.jsx"), selector: ".page" },
+  history: { load: () => page("history.jsx"), selector: ".page" },
 };
 
 function renderPage(route) {

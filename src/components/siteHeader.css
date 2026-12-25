@@ -1,9 +1,23 @@
-/* The one place that positions the header: Home (or the mode toggle on the main
-   page), Terminal and Menu. Every page uses it, so change it here only. */
+/* The one place that positions the header: Home and Terminal on the left, light or dark and the
+   Menu on the right. The main page has Visual instead of Home, and is the same otherwise. Every
+   page uses it, so change it here only. */
 :root { --site-gutter: clamp(22px, 5vw, 78px); --site-header-top: max(22px, env(safe-area-inset-top)); }
 @media (max-width: 400px) { :root { --site-gutter: 20px; } }
 
-.primary-home-link { left: var(--site-gutter); min-height: 44px; top: var(--site-header-top); z-index: 88; }
+.site-frame .primary-home-link { left: var(--site-gutter); min-height: 44px; top: var(--site-header-top); z-index: 88; }
+/* Home and Terminal take their time to light up, like Visual and Terminal on the main page. */
+.site-frame .primary-home-link, .site-terminal-trigger { text-shadow: var(--glow-off); transition: color .35s ease, opacity .6s ease, text-shadow .6s ease; }
+.site-frame .primary-home-link:is(:hover, :focus-visible) { color: var(--accent); text-shadow: var(--glow-on); }
+.theme-toggle.is-site {
+  animation: primaryMenuIn 1.4s cubic-bezier(.16, 1, .3, 1) .55s both;
+  color: #f7f8f9;
+  position: fixed;
+  right: calc(var(--site-gutter) + 82px);
+  top: var(--site-header-top);
+  z-index: 92; /* over the open menu too */
+}
+.theme-toggle.is-site:is(:hover, :focus-visible) { color: var(--accent); }
+.theme-toggle.is-site:focus-visible { outline: 1px solid currentColor; outline-offset: -4px; }
 
 /* The menu mounts a full-screen layer: click-through until it is opened. */
 .sm-scope:has(.primary-menu) { height: 100dvh; inset: 0; pointer-events: none; position: fixed; width: 100vw; z-index: 90; }
@@ -41,31 +55,43 @@
   min-height: 44px;
   padding: 2px 0;
   position: fixed;
-  right: calc(var(--site-gutter) + 5.9rem);
+  left: calc(var(--site-gutter) + 6.65rem);
   top: var(--site-header-top);
-  transition: color .25s ease, text-shadow .3s ease;
   z-index: 88;
 }
 .site-terminal-trigger:hover,
-.site-terminal-trigger:focus-visible { color: #00ffee; text-shadow: 0 0 8px rgba(0, 255, 238, .7), 0 0 18px rgba(0, 255, 238, .32); }
+.site-terminal-trigger:focus-visible { color: var(--accent); text-shadow: var(--glow-on); }
 .site-terminal-trigger:focus-visible { border-radius: 2px; outline: 2px solid currentColor; outline-offset: 4px; }
 :root[data-theme="light"] .primary-shell .site-terminal-trigger { color: #25241f; }
-@media (max-width: 400px) { .site-terminal-trigger { right: calc(var(--site-gutter) + 5.4rem); } }
-@media (prefers-reduced-motion: reduce) { .site-terminal-trigger { animation: none; } }
+@media (max-width: 720px) {
+  .site-frame .primary-home-link, .site-terminal-trigger, .sm-scope .primary-menu .sm-toggle { font-size: .86rem; }
+  .site-frame .primary-home-link { gap: 7px; }
+  .site-terminal-trigger { left: calc(var(--site-gutter) + 5.6rem); }
+  .theme-toggle.is-site { right: calc(var(--site-gutter) + 72px); width: 40px; }
+}
+@media (max-width: 350px) {
+  .site-frame .primary-home-link, .site-terminal-trigger, .sm-scope .primary-menu .sm-toggle { font-size: .79rem; }
+  .site-terminal-trigger { left: calc(var(--site-gutter) + 5.15rem); }
+}
+@media (prefers-reduced-motion: reduce) { .site-terminal-trigger, .theme-toggle.is-site { animation: none; } }
+/* On the other pages the menu has the one colour of the site, and is never washed over. */
+:root:not(:has(.gateway-page)) .primary-menu.primary-menu { --sm-accent: var(--accent) !important; }
 
-/* The terminal window over a page. */
+/* The terminal window over a page. Only the switch for light and dark stays in reach above it. */
 html.has-site-terminal { overflow: hidden; }
-.site-terminal { --accent: #00ffee; background: rgba(0, 0, 0, .62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color-scheme: dark; inset: 0; position: fixed; z-index: 95; animation: siteTerminalIn .2s ease both; }
+.site-terminal { -webkit-backdrop-filter: blur(14px); animation: siteTerminalIn .3s ease both; backdrop-filter: blur(14px); background: rgb(0 0 0 / .56); inset: 0; position: fixed; z-index: 91; }
+.site-terminal .mg-terminal { animation: siteWindowIn .6s cubic-bezier(.16, 1, .3, 1) backwards; }
 @keyframes siteTerminalIn { from { opacity: 0; } }
+@keyframes siteWindowIn { from { opacity: 0; transform: translateY(22px) scale(.965); } }
 /* Closing: the window shrinks back as the backdrop fades. */
-.site-terminal.is-closing { animation: siteTerminalOut .26s ease-out forwards; pointer-events: none; }
-.site-terminal.is-closing .mg-terminal { animation: mgWindowOut .26s ease-out forwards; }
+.site-terminal.is-closing { animation: siteTerminalOut .28s ease-out forwards; pointer-events: none; }
+.site-terminal.is-closing .mg-terminal { animation: siteWindowOut .28s ease-out forwards; }
 @keyframes siteTerminalOut { to { opacity: 0; } }
-.site-terminal .mg-term { padding-bottom: 28px; padding-top: 28px; }
-.site-terminal .mg-terminal.is-max { height: calc(100dvh - 120px); }
-@media (max-width: 720px) { .site-terminal .mg-term { padding: 12px 8px 14px; } }
+@keyframes siteWindowOut { to { opacity: 0; transform: translateY(12px) scale(.965); } }
 /* Minimised: the page is usable again and only the pill stays. */
-.site-terminal.is-minimised { animation: none; backdrop-filter: none; -webkit-backdrop-filter: none; background: none; pointer-events: none; }
-.site-terminal.is-minimised .mg-term-links { display: none; }
-.site-terminal.is-minimised .mg-term-pill { animation: none; bottom: 22px; box-shadow: 0 8px 30px rgba(0, 0, 0, .5); left: 50%; margin: 0; pointer-events: auto; position: fixed; top: auto; transform: translateX(-50%); }
-@media (prefers-reduced-motion: reduce) { .site-terminal, .site-terminal.is-closing, .site-terminal.is-closing .mg-terminal { animation: none; } }
+.site-terminal.is-minimised { -webkit-backdrop-filter: none; animation: none; backdrop-filter: none; background: none; pointer-events: none; }
+.site-terminal.is-minimised .mg-terminal { animation: none; }
+.site-terminal .mg-term { --below: 10px; }
+@media (min-width: 721px) and (min-height: 561px) { .site-terminal .mg-terminal { --h: clamp(340px, 100dvh - 170px, max(780px, 66dvh)); } }
+@media (max-width: 720px) { .site-terminal .mg-term-pill { bottom: 24px; } }
+@media (prefers-reduced-motion: reduce) { .site-terminal, .site-terminal.is-closing, .site-terminal .mg-terminal, .site-terminal.is-closing .mg-terminal { animation: none; } }

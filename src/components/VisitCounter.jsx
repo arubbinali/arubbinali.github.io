@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from "react";
-import BreathingControl from "./BreathingControl";
 import "./visitCounter.css";
 
 const VISITS_API = "https://visits.doaor.com/";
@@ -38,7 +37,7 @@ function RollingCount({ value }) {
   </strong>;
 }
 
-export default function VisitCounter({ stage, still }) {
+export default function VisitCounter() {
   const [counts, setCounts] = useState(cachedCounts);
   const [statsOpen, setStatsOpen] = useState(false);
   const counterRef = useRef(null);
@@ -113,6 +112,5 @@ export default function VisitCounter({ stage, still }) {
         </div>
       </div>
     </div>
-    <BreathingControl stage={stage} still={still} />
   </div>;
 }

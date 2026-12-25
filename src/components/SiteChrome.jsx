@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import "./siteChrome.css";
 import { ThemeParticleRain } from "./ThemeParticleRain";
-import { lockedSection } from "../data/comingSoon.mjs";
+import { lockOf as lockedSection } from "../data/locks.mjs";
 
 const THEMES = [
   { id: "dark", label: "Dark", note: "The original" },

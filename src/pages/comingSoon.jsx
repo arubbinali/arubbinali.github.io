@@ -1,16 +1,15 @@
 import React, { useEffect } from "react";
-import { Link } from "react-router-dom";
-import PrimaryShell from "../components/PrimaryShell";
+import { FiLock } from "react-icons/fi";
+import { PageHead, Pill } from "../components/Page";
 import "./comingSoon.css";
 
 export default function ComingSoon({ title }) {
   useEffect(() => { document.title = `${title} is coming soon | doaor`; }, [title]);
-  return <main className="App primary-shell-host coming-soon-page">
-    <PrimaryShell current={title} />
-    <div className="coming-soon-copy">
-      <h1>{title}</h1>
-      <p>Coming soon.</p>
-      <nav aria-label="Pages that are open"><Link to="/works/projects.html">View my works</Link><Link to="/">Home</Link></nav>
+  return <main className="page soon" id="top">
+    <PageHead title={title} />
+    <div className="page-body soon-body">
+      <p><FiLock aria-hidden="true" />Coming soon.</p>
+      <nav className="pills" aria-label="Pages that are open"><Pill href="/works/projects.html">View my works</Pill><Pill href="/">Home</Pill></nav>
     </div>
   </main>;
 }

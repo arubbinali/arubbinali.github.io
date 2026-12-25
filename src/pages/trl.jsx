@@ -7,7 +7,6 @@ import NotesPanel from "../features/trl/NotesPanel";
 import TimezonePanel from "../features/trl/TimezonePanel";
 import TRLContextMenu from "../features/trl/TRLContextMenu";
 import WidgetFrame from "../features/trl/WidgetFrame";
-import PrimaryShell from "../components/PrimaryShell";
 import { calculate } from "../features/trl/mathEngine";
 import { readLocalValue, writeLocalValue } from "../features/trl/storage";
 import useWidgetLayout from "../features/trl/useWidgetLayout";
@@ -70,7 +69,7 @@ function TRLPage() {
   useEffect(() => {
     const previousTitle = document.title;
     const motionTimers = motionTimersRef.current;
-    document.title = "TRL — doaor";
+    document.title = "TRL | doaor";
     document.body.classList.add("trl-page-active");
     const focusTimer = window.setTimeout(() => calculatorInputRef.current?.focus(), 80);
     return () => {
@@ -232,7 +231,6 @@ function TRLPage() {
 
   return (
     <div className="trl-app primary-shell-host" onContextMenu={(event) => openContextMenu(event)}>
-      <PrimaryShell />
       <main className={`trl-workspace ${layoutReady ? "is-ready" : ""} ${expandedWidget ? "has-expanded" : ""}`} ref={boardRef}>
         {!visibleWidgetIds.length && (
           <div className="trl-empty-workspace">

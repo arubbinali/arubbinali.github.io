@@ -1,47 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
-import PrimaryMenu from "../components/PrimaryMenu";
-import PrimaryHomeLink from "../components/PrimaryHomeLink";
-import DarkVeilPresets from "../components/DarkVeilPresets";
-import MagicBento from "../@/components/MagicBento";
+import { FiRefreshCw } from "react-icons/fi";
+import { PageFoot, PageHead, useRise } from "../components/Page";
 import TrafficChart, { AnimatedNumber } from "../components/TrafficChart";
 import { cachedTraffic, fetchTraffic, normalizeTraffic, TRAFFIC_RANGES } from "../data/traffic";
-import "./gateway.css";
 import "./stats.css";
-import "./stats-overrides.css";
-import "./stats-experiment.css";
 
 const RANGES = TRAFFIC_RANGES;
-function StatsMagicBento({ counts, points, range, period, loading, mode, error, updated }) {
-  const [accent, setAccent] = useState("#8ea1ff");
-  const latest = useRef(accent);
-  const timer = useRef(0);
-  useEffect(() => {
-    const receive = (event) => {
-      latest.current = event.detail;
-      if (timer.current) return;
-      timer.current = window.setTimeout(() => {
-        timer.current = 0;
-        setAccent(latest.current);
-      }, 70);
-    };
-    window.addEventListener("doaor:pillar-accent", receive);
-    return () => {
-      window.removeEventListener("doaor:pillar-accent", receive);
-      window.clearTimeout(timer.current);
-    };
-  }, []);
-  const items = [
-    { content: <div className="stats-bento-summary"><span>Total views</span><strong><AnimatedNumber value={counts.pageLoads} /></strong><small>Every page load, including returns.</small></div> },
-    { content: <div className="stats-bento-summary"><span>Total visits</span><strong><AnimatedNumber value={counts.visits} /></strong><small>One visit per browser session.</small></div> },
-    { content: <TrafficChart label="Views" value={counts.pageLoads} points={points} metric="views" mode={mode} range={range} loading={loading} transitionKey={updated?.getTime()} />, colSpan: 2, rowSpan: 2 },
-    { content: <TrafficChart label="Visits" value={counts.visits} points={points} metric="visits" mode={mode} range={range} loading={loading} transitionKey={updated?.getTime()} />, colSpan: 2, rowSpan: 2 },
-    { content: <div className="stats-bento-summary"><span>During this window</span><strong><AnimatedNumber value={points.length > 1 ? Math.max(0, points.at(-1).views - points[0].views) : null} prefix="+" /></strong><small>Views between the first and last record.<br />{period}</small></div> },
-    { content: <div className="stats-bento-summary"><span className="traffic-status"><i />{loading && !points.length ? "" : error ? "Connection unavailable" : "Connected"}</span><strong><AnimatedNumber value={points.length || null} /></strong><small>Recorded points{updated && <><br />Updated {updated.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"})}</>}</small></div> },
-  ];
-  return <section className="stats-magic-bento" aria-label="Traffic statistics">
-    <MagicBento items={items} columns={4} rowHeight={200} gap={12} radius={20}
-      glowColor={accent} enableBorderGlow enableSpotlight spotlightRadius={300} clickEffect intro />
-  </section>;
+const FORMS = [["area", "Area"], ["line", "Line"], ["bars", "Intervals"]];
+
+// One of a few, as words with a line under the one that is chosen.
+function Choice({ label, of, value, onChange }) {
+  return <div className="choice" role="group" aria-label={label}>{of.map(([key, name]) => <button type="button" key={key} aria-pressed={value === key} onClick={() => onChange(key)}>{name}</button>)}</div>;
 }
 
 export default function Stats() {
@@ -85,24 +54,30 @@ export default function Stats() {
     return () => controller.abort();
   }, [range, refresh]);
 
+  const page = useRef(null);
+  useRise(page);
   const period = RANGES.find(([key]) => key === displayRange)?.[1];
-  return <main className="stats-page">
-    <div className="stats-background" aria-hidden="true"><DarkVeilPresets /></div>
-    <PrimaryHomeLink />
-    <PrimaryMenu current="stats" />
-    <section className="stats-shell">
-      <div className="stats-heading">
-        <h1>A quiet look at<br /><span>who passed through.</span></h1>
-        <div className="stats-heading-note">The small signals of a living space. Explore how the story unfolds.</div>
-      </div>
-      <div className="traffic-toolbar">
-        <div className="traffic-segment" role="group" aria-label="Traffic period">{RANGES.map(([key,label]) => <button type="button" key={key} aria-pressed={range === key} onClick={() => setRange(key)}>{label}</button>)}</div>
-        <div className="traffic-segment" role="group" aria-label="Graph representation">{[["line","Line"],["area","Area"],["bars","Intervals"]].map(([key,label]) => <button type="button" key={key} aria-pressed={mode === key} onClick={() => setMode(key)}>{label}</button>)}</div>
-        <button type="button" className="traffic-refresh" disabled={loading} aria-busy={loading} onClick={() => setRefresh(value => value + 1)}>↻ Refresh</button>
-      </div>
-      {error && <p className="traffic-error" role="status">Could not update this period. {hasData.current ? `Showing the last available ${period.toLowerCase()} history.` : 'Any totals shown are the last available values.'} Try Refresh to reconnect.</p>}
-      <StatsMagicBento counts={counts} points={points} range={displayRange} period={period} loading={loading}
-        mode={mode} error={error} updated={updated} />
-    </section>
+  const added = points.length > 1 ? Math.max(0, points.at(-1).views - points[0].views) : null;
+  const number = (value, prefix) => (value == null && !loading ? "–" : <AnimatedNumber value={value} prefix={prefix} />);
+  const chart = { points, mode, range: displayRange, loading, transitionKey: updated?.getTime() };
+  return <main className="page stats" id="top" ref={page}>
+    <PageHead title="Stats">A quiet look at who passed through. The small signals of a living space, exactly as they were counted.</PageHead>
+    <dl className="stats-numbers">
+      <div><dt>Views</dt><dd>{number(counts.pageLoads)}</dd><dd>Every page load, including returns.</dd></div>
+      <div><dt>Visits</dt><dd>{number(counts.visits)}</dd><dd>One visit per browser session.</dd></div>
+      <div><dt>{displayRange === "all" ? "Views on record" : `Last ${period}`}</dt><dd>{number(added, "+")}</dd><dd>Between the first and the last record.</dd></div>
+      <div><dt>Records</dt><dd>{number(points.length || null)}</dd><dd>{error ? "Not connected right now." : updated ? `Updated ${updated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "Connecting"}</dd></div>
+    </dl>
+    <div className="stats-tools" data-rise="">
+      <Choice label="Traffic period" of={RANGES} value={range} onChange={setRange} />
+      <Choice label="Graph representation" of={FORMS} value={mode} onChange={setMode} />
+      <button type="button" className="pill" disabled={loading} aria-busy={loading} onClick={() => setRefresh((value) => value + 1)}><FiRefreshCw aria-hidden="true" />Refresh</button>
+    </div>
+    {error && <p className="stats-error" role="status">Could not update this period. {hasData.current ? `Showing the last available ${period.toLowerCase()} history.` : "Any totals shown are the last available values."} Try Refresh to reconnect.</p>}
+    <div className="stats-charts">
+      <section data-rise=""><TrafficChart label="Views" value={counts.pageLoads} metric="views" {...chart} /></section>
+      <section data-rise="" style={{ "--i": 1 }}><TrafficChart label="Visits" value={counts.visits} metric="visits" {...chart} /></section>
+    </div>
+    <PageFoot />
   </main>;
 }

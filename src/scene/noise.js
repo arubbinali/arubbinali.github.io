@@ -4,7 +4,7 @@ import {
   UnsignedByteType,
 } from "three/webgpu";
 import {
-  Fn, Loop, abs, cos, dot, exp, float, floor, fract, int, ivec3, max, mix, mod, normalize, pow, screenCoordinate, select, sin, smoothstep, uint, uniform, uv, uvec2, uvec3, vec2, vec3, vec4,
+  Fn, Loop, abs, cos, dot, exp, float, floor, fract, int, ivec3, max, mix, mod, normalize, pow, screenCoordinate, sin, smoothstep, sqrt, uint, uniform, uv, uvec2, uvec3, vec2, vec3, vec4,
 } from "three/tsl";
 
 // PCG: an integer hash, so every browser and both renderers get the same numbers.
@@ -56,13 +56,9 @@ const layered = (name, seedStep, shape) => Fn(([p, cells, octaves, gain, seed]) 
   inputs: [{ name: "p", type: "vec2" }, { name: "cells", type: "vec2" }, { name: "octaves", type: "int" }, { name: "gain", type: "float" }, { name: "seed", type: "float" }],
 });
 const plainLayers = layered("plainLayers", 13, (n) => n);
-const creaseLayers = layered("creaseLayers", 17, (n) => pow(max(float(1).sub(abs(n).mul(2.6)), 0), 2.2));
 
 // `cells` is [along, across]: unequal numbers give streaks.
 export const fbm = (p, cells, octaves, gain, seed) => plainLayers(p, vec2(...cells), count(octaves), float(gain), float(seed));
-
-// Thin bright creases: where the noise crosses zero.
-export const ridged = (p, cells, octaves, gain, seed) => creaseLayers(p, vec2(...cells), count(octaves), float(gain), float(seed));
 
 // Soft repeating noise in all four channels, for drifting, tearing and rough edges. With
 // fewer layers it is as smooth as silk.
@@ -87,10 +83,21 @@ class Baked {
 
   get texture() { return this.target.texture; }
 
-  draw(renderer) {
-    renderer.setRenderTarget(this.target);
-    this.quad.render(renderer);
-    renderer.setRenderTarget(null);
+  // Strip by strip, each once the one before is `finished`: something else is moving on the screen
+  // meanwhile, and gets its turn in between.
+  async draw(renderer, strips, finished) {
+    const { width, height, scissor } = this.target;
+    renderer.setScissorTest(strips > 1);
+    for (let i = 0, from = 0; i < strips; i += 1) {
+      const to = Math.round(((i + 1) * height) / strips);
+      scissor.set(0, from, width, to - from);
+      renderer.setRenderTarget(this.target);
+      this.quad.render(renderer);
+      renderer.setRenderTarget(null);
+      from = to;
+      await finished();
+    }
+    renderer.setScissorTest(false);
     this.quad.material.dispose();
   }
 }
@@ -106,26 +113,6 @@ export function bake(width, height, fragment, { mipmaps = true, wrap = RepeatWra
   material.depthTest = false;
   material.depthWrite = false;
   return new Baked(target, material);
-}
-
-// Gas in orbit. Across the texture is once along the orbit, up is outward, and the
-// streaks are already in it, so a texel covers a square patch of the disc.
-// r: clouds, g: streaks, b: fine fibres, a: how the clouds rise toward the light.
-export function bakeFlow(width, anisotropy) {
-  const texel = 2 / width;
-  const fragment = Fn(() => {
-    const p = uv().toVar();
-    const wave = fbm(p, [3, 6], 5, 0.55, 91).toVar();
-    const curl = fbm(p, [5, 22], 4, 0.6, 57).toVar();
-    const q = p.add(vec2(curl.mul(0.06), wave.mul(0.075).add(curl.mul(0.012)))).toVar();
-    const cloudAt = (v) => fbm(v, [3, 11], 7, 0.6, 3);
-    const clouds = cloudAt(q).toVar();
-    const streaks = fbm(q, [5, 58], 5, 0.7, 21).mul(1.75).add(0.5);
-    const fibres = fbm(q.add(vec2(0, curl.mul(0.006))), [11, 190], 3, 0.85, 41).mul(1.9).add(0.5);
-    const rise = clouds.sub(cloudAt(q.sub(vec2(0, texel * 6)))).mul(7).add(0.5);
-    return vec4(clouds.mul(1.5).add(0.5), streaks, fibres, rise);
-  })();
-  return bake(width, width / 2, fragment, { anisotropy });
 }
 
 export const pcg3 = Fn(([p]) => {
@@ -166,38 +153,29 @@ const plain3 = layered3("plain3", (n) => n);
 const crease3 = layered3("crease3", (n) => pow(max(float(1).sub(abs(n).mul(2.6)), 0), 4));
 const layers3 = (p, octaves, gain, kind = plain3) => kind(p, count(octaves), float(gain));
 
-// The whole sky folded into one square (an octahedron laid flat), so there are no poles.
-export const foldSky = Fn(([d]) => {
-  const n = d.div(abs(d.x).add(abs(d.y)).add(abs(d.z))).toVar();
-  const lower = vec2(float(1).sub(abs(n.y)), float(1).sub(abs(n.x))).mul(vec2(select(n.x.lessThan(0), float(-1), float(1)), select(n.y.lessThan(0), float(-1), float(1))));
-  return select(n.z.lessThan(0), lower, n.xy).mul(0.498).add(0.5);
-}).setLayout({ name: "foldSky", type: "vec2", inputs: [{ name: "d", type: "vec3" }] });
-
-const unfoldSky = (p) => {
-  const q = p.sub(0.5).div(0.498).toVar();
-  const z = float(1).sub(abs(q.x)).sub(abs(q.y)).toVar();
-  const back = max(z.negate(), 0);
-  return normalize(vec3(q.x.sub(select(q.x.lessThan(0), back.negate(), back)), q.y.sub(select(q.y.lessThan(0), back.negate(), back)), z));
-};
-
-// Smoke far behind the hole: a band of lit cloud, torn filaments, and black gaps.
-export function bakeSky(size) {
+// Smoke far behind it all: a band of lit cloud, torn filaments, and black gaps. Only the part of
+// the sky that is ever seen, in as many points as a fine screen has. The three directions are
+// the way the camera looks, and half the width and height of what it sees.
+export const SKY = 1.6; // its width to its height
+const AHEAD = [-0.373, 0.923, -0.098], RIGHT = [0.503, 0.19, -0.121], UP = [0.058, 0.059, 0.334], MARGIN = 1.12;
+export function bakeSky(share) {
   const fragment = Fn(() => {
-    const d = unfoldSky(uv()).toVar();
+    const p = uv().mul(2).sub(1).mul(MARGIN).toVar();
+    const d = normalize(vec3(...AHEAD).add(vec3(...RIGHT).mul(p.x)).add(vec3(...UP).mul(p.y))).toVar();
     const band = dot(d, normalize(vec3(0.42, 0.55, 0.72))).toVar();
     const warp = vec3(0).toVar();
     Loop({ start: int(0), end: count(3), type: "int", condition: "<", name: "k" }, ({ k }) => {
-      warp.element(k).assign(layers3(d.mul(2.3).add(vec3(0, 31, 67).element(k)), 5, 0.6));
+      warp.element(k).assign(layers3(d.mul(2.3).add(vec3(0, 31, 67).element(k)), 6, 0.6));
     });
     const q = d.mul(2.4).add(warp.mul(0.85)).toVar();
-    const cloud = layers3(q, 9, 0.62).mul(1.75).add(0.5).toVar();
-    const lines = layers3(q.mul(1.9).add(warp.mul(0.5)), 7, 0.68, crease3).toVar();
-    const dust = smoothstep(0.3, 0.62, layers3(d.mul(3.4).add(warp.mul(1.3)).add(11), 7, 0.64).mul(1.6).add(0.5)).toVar();
+    const cloud = layers3(q, 12, 0.62).mul(1.75).add(0.5).toVar();
+    const lines = layers3(q.mul(1.9).add(warp.mul(0.5)), 10, 0.68, crease3).toVar();
+    const dust = smoothstep(0.3, 0.62, layers3(d.mul(3.4).add(warp.mul(1.3)).add(11), 10, 0.64).mul(1.6).add(0.5)).toVar();
     const spread = exp(band.add(warp.x.mul(0.6)).div(0.36).pow(2).negate()).toVar();
     const patches = smoothstep(0.42, 0.85, layers3(d.mul(1.5).add(warp.mul(0.4)).add(91), 3, 0.5).mul(1.6).add(0.5));
     const smoke = pow(max(cloud, 0), 3.6).mul(spread.mul(1.25).add(0.05));
     const threads = lines.mul(lines).mul(patches).mul(max(cloud, 0)).mul(spread.mul(2.6).add(0.5)).mul(2.2);
-    return vec4(vec3(smoke.add(threads).mul(dust.mul(0.93).add(0.07)).mul(0.6)), 1);
+    return vec4(vec3(sqrt(smoke.add(threads).mul(dust.mul(0.93).add(0.07)).mul(0.6))), 1); // the root, for finer steps in the dark
   })();
-  return bake(size, size, fragment, { mipmaps: false, wrap: ClampToEdgeWrapping, format: RedFormat });
+  return bake(Math.round(3072 * share), Math.round(1920 * share), fragment, { mipmaps: false, wrap: ClampToEdgeWrapping, format: RedFormat });
 }

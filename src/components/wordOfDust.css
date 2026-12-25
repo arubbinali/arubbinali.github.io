@@ -1,0 +1,19 @@
+/* The word of the main page, out of dust (WordOfDust.jsx). While that comes in from all over the
+   screen it is over the page, and under everything that can be opened on it. */
+.word-of-dust { inset: 0; overflow: hidden; pointer-events: none; position: fixed; z-index: 1; }
+.word-of-dust canvas { display: block; filter: var(--dust-turn, none); height: 100%; inset: 0; position: absolute; width: 100%; }
+
+/* When somebody has just arrived, the rest of the page waits for the word, and then comes in
+   around it: from the middle outwards. */
+.gateway-page[data-rest] :is(.mg-mode, .theme-toggle.is-gateway, .primary-menu .sm-toggle, .mg-logos, .mg-cta a, .scene-rail, .scene-facts, .scene-hint, .directory-toggle, .gateway-visit-counters) { animation: restIn 1.5s cubic-bezier(.16, 1, .3, 1) var(--after, 0s) backwards; }
+.gateway-page[data-rest="wait"] :is(.mg-mode, .theme-toggle.is-gateway, .primary-menu .sm-toggle, .mg-logos, .mg-cta a, .scene-rail, .scene-facts, .scene-hint, .directory-toggle, .gateway-visit-counters) { animation: none; opacity: .002; }
+.gateway-page[data-rest] .mg-cta { animation: none; }
+.gateway-page[data-rest] .mg-logos { --after: .05s; }
+.gateway-page[data-rest] .mg-cta a { --after: calc(.1s + var(--away, 0) * .07s); }
+.gateway-page[data-rest] .mg-cta a:is(:nth-child(2), :nth-child(4)) { --away: 1; }
+.gateway-page[data-rest] .mg-cta a:is(:first-child, :last-child) { --away: 2; }
+.gateway-page[data-rest] :is(.mg-mode, .theme-toggle.is-gateway, .primary-menu .sm-toggle) { --after: .3s; --from: 0 -10px; }
+.gateway-page[data-rest] .scene-hint { --after: .4s; }
+.gateway-page[data-rest] .scene-rail { --after: .45s; --from: 12px 0; }
+.gateway-page[data-rest] :is(.directory-toggle, .gateway-visit-counters, .scene-facts) { --after: .5s; }
+@keyframes restIn { from { opacity: .002; translate: var(--from, 0 12px); } }

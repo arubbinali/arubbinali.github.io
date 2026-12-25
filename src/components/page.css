@@ -1,0 +1,173 @@
+/* What every page but the main one is made of. Type, lines and the one colour are those of the
+   directory on the main page. Light mode needs nothing here: see theme.css. */
+:root { --ink: #f4f5f8; --ink-soft: rgb(244 245 248 / .82); --ink-dim: rgb(244 245 248 / .64); --rule: rgb(244 245 248 / .18); --ease-out: cubic-bezier(.16, 1, .3, 1); --page-font: "Montserrat", "Helvetica Neue", Arial, sans-serif; }
+
+/* The clouds lie behind the page, and in front of nothing but the ground. */
+#root { isolation: isolate; }
+
+/* The page's own scrollbar. It is hardly there until something moves. */
+html:has(.site-frame) { color-scheme: dark; scrollbar-width: none; }
+html:has(.site-frame)::-webkit-scrollbar { display: none; }
+.scroll-bar { bottom: 0; position: fixed; right: 0; top: 0; touch-action: none; width: 14px; z-index: 87; }
+.scroll-bar i { background: rgb(244 245 248 / .2); border-radius: 99px; display: block; margin: 0 3px 0 auto; transition: background-color .4s ease, width .3s ease; width: 4px; }
+.scroll-bar[data-on] i { background: rgb(244 245 248 / .46); }
+.scroll-bar:is(:hover, [data-held]) i { background: rgb(244 245 248 / .7); width: 7px; }
+.scroll-bar[data-none] { display: none; }
+@media (hover: none) { .scroll-bar { pointer-events: none; } .scroll-bar i { margin-right: 2px; opacity: 0; transition: background-color .4s ease, opacity .5s ease; width: 3px; } .scroll-bar[data-on] i { opacity: 1; } }
+
+/* The header lies on a shade as soon as there is something under it. */
+.site-frame-shade { -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); background: linear-gradient(rgb(0 0 0 / .94) 34%, rgb(0 0 0 / .74)); height: 112px; inset: 0 0 auto; mask-image: linear-gradient(#000 60%, transparent); pointer-events: none; position: fixed; z-index: 40; }
+@supports (animation-timeline: scroll()) {
+  .site-frame-shade { animation: frameShadeIn linear both; animation-range: 0 140px; animation-timeline: scroll(root); }
+  @keyframes frameShadeIn { from { opacity: 0; } }
+}
+
+.page { box-sizing: border-box; color: var(--ink); overflow-wrap: break-word; font-family: var(--page-font); font-size: 1rem; isolation: isolate; line-height: 1.7; margin: 0 auto; max-width: 1680px; min-height: 100vh; min-height: 100svh; padding: clamp(118px, 17svh, 184px) var(--site-gutter) 0; text-align: left; }
+:where(.page *, .page *::before, .page *::after) { box-sizing: border-box; }
+:where(.page) :where(h1, h2, h3, p, ul, dl, dd) { margin: 0; }
+:where(.page) :where(ul) { list-style: none; padding: 0; }
+:where(.page) :where(p) { text-wrap: pretty; }
+:where(.page) :where(h1, h2, h3) { text-wrap: balance; }
+.page :is(p, dd) > a:not(.pill) { color: inherit; text-decoration: underline; text-decoration-color: rgb(244 245 248 / .38); text-decoration-thickness: 1px; text-underline-offset: .28em; transition: color .25s ease, text-decoration-color .25s ease; }
+.page :is(p, dd) > a:not(.pill):is(:hover, :focus-visible) { color: var(--accent); text-decoration-color: currentColor; }
+:is(.page, .site-frame, .viewer) :is(a, button, summary, input, [tabindex]):focus-visible { border-radius: 3px; outline: 2px solid var(--accent); outline-offset: 4px; }
+
+/* The top of a page: the way to it, like the path in the directory, ends in its name. */
+.page-head { column-gap: clamp(32px, 6vw, 120px); display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.page-way { animation: pageIn .9s var(--ease-out) backwards; display: flex; flex-wrap: wrap; font-size: 1.02rem; font-weight: 500; grid-column: 1 / -1; letter-spacing: -.01em; line-height: 1.4; }
+.page-way a { color: var(--ink-dim); padding: 9px 0; text-decoration: none; transition: color .25s ease; }
+.page-way a::after { color: rgb(244 245 248 / .42); content: "/"; font-weight: 400; margin: 0 .55em; }
+.page-way a:is(:hover, :focus-visible) { color: var(--accent); }
+.page-head h1 { font-size: min(12.2vw, clamp(2.9rem, 7vw, 6.7rem)); line-height: 1.04; margin-left: -.05em; padding-bottom: .1em; }
+.page-head > p { align-self: end; animation: pageIn 1.1s var(--ease-out) .14s backwards; color: var(--ink-soft); font-size: clamp(1rem, .5vw + .82rem, 1.2rem); line-height: 1.65; max-width: 44ch; padding-bottom: 1.1rem; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(-16px); } }
+
+/* Beside the text: where you are on the page. */
+.page-body { animation: pageIn 1.2s var(--ease-out) .2s backwards; border-top: 1px solid var(--rule); display: grid; gap: clamp(40px, 6.4vw, 128px); grid-template-columns: 226px minmax(0, 1fr); margin-top: clamp(34px, 5vh, 58px); padding-top: clamp(38px, 5.4vh, 64px); }
+.page-side { align-self: start; position: sticky; top: 124px; }
+.page-tree { --row: 31px; --step: 23px; font-size: .9rem; font-weight: 500; }
+.page-tree li { height: var(--row); line-height: 1.3; padding-left: calc(var(--depth) * var(--step)); position: relative; }
+.page-tree a { align-items: center; color: rgb(244 245 248 / .74); display: inline-flex; gap: 11px; height: 100%; max-width: 100%; text-decoration: none; transition: color .3s ease, transform .5s var(--ease-out); white-space: nowrap; }
+.page-tree span { overflow: hidden; padding: .2em 0; text-overflow: ellipsis; }
+.page-tree a::before { background: currentColor; border-radius: 50%; content: ""; flex: none; height: 4px; margin: 0 1.5px; opacity: .75; transition: box-shadow .35s ease; width: 4px; }
+.page-tree [data-folder] > a { color: var(--ink); font-weight: 600; }
+.page-tree [data-folder] > a::before { background: none; border: 1.5px solid currentColor; height: 7px; margin: 0; opacity: 1; width: 7px; }
+.page-tree a:is(:hover, :focus-visible) { color: var(--accent); }
+.page-tree small { color: var(--ink-dim); font-size: .76rem; font-variant-numeric: tabular-nums; }
+.page-tree li::before, .page-tree li::after { border: solid rgb(244 245 248 / .3); border-radius: 0 0 0 8px; border-width: 0 0 1px 1px; bottom: calc(var(--row) / 2); content: ""; height: calc(var(--up) * var(--row) - 6px); left: calc((var(--depth) - 1) * var(--step) + 3px); pointer-events: none; position: absolute; width: calc(var(--step) - 7px); }
+.page-tree li::before { animation: treeLineIn .8s cubic-bezier(.4, 0, .1, 1) calc(.45s + var(--i) * .05s) backwards; }
+.page-tree li:first-child::before, .page-tree li:first-child::after { display: none; }
+.page-tree li::after { border-color: var(--accent); border-width: 0 0 1.5px 1.5px; clip-path: inset(0 0 100% 0); transition: clip-path .4s ease; z-index: 1; }
+.page-tree [data-way]::after { clip-path: inset(0); transition: clip-path .6s cubic-bezier(.4, 0, .1, 1) calc((var(--depth) - 1) * .16s); }
+.page-tree [data-at] > a { color: var(--accent); transform: translateX(5px); }
+.page-tree [data-at] > a::before { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 24%, transparent); }
+@keyframes treeLineIn { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+
+/* Buttons, as on the main page: one kind only, filled, without a border. */
+.pills { display: flex; flex-wrap: wrap; gap: 10px; }
+.pill { align-items: center; background: var(--ink); border: 0; border-radius: 999px; color: #050607; cursor: pointer; display: inline-flex; font: 600 .9rem/1 var(--page-font); gap: .65em; letter-spacing: -.01em; min-height: 44px; padding: 0 1.25rem; text-decoration: none; transition: background-color .3s ease; white-space: nowrap; }
+.pill svg { flex: none; height: 1.08em; transition: transform .5s var(--ease-out); width: 1.08em; }
+.pill:is(:hover, :focus-visible) { background: var(--accent); }
+.pill:hover svg { transform: translateX(3px); }
+.pill:is(a[target], [data-up]):hover svg { transform: translate(2px, -2px); }
+.pill.pill:focus-visible { border-radius: 999px; }
+
+/* One of a few, as words with a line under the one that is chosen. */
+.choice { display: flex; gap: 24px; }
+.choice button { background: none; border: 0; color: var(--ink-dim); cursor: pointer; font: 500 .96rem/1 var(--page-font); letter-spacing: -.01em; min-height: 44px; padding: 0; position: relative; transition: color .3s ease; white-space: nowrap; }
+.choice button::after { background: var(--accent); bottom: 7px; content: ""; height: 1.5px; left: 0; position: absolute; right: 0; transform: scaleX(0); transform-origin: 100% 50%; transition: transform .5s var(--ease-out); }
+.choice button:is(:hover, :focus-visible) { color: var(--accent); }
+.choice button[aria-pressed="true"] { color: var(--ink); }
+.choice button[aria-pressed="true"]::after { transform: none; transform-origin: 0 50%; }
+
+/* What comes into view rises into its place, once. */
+[data-rise="wait"] { opacity: 0; transform: translateY(26px); }
+[data-rise="up"] { opacity: 1; transform: none; transition: opacity .9s ease calc(var(--i, 0) * .07s), transform 1.2s var(--ease-out) calc(var(--i, 0) * .07s); }
+
+/* The end of a page. */
+.page-foot { border-top: 1px solid var(--rule); display: grid; font-size: .92rem; font-weight: 500; gap: 40px clamp(28px, 5vw, 90px); grid-template-columns: repeat(4, auto) minmax(0, 1fr); margin-top: clamp(110px, 15vw, 210px); padding: 44px 0 calc(56px + env(safe-area-inset-bottom)); }
+.page-foot h2 { font-size: 1.02rem; font-weight: 600; letter-spacing: -.01em; margin-bottom: 6px; }
+.page-foot li a { color: var(--ink-soft); display: block; padding: 6px 0; text-decoration: none; transition: color .2s ease, transform .5s var(--ease-out); }
+.page-foot li a:is(:hover, :focus-visible) { color: var(--accent); transform: translateX(6px); }
+.page-foot .lock, .site-search-found .lock { margin-left: .55em; opacity: .7; vertical-align: -.06em; }
+.page-foot-end { align-items: flex-end; color: var(--ink-dim); display: flex; flex-direction: column; justify-content: space-between; text-align: right; }
+
+/* The pages of My works, in the header. The line glides from one to the other. */
+.site-tabs { animation: primaryMenuIn 1.2s var(--ease-out) .1s backwards; display: flex; font: 500 .95rem/1.2 var(--page-font); gap: clamp(18px, 2vw, 32px); left: 50%; letter-spacing: -.02em; position: fixed; top: var(--site-header-top); transition: opacity .3s ease; translate: -50%; white-space: nowrap; z-index: 88; }
+.site-tabs a { align-items: center; color: var(--ink-dim); display: flex; min-height: 44px; text-decoration: none; transition: color .3s ease; }
+.site-tabs a:is(:hover, :focus-visible) { color: var(--accent); }
+.site-tabs a[aria-current] { color: var(--ink); }
+.site-tabs i { background: var(--accent); bottom: 7px; height: 1.5px; left: 0; position: absolute; transform: translateX(var(--from, 0)) scaleX(var(--long, 0)); transform-origin: 0 50%; transition: transform .75s var(--ease-out); width: 1px; }
+
+/* One search for all pages: an icon beside the moon, that unrolls. */
+.site-search { height: 44px; position: fixed; right: calc(var(--site-gutter) + 126px); top: var(--site-header-top); width: 44px; z-index: 89; }
+.site-search-bar { align-items: center; animation: primaryMenuIn 1.4s var(--ease-out) .55s backwards; border-radius: 999px; box-sizing: border-box; color: #f7f8f9; display: flex; height: 44px; overflow: hidden; position: absolute; right: 0; top: 0; transition: background-color .35s ease, color .25s ease, width .65s var(--ease-out); width: 44px; }
+.site-search-bar > svg { flex: none; height: 19px; margin: 0 12px; pointer-events: none; width: 19px; }
+.site-search:not([data-open]) .site-search-bar:hover { color: var(--accent); }
+.site-search-bar > button { background: none; border: 0; border-radius: 50%; cursor: pointer; inset: 0; padding: 0; position: absolute; }
+.site-search .site-search-bar > button:focus-visible { border-radius: 50%; outline-offset: -4px; }
+.site-search input { appearance: none; background: none; border: 0; color: inherit; flex: 1; font: 500 1rem/1 var(--page-font); letter-spacing: -.01em; min-width: 0; opacity: 0; outline: none !important; padding: 0; transition: opacity .3s ease; }
+.site-search input::-webkit-search-cancel-button { display: none; }
+.site-search input::placeholder { color: rgb(244 245 248 / .6); opacity: 1; }
+.site-search kbd { color: rgb(244 245 248 / .6); font: 500 .76rem/1 var(--page-font); opacity: 0; padding: 0 17px 0 10px; transition: opacity .3s ease; white-space: nowrap; }
+.site-search:is([data-open], [data-leaves]) { z-index: 93; }
+.site-search[data-open] .site-search-bar { background: rgb(244 245 248 / .15); width: min(420px, calc(100vw - 2 * var(--site-gutter) - 230px)); }
+.site-search[data-open] :is(input, kbd) { opacity: 1; transition-delay: .12s; }
+.site-search-found { animation: searchIn .6s var(--ease-out); background: rgb(24 24 24 / .76); border-radius: 22px; box-sizing: border-box; font-family: var(--page-font); max-height: min(560px, calc(100svh - 120px)); overflow-y: auto; overscroll-behavior: contain; padding: 8px; position: absolute; right: 0; scrollbar-color: rgb(244 245 248 / .3) transparent; scrollbar-width: thin; top: 54px; width: min(420px, calc(100vw - 2 * var(--site-gutter))); }
+@keyframes searchIn { from { opacity: 0; transform: translateY(-14px) scale(.985); } }
+.site-search:not([data-open]) .site-search-found { opacity: 0; pointer-events: none; transform: translateY(-8px); transition: opacity .22s ease, transform .26s ease; }
+.site-search-found a { animation: searchRowIn .55s var(--ease-out) calc(var(--i, 0) * 28ms + 40ms) backwards; border-radius: 15px; color: var(--ink); display: block; padding: 11px 14px; text-align: left; text-decoration: none; transition: background-color .2s ease; }
+@keyframes searchRowIn { from { opacity: 0; transform: translateY(10px); } }
+.site-search-found :is(strong, em, span) { display: block; line-height: 1.4; transition: color .2s ease, transform .5s var(--ease-out); }
+.site-search-found strong { font-size: .96rem; font-weight: 600; letter-spacing: -.01em; }
+.site-search-found em { color: var(--ink-soft); font-size: .88rem; font-style: normal; font-weight: 500; padding-top: 2px; }
+.site-search-found span { color: var(--ink-dim); font-size: .8rem; font-weight: 500; padding-top: 2px; }
+.site-search-found a:is(:hover, :focus-visible) { background: rgb(244 245 248 / .06); outline: none !important; }
+.site-search-found a:is(:hover, :focus-visible) strong { color: var(--accent); transform: translateX(5px); }
+.site-search-found p { color: var(--ink-soft); font-size: .92rem; margin: 0; padding: 14px; }
+.site-search-status { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; width: 1px; }
+
+/* The tools of TRL stand below the header. */
+.trl-app.trl-app { padding-top: 78px; }
+
+@media (max-width: 1180px) {
+  .site-tabs { background: linear-gradient(transparent, transparent); left: 0; overflow-x: auto; padding: 0 var(--site-gutter); right: 0; scrollbar-width: none; top: calc(var(--site-header-top) + 46px); translate: none; }
+  .site-tabs::-webkit-scrollbar { display: none; }
+  html:has(.site-tabs) .page { padding-top: clamp(150px, 20svh, 200px); }
+  html:has(.site-tabs) .page-side { top: 158px; }
+  html:has(.site-tabs) .site-frame-shade { background: linear-gradient(rgb(0 0 0 / .95) 66%, rgb(0 0 0 / .8)); height: 164px; mask-image: linear-gradient(#000 68%, transparent); }
+}
+@media (max-width: 980px) {
+  .page-body { grid-template-columns: minmax(0, 1fr); }
+  .page-side { position: static; }
+  .page-tree { --row: 38px; font-size: .96rem; }
+}
+@media (max-width: 720px) {
+  .page-head { grid-template-columns: minmax(0, 1fr); }
+  .page-way { font-size: .92rem; }
+  .page-head h1 { font-size: clamp(2.3rem, 12.2vw, 4.2rem); }
+  .page-head > p { max-width: none; padding: 16px 0 0; }
+  .site-search { right: calc(var(--site-gutter) + 112px); }
+  .site-search-bar > svg { height: 18px; width: 18px; }
+  .site-search[data-open] { left: var(--site-gutter); right: var(--site-gutter); width: auto; }
+  .site-frame:has(.site-search[data-open]) .theme-toggle { opacity: 0; } /* the field lies over it */
+  .site-search[data-open] .site-search-bar { width: 100%; }
+  .site-search-found { width: 100%; }
+  .site-search kbd { display: none; }
+  .choice { gap: 20px; }
+  .choice button { font-size: .92rem; }
+  .pill { font-size: .88rem; padding: 0 1.1rem; }
+  .page-foot { grid-template-columns: 1fr 1fr; }
+  .page-foot-end { align-items: flex-start; gap: 6px; text-align: left; }
+  .page-foot li a { padding: 9px 0; }
+}
+@media (max-width: 350px) {
+  .site-search:not([data-open]) { right: calc(var(--site-gutter) + 104px); }
+  .site-search:not([data-open]) :is(.site-search-bar, .site-search-bar > button) { width: 32px; }
+  .site-search:not([data-open]) { width: 32px; }
+  .site-search:not([data-open]) .site-search-bar > svg { margin: 0 6px; }
+  .theme-toggle.theme-toggle.is-site { width: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page *, .page *::before, .page *::after, .site-search-bar, .site-search-found, .site-search-found a, .site-tabs, .site-tabs * { animation: none !important; transition-delay: 0s !important; transition-duration: .01s !important; }
+}

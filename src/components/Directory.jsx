@@ -1,0 +1,80 @@
+import React, { memo, useEffect, useMemo, useRef, useState } from "react";
+import { useGames } from "../data/games";
+import { placesOf } from "../data/places.mjs";
+import Lock from "../locks/Lock";
+import { useLocks } from "../locks/locks";
+import SiteTree from "./SiteTree";
+import "./directory.css";
+
+export function usePlaces() {
+  const games = useGames();
+  return useMemo(() => placesOf(games), [games]);
+}
+
+// Every page as a plain link, in groups, like folders.
+function PlaceList({ places, at, onAt, open }) {
+  const by = (test) => places.filter(test), child = (parent) => by((place) => place.parent === parent);
+  const page = (id) => places.find((place) => place.id === id);
+  const groups = [
+    ["My works", page("works"), by((place) => place.parent === "works" && !child(place.id).length)],
+    ["Projects", page("projects"), child("projects")],
+    ["Certifications", page("certifications"), child("certifications")],
+    ["Games", page("games"), child("games")],
+    ["This site", null, by((place) => ["about", "stats", "history"].includes(place.id))],
+    [open ? "Unlocked" : "Locked", null, by((place) => place.locked)],
+  ];
+  const watch = (id) => ({ onPointerEnter: () => onAt(id), onFocus: () => onAt(id), "data-at": id === at || undefined });
+  return <div className="place-list" data-pointed={at ? "" : undefined} onPointerLeave={() => onAt(null)} onBlur={() => onAt(null)}>
+    {groups.filter(([, , list]) => list.length).map(([title, head, list], i) => <section key={head?.id || i} style={{ "--i": i }}
+      data-here={at && (head?.id === at || list.some((place) => place.id === at)) ? "" : undefined}>
+      <h3>{head ? <a href={head.route} {...watch(head.id)}>{title}</a> : title}</h3>
+      <ul>{list.map((place) => <li key={place.id}><a href={place.route} {...watch(place.id)}>{place.name}{place.locked && <Lock open={open} label={open ? undefined : "locked"} />}</a></li>)}</ul>
+    </section>)}
+  </div>;
+}
+
+// Where the page you point at is: the folders down to it, what it is, and its address.
+function Way({ places, at, open }) {
+  const place = places.find((one) => one.id === at), way = [];
+  for (let one = place; one; one = places.find((other) => other.id === one.parent)) way.unshift(one);
+  return <div>
+    <p className="place-way"><span>doaor</span>{way.map((one) => <span key={one.id}>{one.name}</span>)}</p>
+    <p className="place-address"><span key={at || ""}>doaor.com{place ? place.route : "/"}{place?.locked && !open && <i><Lock />needs the password</i>}</span></p>
+    <p className="place-line"><span key={at || ""}>{place ? place.line : "Point at a page to see where it is."}</span></p>
+  </div>;
+}
+
+// Some of these need a line more than others. All of them lie here on top of each other, out of
+// sight, so there is always room for the longest and nothing above the line ever moves.
+const Rooms = memo(function Rooms({ places }) { return <div className="place-rooms">{places.map(({ id }) => <Way key={id} places={places} at={id} />)}</div>; });
+
+// The second part of the main page: all pages of the site. It lies at the end of the scroll and
+// waits there, out of sight, until the dust has gone. `away` lets it sink out of the way of the
+// terminal.
+export default function Directory({ stage, places, away }) {
+  const [here, setHere] = useState(false), { open } = useLocks();
+  const [at, setAt] = useState(null); // the page pointed at
+  const root = useRef(null);
+
+  useEffect(() => {
+    let on = false;
+    return stage.watch(() => {
+      const now = stage.landed;
+      if (now === on) return;
+      on = now;
+      setHere(now);
+      if (!now) setAt(null);
+    });
+  }, [stage]);
+  const shown = here && !away;
+
+  return <section className="directory" id="directory" aria-label="Directory: all pages of this site" ref={root} data-here={shown || undefined} data-away={away || undefined} inert={!shown || undefined}>
+    <div className="directory-room"><div className="directory-inner">
+      <div className="directory-pages">
+        <PlaceList places={places} at={at} onAt={setAt} open={open} />
+        <div className="place-path" aria-hidden="true"><Rooms places={places} /><Way places={places} at={at} open={open} /></div>
+      </div>
+      <SiteTree places={places} at={at} onAt={setAt} open={shown} unlocked={open} />
+    </div></div>
+  </section>;
+}
