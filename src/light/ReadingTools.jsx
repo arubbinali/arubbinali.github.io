@@ -2,11 +2,29 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 
 export const TINTS = [["plain", "Plain"], ["stillwater", "Stillwater"], ["sepia", "Sepia"], ["sage", "Sage"], ["aubergine", "Aubergine"]];
 
+// The typefaces of the Arabic, the better one first.
+const ARABIC = ["King Fahd Complex V2", "Uthmanic Hafs"].map((name) => [`400 40px "${name}"`, "س"]);
+
 const read = (key, first) => { try { return window.localStorage.getItem(key) ?? first; } catch { return first; } };
 function useKept(key, first) {
   const [value, setValue] = useState(() => read(key, first));
   const keep = useCallback((next) => { setValue(next); try { window.localStorage.setItem(key, next); } catch { /* Storage may be disabled. */ } }, [key]);
   return [value, keep];
+}
+
+// Is the typeface of the Arabic there? It comes from far away, and sometimes only the second one
+// does. Without waiting, a verse would change its face and break its lines anew under the eyes of
+// whoever is reading. After three seconds the reading starts anyway.
+export function useArabic() {
+  const [there, setThere] = useState(() => { try { return document.fonts.check(...ARABIC[0]); } catch { return true; } });
+  useEffect(() => {
+    if (there) return undefined;
+    let gone = false;
+    const go = () => { if (!gone) setThere(true); }, late = window.setTimeout(go, 3000);
+    document.fonts.load(...ARABIC[0]).catch(() => document.fonts.load(...ARABIC[1])).then(go, go);
+    return () => { gone = true; window.clearTimeout(late); };
+  }, [there]);
+  return there;
 }
 
 // The tint lies on every page of Light, for as long as you are there.

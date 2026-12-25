@@ -30,6 +30,9 @@ html[data-inked][data-tint][data-tint]:not(:has(.gateway-page)) { --accent: #f4f
 .verse-where { animation: verseIn 2.4s ease 3.4s backwards; color: var(--ink-dim); font-size: .95rem; font-weight: 500; margin-top: 14px; }
 .verse .pills { animation: verseIn 2.4s ease 3.8s backwards; justify-content: center; margin-top: clamp(30px, 5vh, 54px); }
 @keyframes verseIn { from { opacity: 0; } }
+/* Nothing starts before the typeface of the verse is there. */
+.verse[data-waiting] > * { visibility: hidden; }
+.verse[data-waiting] :is(h1 span, .verse-english, .verse-where, .pills) { animation-play-state: paused; }
 
 /* The library. */
 .library .page-head h1 { font-size: clamp(2.7rem, 6.2vw, 5.9rem); }

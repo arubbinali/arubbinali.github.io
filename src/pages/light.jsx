@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { FiArrowRight } from "react-icons/fi";
 import { PageFoot, PageHead, PageTree, Pill, useRise } from "../components/Page";
 import Article, { partsOf } from "../light/Article";
-import ReadingTools, { useTint } from "../light/ReadingTools";
+import ReadingTools, { useArabic, useTint } from "../light/ReadingTools";
 import { DIRECTORY, ENTRIES, latestText, NOTE, pathOf, READERS, textOf, UI_COPY, wordsIn } from "../light/library";
 import { jumpTo } from "../smoothScroll";
 import "../light/light.css";
@@ -22,6 +22,7 @@ function Library() {
   const page = useRef(null);
   const tree = useMemo(() => DIRECTORY.map((section) => ({ id: section.id, name: section.title })), []);
   useTint();
+  useArabic(); // the texts one opens from here have verses in them
   useRise(page);
   useEffect(() => { document.title = "The light library | doaor"; }, []);
   return <main className="page library" id="top" ref={page}>
@@ -54,6 +55,7 @@ function Readers({ entry, reader }) {
 
 function Reading({ entry, reader }) {
   const page = useRef(null), article = useRef(null), [tint, setTint] = useTint(), find = new URLSearchParams(useLocation().search).get("find");
+  useArabic();
   const open = entry.id !== "signs" || Boolean(reader), key = `${entry.id}/${reader?.id || ""}`;
   const [fresh, setFresh] = useState([]);
   const markdown = fresh[0] === key ? fresh[1] : open ? textOf(entry, reader) : "";
