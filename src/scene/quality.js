@@ -23,15 +23,27 @@ export const RUNGS = [
   { name: "ultra", count: 1048576, trace: 1, pixels: 5 },
 ];
 
+// The dust in the beginning has nothing traced behind it. All of that time goes into more
+// grains and a sharper picture, on a ladder of its own.
+export const DUST = [
+  { name: "lowest", count: 98304, pixels: 0.6 },
+  { name: "low", count: 196608, pixels: 1.1 },
+  { name: "medium", count: 294912, pixels: 1.7 },
+  { name: "good", count: 393216, pixels: 2.4 },
+  { name: "high", count: 589824, pixels: 3.2 },
+  { name: "higher", count: 786432, pixels: 4.2 },
+  { name: "ultra", count: 1048576, pixels: 5.5 },
+];
+
 // Where to start, and what never to go beyond.
 export async function limitsHere() {
   const touch = window.matchMedia("(pointer: coarse)").matches;
   const phone = touch && Math.min(window.screen.width, window.screen.height) < 900;
   const adapter = await navigator.gpu?.requestAdapter().catch(() => null);
   if (!adapter && !document.createElement("canvas").getContext("webgl2")) throw new Error("There is nothing to draw with");
-  if (phone) return { phone, start: 1, top: 2 };
-  if (!adapter) return { phone, start: 2, top: 4 }; // WebGL 2
-  return { phone, start: 4, top: touch ? 5 : RUNGS.length - 1 };
+  if (phone) return { phone, start: 1, top: 2, dust: { start: 1, top: 2 } };
+  if (!adapter) return { phone, start: 2, top: 4, dust: { start: 1, top: 3 } }; // WebGL 2
+  return { phone, start: 4, top: touch ? 5 : RUNGS.length - 1, dust: { start: 4, top: touch ? 4 : DUST.length - 1 } };
 }
 
 // Drawn pixels per CSS pixel. A strong PC may draw more than the screen shows, for finer edges.
@@ -46,32 +58,43 @@ const work = (rung, width, height) => {
   return 0.08 + 0.26 * grains + 0.08 * grains * pixels + 0.24 * pixels + 0.34 * pixels * (rung.trace / 0.75) ** 2;
 };
 
+const dustWork = (rung, width, height) => 0.12 + (0.27 * rung.count) / 262144 + (0.18 * width * height * ratioFor(rung, width, height) ** 2) / 1.5e6;
+
 // How heavy each part of the scene is, compared with the heaviest. Measured too.
-const weight = track([0, 0.56], [0.6, 0.53], [0.9, 0.6], [1.2, 0.81], [1.5, 0.96], [2, 0.94], [2.5, 0.88], [3.1, 0.89], [3.8, 1], [4.1, 0.83], [4.5, 0.59], [4.69, 0.95], [4.78, 0.7], [4.95, 0.46], [5.15, 0.66]);
+const weight = track([1, 0.87], [1.2, 0.88], [1.5, 1], [2, 0.97], [2.5, 0.9], [3.1, 0.91], [3.4, 0.91], [3.6, 0.86], [3.84, 0.75], [3.87, 0.5], [4, 0.65], [4.6, 0.7], [5, 0.67]);
 
 // Draws two heavy moments, and answers with the rung to begin on, the highest one worth
 // trying later, and how long the heaviest picture takes there. `goal` is the time there is.
-export async function tryOut(scene, { start, top }, goal, use) {
+export async function tryOut(scene, { start, top, dust }, goal, use) {
   const { width, height } = scene;
   let from = start, ms = 0;
   const measure = async (i) => {
     from = i;
     use(RUNGS[i]);
     ms = (await scene.cost(2.5)) / weight(2.5);
-    if (ms < 200) ms = Math.max(ms, (await scene.cost(3.8)) / weight(3.8));
+    if (ms < 200) ms = Math.max(ms, (await scene.cost(1.5)) / weight(1.5));
   };
   const guess = (i) => (ms * work(RUNGS[i], width, height)) / work(RUNGS[from], width, height);
   const best = (budget) => { let i = top; while (i > 0 && guess(i) > budget) i -= 1; return i; };
   await measure(start);
   let rung = best(goal * START);
   if (Math.abs(rung - start) > 1) { await measure(rung); rung = Math.min(rung, best(goal * START)); }
-  use(RUNGS[rung]);
-  return { rung, top, ms: guess(rung) };
+
+  // The dust: the same question, asked of its own ladder.
+  let d = dust.start;
+  use(RUNGS[rung], DUST[d]);
+  const took = await scene.cost(0), dusty = (i) => (took * dustWork(DUST[i], width, height)) / dustWork(DUST[d], width, height);
+  let most = dust.top;
+  while (most > 0 && dusty(most) > goal * START) most -= 1;
+  return { rung, top, dust: Math.min(most, d + 1), dustTop: dust.top, ms: guess(rung) };
 }
 
 // Watches how the pictures arrive. frame() answers with another rung when it is time for one.
 export class Pace {
-  constructor(rung, top) {
+  constructor(rung, top, dusty = false) {
+    this.rungs = dusty ? DUST : RUNGS;
+    this.work = dusty ? dustWork : work;
+    this.weight = dusty ? () => 1 : weight;
     this.rung = rung; this.top = top;
     this.size = [1440, 900];
     this.wait = 0; // seconds before it tries a higher rung again
@@ -88,20 +111,20 @@ export class Pace {
     this.rung += by;
     if (by < 0) { this.wait = this.penalty; this.penalty = Math.min(600, this.penalty * 3); }
     this.settle();
-    return RUNGS[this.rung];
+    return this.rungs[this.rung];
   }
 
   // How long the graphics card needed for a picture at p, told now and then.
   took(ms, p) {
     this.busy = this.busy === null ? ms : this.busy + (ms - this.busy) * 0.5;
-    this.takes = [...this.takes.slice(-11), ms / weight(p)];
+    this.takes = [...this.takes.slice(-11), ms / this.weight(p)];
   }
 
   // What the heaviest picture of the scroll takes on some rung, going by the middle one of those.
   heaviest(rung) {
     if (this.takes.length < 6) return null;
     const usual = [...this.takes].sort((a, b) => a - b)[this.takes.length >> 1];
-    return (usual * work(RUNGS[rung], ...this.size)) / work(RUNGS[this.rung], ...this.size);
+    return (usual * this.work(this.rungs[rung], ...this.size)) / this.work(this.rungs[this.rung], ...this.size);
   }
 
   frame(gap, goal) {

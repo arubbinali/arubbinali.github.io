@@ -1,7 +1,7 @@
 // The link between the page and the scene. It knows how far the page is scrolled, starts
 // the scene once the page itself is there, and tells everyone who asks about each frame.
 import { CHAPTERS, LENGTH, ease } from "./timeline.js";
-import { Pace, RUNGS, limitsHere, ratioFor, tryOut } from "./quality.js";
+import { DUST, Pace, RUNGS, limitsHere, ratioFor, tryOut } from "./quality.js";
 import { buildFirst } from "../idle.js";
 import { jumpTo } from "../smoothScroll.js";
 
@@ -16,7 +16,8 @@ const code = () => import("./index.js");
 let making = null, farewell = 0;
 async function make() {
   const [{ LivingScene }, limits] = await Promise.all([code(), limitsHere()]);
-  const canvas = document.createElement("canvas"), scene = new LivingScene({ canvas, count: RUNGS[limits.top].count });
+  const canvas = document.createElement("canvas"), { count } = RUNGS[limits.top];
+  const scene = new LivingScene({ canvas, count: Math.max(count, DUST[limits.dust.top].count), big: count >= 200000 });
   try { await scene.init(); } catch (error) { scene.dispose(); throw error; }
   return { scene, canvas, limits, found: null, interval: 0, moment: { time: 0, clock: 0, breath: 0 } };
 }
@@ -129,18 +130,21 @@ export class Stage {
 
   mount(host) {
     let gone = false, frame = 0, last = 0, resized = false, starts = 0;
-    let interval = 1000 / 60, quick = Infinity, phone = false, pace = null, touched = 0;
+    let interval = 1000 / 60, quick = Infinity, phone = false, pace = null, dustPace = null, touched = 0;
     let moving = null, finest = null; // the rungs for a scene that moves, and for a still
+    let dust = null, early = true; // the rung for the dust, and whether that is all there is right now
     if (process.env.NODE_ENV !== "production") window.doaorStage = this; // for measuring
 
     const fit = () => {
       const { clientWidth: w, clientHeight: h } = host, { scene, level } = this;
       resized = false;
       if (!scene?.ready || !w || !h) return;
-      scene.resize(w, h, ratioFor(level, w, h), level.trace);
-      if (pace) pace.size = [w, h];
+      // What is traced keeps its size, however sharp the dust is.
+      const ratio = ratioFor(level, w, h), sharp = early ? Math.max(ratio, ratioFor(dust, w, h)) : ratio;
+      scene.resize(w, h, sharp, (level.trace * ratio) / sharp);
+      if (pace) pace.size = dustPace.size = [w, h];
     };
-    const use = (level) => { this.level = level; host.dataset.level = level.name; this.scene.setCount(level.count); fit(); };
+    const use = (level) => { this.level = level; host.dataset.level = level.name; this.scene.setCount(level.count, dust.count); fit(); };
     const tell = (dt) => { for (const fn of this.watchers) fn(this, dt); };
     // Screens faster than about 90 Hz are not filled, unless there is time to spare. On a
     // phone that would only make it warm.
@@ -152,20 +156,22 @@ export class Stage {
     let drawn = 0;
     const live = (now, gap, dt) => {
       const { scene } = this;
-      const next = resting(now) ? null : pace.frame(gap, goal());
-      if (next) use(next);
+      const watching = early ? dustPace : pace, next = resting(now) ? null : watching.frame(gap, goal());
+      if (next && early) dust = next;
+      if (next) use(early ? this.level : next);
       scene.goal = this.scrolled();
       scene.pointer.x = this.pointer.x;
       scene.pointer.y = this.pointer.y;
       scene.breathing = !this.holding;
       scene.update(dt);
+      if (scene.early !== early) { early = scene.early; (early ? dustPace : pace).count(12); fit(); }
       this.p = scene.camera.value;
       this.breath = scene.breath;
       tell(dt);
       drawn += 1;
-      const { p } = this, { rung } = pace;
+      const { p } = this, { rung } = watching;
       if (drawn % 15 || !scene.canTime) scene.draw();
-      else scene.timed().then((ms) => { if (pace.rung === rung && ms > 0) pace.took(ms, p); });
+      else scene.timed().then((ms) => { if (watching.rung === rung && ms > 0 && scene.early === early) watching.took(ms, p); });
     };
 
     // Stills change with a soft fade. Whoever lets them breathe gets the idle motion too.
@@ -178,6 +184,7 @@ export class Stage {
       if (other && !fading) { fading = now + 340; host.dataset.fading = ""; }
       const turn = !shown || (other && now >= fading), again = !other && (want.point !== shown?.point || this.stale);
       if (turn || resized || (again && this.holding)) {
+        if (turn && (want.p < 1) !== early) { early = want.p < 1; resized = true; }
         if (turn) { shown = want; fading = 0; delete host.dataset.fading; }
         shown.point = want.point;
         if (resized) fit();
@@ -252,10 +259,10 @@ export class Stage {
         phone = limits.phone;
         host.replaceChildren(canvas);
         if (!one.found) {
-          one.found = await tryOut(scene, limits, goal(), (level) => {
+          one.found = await tryOut(scene, limits, goal(), (level, grains) => {
             const { clientWidth: w, clientHeight: h } = host;
-            scene.setCount(level.count);
-            scene.resize(w || 1, h || 1, ratioFor(level, w || 1, h || 1), level.trace);
+            scene.setCount(level.count, grains?.count);
+            scene.resize(w || 1, h || 1, ratioFor(grains || level, w || 1, h || 1), level.trace);
           });
           if (gone) return;
           if (lost) { startOver(); return; }
@@ -265,9 +272,12 @@ export class Stage {
         if (found.ms > 45) this.become("still");
         quick = found.ms;
         pace = this.pace = new Pace(found.rung, found.top);
+        dustPace = this.dustPace = new Pace(found.dust, found.dustTop, true);
+        dust = DUST[this.kind === "still" ? found.dustTop : found.dust];
         moving = RUNGS[found.rung];
         finest = RUNGS[limits.top];
         this.scene = scene;
+        early = this.kind === "still" || this.scrolled() < 1;
         use(this.kind === "still" ? finest : moving);
         scene.pose(this.kind === "still" ? {} : { p: this.scrolled(), ...one.moment });
         touched = performance.now();
@@ -286,6 +296,7 @@ export class Stage {
       if (scene) {
         one.moment = { time: scene.time, clock: scene.clock, breath: scene.breathTime };
         one.found.rung = pace.rung;
+        one.found.dust = dustPace.rung;
         one.interval = interval;
         scene.visit(null);
         scene.stars.point(null);

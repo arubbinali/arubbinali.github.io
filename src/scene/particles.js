@@ -48,11 +48,9 @@ function whois(i, u) {
   return { i, isMote: kind.greaterThanEqual(0.985), isStar, rank, ring, run, a, b, c, g };
 }
 
-// Its seat along the line, and the wisp it belongs to: 0 in the middle, 1 at the end.
+// Its seat along the line: 0 in the middle, 1 at the end. And what it is part of there.
 function seatOf({ rank, a }) {
-  const core = a.w.lessThan(0.2), strand = core.not().and(a.w.lessThan(0.93));
-  const group = floor(rank.mul(1500)).toVar(), h = rand4(uint(group), 21).toVar();
-  return { core, strand, group, h, seat: select(strand, group.add(h.x).div(1500), rank).toVar() };
+  return { fibre: a.w.lessThan(0.2), veil: a.w.greaterThanEqual(0.2).and(a.w.lessThan(0.9)), seat: rank };
 }
 
 // Each of these prepares what stays the same, and returns where the grain is at a moment
@@ -86,46 +84,71 @@ function star({ a, b, g }, time) {
 
 // 1 · Dust, drawn together into a line. 2 · Gravity winds the line up: the inside turns faster
 // than the outside, so a straight line becomes a spiral, and the spiral a disc.
-function dust(grain, u, { rough }) {
-  const { isStar, ring, run, a, b, c, g } = grain, { core, strand, group, h, seat } = seatOf(grain);
-  const h2 = rand4(uint(group), 22).toVar();
-  const side = select(select(strand, fract(h.x.mul(61)), a.x).lessThan(0.5), float(-1), float(1)).toVar();
+const FIBRES = 9, RIBBONS = 6, HAIRS = 60;
+function dust(grain, u, { rough, silk }) {
+  const { isStar, ring, run, a, b, c, g } = grain, { fibre, veil, seat } = seatOf(grain);
+  const side = select(a.x.lessThan(0.5), float(-1), float(1)).toVar();
   const home = orbit(seat.add(a.z.sub(0.5).mul(0.04))).toVar();
+  // Which fibre of the thread, or which ribbon.
+  const one = select(fibre, floor(a.y.mul(FIBRES)), floor(a.y.mul(RIBBONS)).add(40)).toVar(), own = rand4(uint(one), 51).toVar();
+  const soft = (x, y) => silk.sample(vec2(x, y)).level(0).sub(0.5);
   return ({ time, clock, wind }, q) => {
-    const pos = vec3(0).toVar(), size = float(0.012).toVar(), light = float(0).toVar(), far = float(0).toVar();
+    const pos = vec3(0).toVar(), size = float(0.012).toVar(), light = float(0).toVar(), far = float(0).toVar(), lie = vec3(0).toVar();
     // Grains creep along the line toward the middle, where they are lost, and start again.
-    const reached = fract(seat.sub(select(strand, float(0), time.mul(c.z.mul(0.005).add(0.0035))))).toVar();
-    const kept = select(strand, float(1), smoothstep(0, 0.02, reached).mul(smoothstep(1, 0.96, reached)));
+    const reached = fract(seat.sub(select(veil, time.mul(c.z.mul(0.0016).add(0.0006)), time.mul(c.z.mul(0.004).add(0.002))))).toVar();
+    const kept = smoothstep(0, 0.003, reached).mul(smoothstep(1, 0.96, reached));
     const x0 = reached.mul(side).mul(LINE).toVar();
-    const sag = rough.sample(vec2(x0.mul(0.006).add(time.mul(0.006)), 0.27)).level(0).x.sub(0.5).mul(0.5).toVar();
-    If(core, () => {
-      const n = rough.sample(vec2(x0.mul(0.045), time.mul(0.01))).level(0).toVar();
-      pos.assign(vec3(x0, g.x.mul(pow(max(n.y, 0), 3).mul(0.13).add(0.008)).add(sag), g.y.mul(0.05)));
-      light.assign(pow(max(n.x, 0), 3).mul(0.14).add(0.006).mul(pow(c.y, 3).mul(2.4).add(0.3)));
-      size.assign(pow(c.x, 6).mul(0.018).add(0.0095));
-    }).ElseIf(strand, () => {
-      // Threads of powder that peel off the line and are carried away.
-      const age = fract(b.y.add(time.mul(h.w.mul(0.012).add(0.006)))).toVar();
-      const way = select(h.y.lessThan(0.5), float(-1), float(1));
-      const reach = pow(h.z, 3.4).mul(11).add(0.8).mul(age).toVar();
-      const at = vec2(x0, sag).toVar();
-      rounds(7, "n", () => {
-        const v = rough.sample(at.mul(vec2(0.021, 0.034)).add(vec2(h2.x.mul(0.05), time.mul(0.0035)))).level(0).xy.sub(0.5);
-        at.addAssign(v.mul(vec2(3.6, 1.9)).add(vec2(h2.y.mul(1.5).add(0.25), way.mul(0.34))).mul(reach.div(7)));
+    const sag = soft(x0.mul(0.006).add(time.mul(0.003)), 0.27).x.mul(0.7).toVar();
+    const open = (x) => smoothstep(u.gap.mul(0.55), u.gap.add(8), abs(x)).mul(0.88).add(0.12); // behind the words it stays together
+    // Asked twice, here and a little farther along: a grain is a short stroke on its fibre.
+    const drawn = (body) => rounds(2, "far", ({ far: next }) => {
+      const x = x0.add(select(int(next).equal(int(1)), u.hair, float(0))).toVar();
+      const twist = soft(x.mul(0.0095).sub(time.mul(0.002)), 0.61).toVar();
+      const at = body(x, twist, pow(twist.y.mul(1.7).add(0.5).max(0), 2.6).mul(2.2).mul(open(x)).add(0.015).toVar());
+      If(int(next).equal(int(1)), () => { lie.assign(at.sub(pos)); }).Else(() => { pos.assign(at); });
+    });
+    If(fibre, () => {
+      // The thread is spun of fibres. They run together, and apart again.
+      drawn((x, twist, loose) => {
+        const n = soft(x.mul(0.016).add(own.x), own.y.add(time.mul(0.0016))), m = soft(x.mul(0.05).add(own.z), own.w.sub(time.mul(0.002)));
+        return vec3(x, n.xy.mul(2.1).add(m.xy.mul(0.5)).mul(loose).add(g.mul(vec2(0.007, 0.02)))).add(vec3(0, sag, 0)).toVar();
       });
-      const loose = age.mul(age).mul(0.16).add(0.006);
-      pos.assign(vec3(at.add(g.mul(loose)), h2.z.sub(0.5).mul(reach).mul(1.6)));
-      light.assign(pow(age.oneMinus(), 1.7).mul(smoothstep(0, 0.02, age)).mul(pow(h2.w, 2.4).mul(0.42).add(0.035)).mul(pow(c.y, 2).mul(1.6).add(0.3)));
-      size.assign(pow(c.x, 8).mul(0.022).add(0.0095));
+      const glint = pow(soft(x0.mul(0.03).add(time.mul(0.011)).add(own.x), own.w).z.add(0.5).max(0), 5).mul(9);
+      light.assign(pow(c.y, 3).mul(2.4).add(0.35).mul(glint.add(0.5)).mul(0.028));
+      size.assign(pow(c.x, 9).mul(0.012).add(0.0085));
+    }).ElseIf(veil, () => {
+      // Around it, ribbons of the finest fibres. They turn as they go, and where one is seen
+      // from its edge, or folds, its fibres lie close and shine like silk.
+      const hem = floor(b.y.mul(HAIRS)).toVar(), hair = rand4(uint(one.mul(HAIRS).add(hem)), 52).toVar();
+      const s = hem.add(0.5).div(HAIRS).mul(2).sub(1).toVar(), shine = float(0).toVar(), broad = float(0).toVar();
+      const free = c.z.greaterThan(0.78).toVar(), off = select(free, pow(c.z.sub(0.78).div(0.22), 3).mul(0.75), float(0)).toVar(); // these have come off
+      drawn((x, twist, loose) => {
+        const n = soft(x.mul(0.0105).add(own.x), own.y.add(time.mul(0.0013))).toVar(), m = soft(x.mul(0.018).add(own.z), own.w.add(s.mul(0.045)).sub(time.mul(0.0017))).toVar();
+        const wide = pow(n.x.mul(1.8).add(0.64).max(0), 1.8).mul(2.7).add(0.08).mul(open(x)).toVar();
+        const turn = own.x.mul(TAU).add(x.mul(own.y.mul(0.09).add(0.06))).add(n.y.mul(3.8)).add(time.mul(own.z.sub(0.5).mul(0.05))).toVar();
+        const over = s.add(m.x.mul(2.1)).add(hair.x.sub(0.5).mul(0.05)).toVar(), deep = m.y.mul(1.8).toVar();
+        const at = vec2(over.mul(cos(turn)).sub(deep.mul(sin(turn))), over.mul(sin(turn)).add(deep.mul(cos(turn)))).mul(wide).toVar();
+        at.addAssign(n.zw.mul(loose.add(0.12)).mul(1.4));
+        at.addAssign(g.mul(off.mul(wide.add(0.15)).add(0.005)));
+        shine.assign(pow(m.z.mul(1.5).add(0.62).max(0), 3).mul(2).add(0.2)); broad.assign(wide);
+        return vec3(x, at.x.add(sag), at.y).toVar();
+      });
+      lie.mulAssign(select(free, float(0), float(1)));
+      light.assign(pow(hair.y, 3).mul(2.6).add(0.25).mul(shine).mul(pow(c.y, 3).mul(1.5).add(0.6)).mul(broad.mul(0.3).add(0.5)).mul(select(free, float(0.4), float(0.058))));
+      size.assign(select(free, pow(c.x, 12).mul(0.02).add(0.0085), float(0.0075)));
     }).Else(() => {
       const spread = pow(log(max(a.z, 1e-5)).negate(), 1.9).mul(select(b.x.lessThan(0.5), float(-0.5), float(0.5))).toVar();
       const n = rough.sample(vec2(x0.mul(0.02).add(time.mul(0.005)), a.y.mul(0.3).add(time.mul(0.00365)))).level(0).sub(0.5);
       pos.assign(vec3(x0.add(n.x.mul(3)), spread.add(n.y.mul(abs(spread))).add(sag), g.y.mul(abs(spread)).mul(0.6)));
-      light.assign(pow(c.y, 5).mul(0.6).add(0.03));
-      size.assign(pow(c.x, 8).mul(0.03).add(0.01));
+      light.assign(pow(c.y, 7).mul(0.8).add(0.03));
+      size.assign(pow(c.x, 14).mul(0.03).add(0.0085));
     });
+    // Before it is wound up, the pull draws it tight.
+    const slack = smoothstep(0.2, 0.62, q).mul(-0.82).add(1).toVar();
+    pos.assign(vec3(pos.x, pos.y.sub(sag).mul(slack).add(sag), pos.z.mul(slack)));
+    lie.assign(vec3(lie.x, lie.yz.mul(slack)));
     // Arriving: out of the dark, slower and slower.
-    const age = clamp(time.sub(b.z.mul(1.5)).div(b.y.mul(2.8).add(2.2)), 0, 1).toVar();
+    const age = clamp(time.sub(b.z.mul(1.1)).div(b.y.mul(2).add(1.9)), 0, 1).toVar();
     const left = pow(age.oneMinus(), 3.2).toVar();
     const from = rough.sample(vec2(a.x, a.z)).level(0).sub(0.5);
     pos.addAssign(vec3(g.x.mul(5), g.y.mul(9), c.z.sub(0.5).mul(22)).add(from.xyz.mul(16)).mul(left));
@@ -133,7 +156,6 @@ function dust(grain, u, { rough }) {
     // The line steps back where the words are.
     light.mulAssign(mix(float(1), u.hush, smoothstep(u.gap.add(1.6), u.gap.sub(0.8), abs(x0)).mul(smoothstep(0.001, 0.2, u.gap))));
 
-    const lie = vec3(0).toVar();
     If(q.greaterThan(0.15), () => {
       const r0 = length(pos.xy).toVar(), t0 = atan(pos.y, pos.x.add(1e-6)).toVar();
       const near = mix(orbit(reached.add(a.z.sub(0.5).mul(0.04))), home, smoothstep(1.1, 1.75, q)).toVar();
@@ -145,7 +167,7 @@ function dust(grain, u, { rough }) {
       const wound = t0.add(wrapAngle(start.sub(t0)).add(wrapAngle(goal.sub(start).sub(omega(home, 0.4).mul(300)))).mul(spread)).add(speed.mul(wind));
       const turn = wound.add(wrapAngle(omega(orbit(ring.add(0.5).div(u.rings)), 0.4).mul(clock)).mul(u.unwind)).toVar();
       pos.assign(vec3(cos(turn).mul(r), sin(turn).mul(r), mix(pos.z, g.x.mul(near).mul(0.016), w)));
-      lie.assign(vec3(sin(turn).negate(), cos(turn), 0).mul(r.mul(speed).mul(0.62).mul(smoothstep(0.35, 1, w))));
+      lie.assign(mix(lie.mul(smoothstep(0.2, 0, w)), vec3(sin(turn).negate(), cos(turn), 0).mul(r.mul(speed).mul(0.62)), smoothstep(0.35, 1, w)));
       const lit = smoothstep(b.w.mul(0.4).add(0.9), b.w.mul(0.4).add(1.5), q);
       size.assign(mix(size, float(SPARK), lit));
       light.assign(mix(light.mul(w.mul(1.5).add(1)), sparkle(c, near), lit));
@@ -271,7 +293,12 @@ export class Particles {
           If(past, () => keep(was, it)).Else(() => keep(now, it));
         });
         const others = If(grain.isMote, () => ask(motes(grain, u, maps)));
-        if (form === dust) others.Else(() => ask(dust(grain, u, maps)));
+        if (form === dust) {
+          others.Else(() => ask(dust(grain, u, maps)));
+          // The dust has more grains than the rest. The extra ones hand their light over in time.
+          const over = smoothstep(0.45, 0.95, here), base = float(grain.i).lessThan(u.base);
+          now.light.mulAssign(select(base, mix(u.few, float(1), over), u.few.mul(over.oneMinus())));
+        }
         else others.ElseIf(grain.isStar, () => { const it = star(grain, u.time); keep(now, it); keep(was, it); }).Else(() => ask(form(grain, u, maps)));
         this.draw(grain, now, was, u, lens);
       });
@@ -309,7 +336,7 @@ export class Particles {
     const perUnit = float(1).div(u.pixel.mul(away));
     const sharp = select(now.far.greaterThan(0.995), now.size.mul(u.dot), now.size.mul(perUnit)).toVar();
     const soft = min(abs(float(1).div(away).sub(float(1).div(u.focus))).mul(u.aperture).div(u.pixel), u.widest).mul(now.far.oneMinus()).toVar();
-    const least = u.dot.mul(0.55);
+    const least = u.dot.mul(u.fine);
     const radius = max(sqrt(sharp.mul(sharp).add(soft.mul(soft))), least).toVar();
     const given = min(sharp.mul(sharp).add(0.04).div(radius.mul(radius)), 1);
     const lying = length(along);

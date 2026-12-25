@@ -64,12 +64,13 @@ export const fbm = (p, cells, octaves, gain, seed) => plainLayers(p, vec2(...cel
 // Thin bright creases: where the noise crosses zero.
 export const ridged = (p, cells, octaves, gain, seed) => creaseLayers(p, vec2(...cells), count(octaves), float(gain), float(seed));
 
-// Soft repeating noise in all four channels, for drifting, tearing and rough edges.
-export function bakeRough(size) {
+// Soft repeating noise in all four channels, for drifting, tearing and rough edges. With
+// fewer layers it is as smooth as silk.
+export function bakeRough(size, layers = 6, gain = 0.58) {
   const fragment = Fn(() => {
     const four = vec4(0).toVar();
     Loop({ start: int(0), end: count(4), type: "int", condition: "<", name: "k" }, ({ k }) => {
-      four.element(k).assign(plainLayers(uv(), vec2(4), count(6), float(0.58), vec4(201, 233, 271, 307).element(k)));
+      four.element(k).assign(plainLayers(uv(), vec2(4), count(layers), float(gain), vec4(201, 233, 271, 307).element(k)));
     });
     return four.mul(1.5).add(0.5);
   })();

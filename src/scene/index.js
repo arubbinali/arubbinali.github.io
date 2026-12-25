@@ -40,15 +40,15 @@ function sceneUniforms() {
     fast: n(), slow: n(), time: n(), clock: n(), wind: n(), fastWas: n(), slowWas: n(), timeWas: n(), clockWas: n(), windWas: n(),
     inner: n(3), outer: n(30), gain: n(4), falloff: n(3), mass: n(), tear: n(), disc: n(1), ring: n(), sky: n(), thickness: n(0.1),
     unwind: n(), turn: n(), heart: n(), galaxy: n(), core: n(0.3), carry: n(5),
-    screen: v2(), pixel: n(0.001), trace: n(0.001), shift: v2(), plane: v2(), dot: n(1), focus: n(50), aperture: n(0), widest: n(30), longest: n(90),
-    share: n(1), hush: n(0.06), gap: n(0), grain: n(1), frame: n(), exposure: n(1), crisp: n(0), grid: v2(), rings: n(120), bar: n(90), room: n(110),
+    screen: v2(), pixel: n(0.001), trace: n(0.001), shift: v2(), plane: v2(), dot: n(1), fine: n(0.55), focus: n(50), aperture: n(0), widest: n(30), longest: n(90),
+    share: n(1), hush: n(0.06), gap: n(0), grain: n(1), frame: n(), exposure: n(1), crisp: n(0), grid: v2(), base: n(1), few: n(1), rings: n(120), hair: n(0.05), bar: n(90), room: n(110),
   };
 }
 
 export class LivingScene {
-  constructor({ canvas, count = 262144, traceScale = 0.75, scale = 1, forceWebGL = false, track = false, breathe = true }) {
+  constructor({ canvas, count = 262144, traceScale = 0.75, scale = 1, forceWebGL = false, track = false, breathe = true, big = count >= 200000 }) {
     this.canvas = canvas;
-    this.options = { count, traceScale, scale, track };
+    this.options = { count, traceScale, scale, track, big };
     this.renderer = new WebGPURenderer({ canvas, antialias: false, depth: false, stencil: false, alpha: false, trackTimestamp: true, forceWebGL });
     this.u = sceneUniforms();
     this.goal = 0;
@@ -56,6 +56,7 @@ export class LivingScene {
     this.fast = new Follow(13);
     this.slow = new Follow(4.2);
     this.pointer = { x: 0, y: 0, fx: new Follow(5), fy: new Follow(5), near: new Follow(3) };
+    this.early = true; // there is only dust yet
     this.time = 0;
     this.clock = 0;
     this.breathing = breathe;
@@ -78,10 +79,10 @@ export class LivingScene {
     renderer.outputColorSpace = LinearSRGBColorSpace;
     renderer.autoClear = false;
     const make = new Builder(renderer);
-    const big = options.count >= 200000;
-    const baked = [bakeRough(512), bakeFlow(big ? 2048 : 1024, this.webgpu || big ? 8 : 4), bakeSky(big ? 2048 : 1024), bakeGalaxy(big ? 2048 : 1024)];
+    const { big } = options;
+    const baked = [bakeRough(512), bakeRough(512, 2, 0.4), bakeFlow(big ? 2048 : 1024, this.webgpu || big ? 8 : 4), bakeSky(big ? 2048 : 1024), bakeGalaxy(big ? 2048 : 1024)];
     for (const one of baked) await make.drawing(one.quad, one.quad.camera, one.target);
-    const [rough, gas, sky, galaxy] = baked.map((one) => one.texture);
+    const [rough, silk, gas, sky, galaxy] = baked.map((one) => one.texture);
     const maps = { rough, gas, sky, galaxy };
     this.lens = new Lens();
     // The galaxy is quicker to trace than the hole, so it gets a finer picture of its own.
@@ -104,7 +105,7 @@ export class LivingScene {
     this.galaxyQuad = new QuadMesh(disc);
     await make.drawing(this.galaxyQuad, this.galaxyQuad.camera, this.traced.galaxy);
 
-    this.particles = new Particles({ count: options.count, u, lens: this.lens, maps: { ...maps, rough: roughMap, behind: this.behind } });
+    this.particles = new Particles({ count: options.count, u, lens: this.lens, maps: { ...maps, rough: roughMap, silk: texture(silk), behind: this.behind } });
     for (const { program } of this.particles.parts) await make.computing(program);
     await make.computing(this.particles.settle);
 
@@ -187,15 +188,20 @@ export class LivingScene {
     this.traced.hole.setSize(...size(trace));
     this.traced.galaxy.setSize(...size(Math.min(1, trace * 1.35)));
     this.glow.setSize(w, h);
+    this.empty = false;
     u.screen.value.set(w, h);
     u.bar.value = (100 * h) / height;
   }
 
-  // More or fewer particles.
-  setCount(count) {
+  // More or fewer particles. In the beginning there can be more of them than later.
+  setCount(count, dust = count) {
+    const { u } = this;
     this.count = Math.min(count, this.particles.count);
-    this.particles.setCount(this.count);
+    this.dust = Math.min(Math.max(dust, this.count), this.particles.count);
+    this.particles.setCount(this.early ? this.dust : this.count);
     this.share = FULL / this.count;
+    u.base.value = this.count; u.few.value = this.count / this.dust;
+    u.hair.value = Math.min(0.2, 48000 / this.dust); // so long that the strokes of one fibre meet
     this.room = 110 * Math.min(4, Math.max(0.5, 262144 / this.count)); // how much one stroke may cover, in pixels
     this.spin(true);
   }
@@ -311,6 +317,9 @@ export class LivingScene {
   state(last, dt) {
     const { u, guest } = this, p = this.camera.value, aspect = this.width / this.height;
     if (!this.spun && (p < 0.1 || p > LENGTH - 0.05)) this.spin(true);
+    const farthest = Math.max(p, this.fast.value, this.slow.value, last.p, last.fast, last.slow), early = farthest < (this.early ? 1.1 : 1);
+    if (early !== this.early) { this.early = early; this.particles.setCount(early ? this.dust : this.count); }
+    this.nothing = Math.max(p, last.p) < 0.65; // to trace: no hole, no gas, no sky
     const near = Math.max(0, guest.near.value);
     const shot = this.frame(p, near, guest.at.map((f) => f.value));
     this.shot = shot;
@@ -355,8 +364,10 @@ export class LivingScene {
     u.share.value = this.share * (1 - 0.55 * shot.tall);
     const h = u.screen.value.y;
     u.dot.value = h / 900;
+    const finer = 1 - ease(0.5, 1.4, p); // the dust is finer than the stars
+    u.fine.value = 0.55 - 0.2 * finer;
     u.room.value = this.room * u.dot.value ** 2;
-    u.aperture.value = 0.03 * Math.min(1, shot.distance / 20);
+    u.aperture.value = 0.03 * Math.min(1, shot.distance / 20) * (1 - 0.8 * finer);
     u.widest.value = h / 26; u.longest.value = h / 8;
     u.frame.value = Math.floor(t * 24) % 4096;
     this.lens.update(u.eye.value.length(), shot.mass);
@@ -365,8 +376,11 @@ export class LivingScene {
   draw() {
     const { renderer } = this;
     renderer.compute(this.particles.running(this.fast.value, this.slow.value));
-    renderer.setRenderTarget(this.tracing);
-    (this.tracing === this.traced.hole ? this.holeQuad : this.galaxyQuad).render(renderer);
+    if (!(this.nothing && this.empty)) {
+      renderer.setRenderTarget(this.tracing);
+      (this.tracing === this.traced.hole ? this.holeQuad : this.galaxyQuad).render(renderer);
+    }
+    this.empty = this.nothing;
     renderer.setRenderTarget(this.main);
     renderer.clear();
     renderer.render(this.particles.scene, this.particles.camera);
