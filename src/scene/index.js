@@ -41,7 +41,7 @@ function sceneUniforms() {
 }
 
 export class LivingScene {
-  constructor({ canvas, count = 262144, forceWebGL = false, track = false, breathe: moves = true, fine = true, light = false }) {
+  constructor({ canvas, count = 262144, forceWebGL = false, track = false, moves = true, fine = true, light = false }) {
     this.canvas = canvas;
     this.options = { count, track, fine };
     this.renderer = new WebGPURenderer({ canvas, antialias: false, depth: false, stencil: false, alpha: false, trackTimestamp: true, forceWebGL });
@@ -52,8 +52,7 @@ export class LivingScene {
     this.slow = new Follow(4.2);
     this.pointer = { x: 0, y: 0, fx: new Follow(5), fy: new Follow(5) };
     this.time = 0;
-    this.breathing = moves;
-    this.breathTime = 0;
+    this.moves = moves;
     this.width = this.height = 0;
     this.quiet = quietSpots();
     this.turnTo(light);
@@ -244,7 +243,7 @@ export class LivingScene {
     pointer.fx.step(pointer.x, dt);
     pointer.fy.step(pointer.y, dt);
     const step = Math.min(dt, 0.05);
-    if (this.breathing) { this.time += step; this.breathTime += step; }
+    if (this.moves) this.time += step;
     this.u.still.value = Math.max(0, Math.min(1, this.u.still.value + (this.wet ? -step : step) / 1.2));
     this.state(last, step);
   }
@@ -254,10 +253,7 @@ export class LivingScene {
     const shot = shotAt(p, aspect);
     this.shot = shot;
     this.dusty = p < CLEAR; // there is something to follow
-    const moving = this.breathing ? 1 : 0;
-    // In for a little under half the time, out for the rest.
-    const phase = (this.breathTime / 5.6) % 1;
-    this.breath = 0.5 - 0.5 * Math.cos(Math.PI * (phase < 0.42 ? phase / 0.42 : 1 + (phase - 0.42) / 0.58));
+    const moving = this.moves ? 1 : 0;
     const t = this.time;
     const loose = ease(0.5, 1.6, p); // the camera floats once there is something to look around
     const sway = (time) => ({
@@ -315,12 +311,12 @@ export class LivingScene {
   // A still at an exact place and time.
   still(moment) { this.pose(moment); this.draw(); }
 
-  pose({ p = 0, time = 40, breath = 1.2, pointer = [0, 0] }) {
+  pose({ p = 0, time = 40, pointer = [0, 0] }) {
     this.goal = p;
     for (const f of [this.camera, this.fast, this.slow]) f.jump(p);
     this.pointer.x = pointer[0]; this.pointer.y = pointer[1];
     this.pointer.fx.jump(pointer[0]); this.pointer.fy.jump(pointer[1]);
-    this.time = time; this.breathTime = breath;
+    this.time = time;
     this.u.still.value = 1;
     this.state({ p, fast: p, slow: p }, 0);
   }

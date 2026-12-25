@@ -39,9 +39,9 @@ export default function GatewaySimple({ active = true, stage }) {
       if (!brand.current) return; // the page is on its way out
       const middle = (el) => el.offsetTop + el.offsetHeight / 2;
       const width = window.innerWidth, gutter = brand.current.closest("main").querySelector(".mg-mode").offsetLeft;
-      const row = cta.current.firstElementChild.offsetWidth * DOCKED, left = document.querySelector(".gateway-breathing")?.getBoundingClientRect().right || 0;
+      const row = cta.current.firstElementChild.offsetWidth * DOCKED, left = document.querySelector(".gateway-stats-toggle")?.getBoundingClientRect().right || 0;
       half = (cta.current.offsetTop + cta.current.offsetHeight - brand.current.offsetTop) / 2;
-      // In the middle if there is room beside Stats and Breathing, else on the right.
+      // In the middle if there is room beside Stats, else on the right.
       const spare = width / 2 - row / 2 - left - 28;
       node.style.setProperty("--brand-dy", `${44 - middle(brand.current)}px`);
       node.style.setProperty("--cta-dx", `${spare > 0 ? 0 : width / 2 - row / 2 - gutter}px`);
@@ -61,7 +61,7 @@ export default function GatewaySimple({ active = true, stage }) {
       // A light goes through the word. Each step draws the letters and their glow again, so
       // it takes no more of them than the eye needs, together with the scene's pictures.
       since += dt;
-      if (since > 0.06 && stage.kind === "live" && !stage.holding && !stage.behind) {
+      if (since > 0.06 && stage.kind === "live" && !stage.behind) {
         shine = (shine + since / 6) % 1;
         since = 0;
         word.current.style.backgroundPosition = `${(shine * 200).toFixed(1)}% 50%`;
@@ -94,9 +94,9 @@ export default function GatewaySimple({ active = true, stage }) {
         />
       </div></div>
       <div className="mg-dock-cta" ref={cta}><nav className="mg-cta" aria-label="Start here">
-        <Link className="mg-cta-primary" to="/works/projects.html" tabIndex={active ? undefined : -1}>View my works <FiArrowRight aria-hidden="true" className="mg-cta-icon" /></Link>
-        <Link className="mg-cta-primary" to="/about" tabIndex={active ? undefined : -1}>About <FiArrowRight aria-hidden="true" className="mg-cta-icon" /></Link>
         <a className="mg-cta-primary mg-cta-games" href="/games/" tabIndex={active ? undefined : -1}>Games <FiArrowRight aria-hidden="true" className="mg-cta-icon" /></a>
+        <Link className="mg-cta-primary" to="/about" tabIndex={active ? undefined : -1}>About <FiArrowRight aria-hidden="true" className="mg-cta-icon" /></Link>
+        <Link className="mg-cta-primary" to="/works/projects.html" tabIndex={active ? undefined : -1}>View my works <FiArrowRight aria-hidden="true" className="mg-cta-icon" /></Link>
         <a href="https://github.com/arubbinali" target="_blank" rel="noreferrer" tabIndex={active ? undefined : -1}>GitHub <FiArrowUpRight aria-hidden="true" className="mg-cta-icon" /></a>
         <a href="https://www.linkedin.com/in/arubbinali/" target="_blank" rel="noreferrer" tabIndex={active ? undefined : -1}>LinkedIn <FiArrowUpRight aria-hidden="true" className="mg-cta-icon" /></a>
       </nav></div>

@@ -99,7 +99,7 @@ export default function Gateway() {
     return () => { document.documentElement.classList.remove("is-scene-locked"); holdScroll(false); };
   }, [mode]);
 
-  // The page always opens on the dust, also after a reload, and when you come back to it.
+  // The page always opens on Home, also after a reload, and when you come back to it.
   useLayoutEffect(() => {
     const { scrollRestoration } = window.history;
     const back = (event) => { if (event.persisted) stage.restart(); };
@@ -150,7 +150,7 @@ export default function Gateway() {
     </div>
 
     <SceneGuide stage={stage} places={places} />
-    <VisitCounter stage={stage} still={kind === "still"} />
+    <VisitCounter />
 
     {/* The way down, and what is at the end of it. */}
     <div className="scene-track" ref={(node) => { stage.track = node; }} />

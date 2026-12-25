@@ -53,7 +53,7 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
    around them makes up for. */
 .gateway-page [data-tone="paper"] { --ground-rgb: 236 235 234; --primary-accent: #007a72; --tone-accent: #007a72; --tone-ink: #060708; --tone-pane: #e9e8e7; --tone-rgb: 4 6 8; -webkit-text-stroke: var(--paper-stroke, .18px); }
 @media (max-resolution: 1.4dppx) { .gateway-page { --paper-stroke: .28px; } }
-.gateway-page :is(.mg-brand, .gateway-breathing-label) { -webkit-text-stroke: 0; }
+.gateway-page .mg-brand { -webkit-text-stroke: 0; }
 .mg-mode button, .gateway-stats-toggle, .mg-cta a { transition-duration: .35s; }
 /* Only the letters fade, not the soft edge around them, which would be blurred anew for
    every picture. And what cannot be seen does not fade at all. */
@@ -99,11 +99,6 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
 .gateway-visit-counters[data-tone="paper"] .gateway-visit-counter > span { color: rgb(var(--tone-rgb) / .84); }
 .gateway-visit-counters[data-tone="paper"] :is(.gateway-stats-toggle, .gateway-visit-counter):is(:hover, :focus-visible), .gateway-visit-counters[data-tone="paper"] .gateway-visit-counter:is(:hover, :focus-visible) :is(span, strong) { color: var(--tone-accent); text-shadow: none; }
 .gateway-visit-counters[data-tone="paper"] .gateway-stats-toggle > span::after { background: var(--tone-accent); }
-.gateway-visit-counters[data-tone="paper"] .gateway-breathing::before { background: rgba(0, 0, 0, .21); }
-.gateway-visit-counters[data-tone="paper"] .gateway-thinking-orb { filter: invert(1); }
-.gateway-visit-counters[data-tone="paper"] .gateway-breathing-label { background-image: linear-gradient(90deg, rgb(var(--tone-rgb) / .58) 0% 36%, #060708 50%, rgb(var(--tone-rgb) / .58) 64% 100%); }
-@media (hover: hover) { .gateway-visit-counters[data-tone="paper"] .gateway-breathing:hover .gateway-breathing-label { text-shadow: none; -webkit-text-fill-color: #007a72; } }
-.gateway-visit-counters[data-tone="paper"] .gateway-breathing:focus-visible .gateway-breathing-label { text-shadow: none; -webkit-text-fill-color: #007a72; }
 
 /* Behind the terminal the scene steps back. */
 .gateway-page[data-mode="developer"] :is(.scene-rail, .scene-facts, .scene-hint, .directory-toggle) { opacity: 0; pointer-events: none; visibility: hidden; }

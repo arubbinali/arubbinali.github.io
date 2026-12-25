@@ -7,7 +7,7 @@
   --accent: #00ffee;
 }
 
-/* Mode toggle, top-left. Mirrors the bottom-left Stats/Breathing bar:
+/* Mode toggle, top-left. Mirrors Stats at the bottom left:
    same left gutter, font, hover glow and delayed fade-in, with no pill border. */
 .mg-mode {
   align-items: center;
@@ -789,7 +789,7 @@
 .mg-term-link.is-soon:hover .mg-term-link-soon,
 .mg-term-link.is-soon:focus-visible .mg-term-link-soon { opacity: 1; transform: none; }
 
-/* Minimised pill: centred under the links row, clear of the Stats/Breathing bar. */
+/* Minimised pill: centred under the links row, clear of Stats. */
 .mg-term-pill {
   align-items: center;
   animation: mgPillIn .2s ease-out backwards;

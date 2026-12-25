@@ -94,7 +94,7 @@
 @media (max-width: 720px) {
   .scene-rail { display: none; }
   .scene-facts { bottom: calc(68px + env(safe-area-inset-bottom)); font-size: .59rem; left: var(--site-gutter); line-height: 1.6; right: auto; text-align: left; }
-  /* In the corner beside Breathing, and out of the way while the numbers are there. */
+  /* In the corner across from Stats, and out of the way while the numbers are there. */
   .scene-hint { box-shadow: 0 0 0 5px rgb(var(--ground-rgb) / .5); font-size: .78rem; gap: 8px; left: auto; min-height: 40px; padding: 0 15px 0 12px; right: var(--site-gutter); bottom: calc(18px + env(safe-area-inset-bottom)); transform: none; }
   .scene-hint i { display: none; }
   .scene-hint svg { height: 21px; width: 14px; }

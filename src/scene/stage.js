@@ -20,7 +20,7 @@ async function make() {
   const canvas = document.createElement("canvas"), { count } = RUNGS[limits.top];
   const scene = new LivingScene({ canvas, count, fine: count >= 300000, light: isLight() });
   try { await scene.init(); } catch (error) { scene.dispose(); throw error; }
-  return { scene, canvas, limits, found: null, interval: 0, moment: { time: 0, breath: 0 } };
+  return { scene, canvas, limits, found: null, interval: 0, moment: { time: 0 } };
 }
 function borrow() {
   window.clearTimeout(farewell);
@@ -45,8 +45,6 @@ export class Stage {
     this.scene = null;
     this.behind = false; // the terminal is in front of it
     this.light = isLight(); // light mode: black on white
-    this.holding = false; // the visitor asked it to hold its breath
-    this.breath = 0.5; // 0 out … 1 in
     this.watchers = new Set();
     this.pointer = { x: 0, y: 0 };
     this.top = null; // of the page, as far as it is scrolled
@@ -95,7 +93,7 @@ export class Stage {
   restart() {
     this.top = null;
     jumpTo(0);
-    if (this.scene?.ready) this.scene.pose({ p: 0, time: this.scene.time, breath: this.scene.breathTime });
+    if (this.scene?.ready) this.scene.pose({ p: 0, time: this.scene.time });
   }
 
   // While the flash goes over the page: is the screen paper at this place, has something already
@@ -175,7 +173,7 @@ export class Stage {
   mount(host) {
     let gone = false, frame = 0, last = 0, resized = false, starts = 0;
     let interval = 1000 / 60, phone = false, pace = null, touched = 0;
-    let moving = null, finest = null; // the rungs for a scene that moves, and for a still
+    let finest = null; // the rung for stills
     if (process.env.NODE_ENV !== "production") window.doaorStage = this; // for measuring
 
     const fit = () => {
@@ -201,12 +199,10 @@ export class Stage {
       scene.goal = this.scrolled();
       scene.pointer.x = this.pointer.x;
       scene.pointer.y = this.pointer.y;
-      scene.breathing = !this.holding;
       scene.wet = isTurning();
       scene.update(dt);
       if ((scene.dusty !== false) !== dusty) pace.count(12);
       this.p = scene.camera.value;
-      this.breath = scene.breath;
       tell(dt);
       drawn += 1;
       const { p } = this, { rung } = pace;
@@ -214,30 +210,23 @@ export class Stage {
       else scene.timed().then((ms) => { if (pace.rung === rung && ms > 0) pace.took(ms, p); });
     };
 
-    // Stills change with a soft fade. Whoever lets them breathe gets the idle motion too.
+    // Stills change with a soft fade.
     let shown = null, fading = 0;
     const still = (now, dt) => {
-      const { scene } = this, level = this.holding ? finest : moving;
-      if (level !== this.level) { use(level); resized = true; }
+      const { scene } = this;
+      if (finest !== this.level) { use(finest); resized = true; }
       const want = { p: CHAPTERS[this.scrolled() > LENGTH / 2 ? 1 : 0].at };
       const other = shown && want.p !== shown.p;
       if (other && !fading) { fading = now + 340; host.dataset.fading = ""; }
       const turn = !shown || (other && now >= fading);
-      if (turn || resized || (this.stale && this.holding && !other)) {
+      if (turn || resized || (this.stale && !other)) {
         if (turn) { shown = want; fading = 0; delete host.dataset.fading; }
         if (resized) fit();
-        scene.pose({ ...shown, time: scene.time, breath: scene.breathTime });
+        scene.pose({ ...shown, time: scene.time });
         this.p = shown.p;
         tell(dt);
         scene.draw();
         this.stale = false;
-      } else if (!this.holding && !other) {
-        scene.goal = shown.p;
-        scene.breathing = true;
-        scene.update(dt);
-        this.breath = scene.breath;
-        tell(dt);
-        scene.draw();
       } else tell(dt);
     };
 
@@ -312,10 +301,9 @@ export class Stage {
         if (found.ms > 600) throw new Error(`One picture takes ${Math.round(found.ms)} ms`);
         if (found.ms > 45) this.become("still");
         pace = this.pace = new Pace(found);
-        moving = RUNGS[found.rung];
         finest = RUNGS[limits.top];
         this.scene = scene;
-        use(this.kind === "still" ? finest : moving);
+        use(this.kind === "still" ? finest : RUNGS[found.rung]);
         scene.turnTo(this.light);
         scene.pose(this.kind === "still" ? {} : { p: this.scrolled(), ...one.moment });
         touched = performance.now();
@@ -332,7 +320,7 @@ export class Stage {
     const leave = () => {
       const { scene } = this;
       if (scene) {
-        one.moment = { time: scene.time, breath: scene.breathTime };
+        one.moment = { time: scene.time };
         Object.assign(one.found, { rung: pace.rung, steps: pace.steps });
         one.interval = interval;
         scene.renderer.onDeviceLost = letGo;
