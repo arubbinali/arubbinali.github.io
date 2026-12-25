@@ -3,7 +3,6 @@ import { useGames } from "../data/games";
 import { placesOf } from "../data/places.mjs";
 import Lock from "../locks/Lock";
 import { useLocks } from "../locks/locks";
-import { LENGTH } from "../scene/timeline.js";
 import SiteTree from "./SiteTree";
 import "./directory.css";
 
@@ -60,7 +59,7 @@ export default function Directory({ stage, places, away }) {
   useEffect(() => {
     let on = false;
     return stage.watch(() => {
-      const now = stage.p > LENGTH - 0.36;
+      const now = stage.landed;
       if (now === on) return;
       on = now;
       setHere(now);

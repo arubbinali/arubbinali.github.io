@@ -1,13 +1,14 @@
 // The shot, as numbers over scroll.
 //
-//  0 ─ dust ─ 0.3 ─ the line winds up into a spiral ─ 1.3 ─ the flash ─ 2.3 ─ directory ─ 2.4
+//  0 ─ dust ─ 0.3 ─ the line winds up into a spiral ─ 1.3 ─ white ─ 1.75 ─ slowly black again ─ 2.6 ─ directory ─ 2.9
 
-export const LENGTH = 2.4;
-export const SPAN = 3; // screens of scrolling for all of it
-export const CLEAR = 1.7; // the screen is white, and the dust is gone behind it
+export const LENGTH = 2.9;
+export const SPAN = 3.6; // screens of scrolling for all of it
+export const FLASH = 1.3; // from here on the screen turns white
+export const CLEAR = 1.76; // it is white, and the dust is gone behind it
 
 export const CHAPTERS = [
-  { id: "home", label: "Home", at: 0, to: 1.6 },
+  { id: "home", label: "Home", at: 0, to: 1.8 },
   { id: "directory", label: "Directory", at: LENGTH, to: Infinity },
 ];
 
@@ -15,6 +16,9 @@ export const chapterAt = (p) => CHAPTERS.findIndex((c) => p < c.to);
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 export const ease = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * t * (t * (t * 6 - 15) + 10); };
+
+// The same, but nearly as fast at its ends as in the middle.
+const even = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return 0.6 * t + 0.4 * t * t * (3 - 2 * t); };
 
 // A curve through the given points that never overshoots and never has a corner.
 export function track(...points) {
@@ -51,7 +55,8 @@ const tallRoll = track([0.15, 90], [1.1, 64], [1.9, 54]);
 const tallTilt = track([0.2, 0], [1, 34], [1.9, 78]);
 const wind = track([0.15, 0], [0.6, 26], [1.1, 110], [1.9, 300]);
 
-export function shotAt(p, aspect) {
+// `late` is where the flash is. It can be behind the camera, because it is never hurried.
+export function shotAt(p, aspect, late = p) {
   const tall = 1 - ease(0.75, 1.25, aspect), s = wound(p);
   const mixTall = (a, b) => a(s) + (b(s) - a(s)) * tall;
   // Narrow landscape screens step back, so the forms still fit.
@@ -63,20 +68,18 @@ export function shotAt(p, aspect) {
     roll: mixTall(roll, tallRoll),
     fov: 38,
     wind: wind(s),
-    dust: 1 - ease(1.44, 1.66, p), // what is left of it, ink on the white
-    sky: p > 1.6 ? 1 : 0,
-    // The flash. The light in the middle flares up and bleaches the screen to paper, and the
-    // dark comes back through the middle.
-    heart: ease(1.1, 1.38, p) * (1 - 0.8 * ease(1.4, 1.56, p)) * (1 - ease(1.55, 2, p)) + 3.6 * Math.exp(-(((p - 1.4) / 0.075) ** 2)),
-    flood: ease(1.32, 1.66, p),
-    window: ease(1.7, 2.28, p),
+    dust: 1 - ease(1.5, CLEAR - 0.02, late), // what is left of it, ink on the white
+    // The flash. White rolls in from the edges until all of the screen is paper. Then the dark spreads out from the middle like smoke, and takes its time.
+    flood: ease(FLASH, 1.62, late),
+    window: even(CLEAR - 0.02, 2.72, late),
+    sky: ease(2.35, LENGTH, late), // and the clouds come out of it last
   };
 }
 
-// How far out the paper and the dark behind it have come, in world units around the middle.
-// On a tall screen the camera is farther away and sees more, so they go farther too.
-export function fronts({ flood, window, distance: away }) {
-  if (flood <= 0 || window >= 1) return { paper: -4, dark: -6 };
-  const far = away / 36;
-  return { paper: flood * flood * 96 * far - 4, dark: window * window * 104 * far - 6 };
+// Where the edge of the white is, and the edge of the dark that follows it. Both are measured from
+// the middle of the screen, 1 being its corners: it is paper beyond the one, and black within
+// the other.
+export function fronts({ flood, window }) {
+  if (flood <= 0 || window >= 1) return { paper: 9, dark: -9 };
+  return { paper: 2.3 - 4 * flood, dark: 4.7 * window - 1.7 };
 }

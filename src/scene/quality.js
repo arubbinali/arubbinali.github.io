@@ -51,7 +51,7 @@ const work = (rung, width, height) => {
   return 0.2 + 1.25 * grains + 0.27 * pixels;
 };
 // How heavy each part of the scroll is, compared with the heaviest.
-const weight = track([0, 0.8], [0.5, 0.95], [0.8, 1], [1.3, 1], [1.65, 0.85], [1.72, 0.5], [2.4, 0.45]);
+const weight = track([0, 0.8], [0.5, 0.95], [0.8, 1], [1.3, 1], [1.7, 0.85], [1.78, 0.5], [2.9, 0.45]);
 
 // How many steps of the screen a picture stays when there is no hurry: 60 a second, or a little more.
 const evenSteps = (interval) => Math.max(1, Math.ceil(9.5 / interval - 0.01));

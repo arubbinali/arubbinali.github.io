@@ -8,7 +8,6 @@ import SceneGuide from "../components/SceneGuide";
 import Directory, { usePlaces } from "../components/Directory";
 import ThemeToggle from "../theme/ThemeToggle";
 import { onLight, isLight } from "../theme/theme";
-import { LENGTH } from "../scene/timeline.js";
 import { SPANS, Stage } from "../scene/stage.js";
 import { holdScroll, jumpTo } from "../smoothScroll";
 import { whenIdle } from "../idle";
@@ -52,7 +51,7 @@ export default function Gateway() {
     window.clearTimeout(change.current);
     setAsked(next);
     if (next === "developer") setTerminalMounted(true);
-    const busy = next === "developer" && stage.p > LENGTH - 0.36 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const busy = next === "developer" && stage.landed && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (busy) change.current = window.setTimeout(() => setMode(next), 430); else setMode(next);
   }, [stage]);
   useEffect(() => () => window.clearTimeout(change.current), []);

@@ -4,8 +4,10 @@ import { isOpen } from "../locks/locks";
 import { glideTo } from "../smoothScroll";
 import "./sceneGuide.css";
 
-// The way down takes its time where the spiral is, and hurries on after it. The same going up.
-const DOWN = track([0, 0], [0.2, 0.15], [0.62, 0.46], [1, 1]), UP = track([0, 0], [0.36, 0.54], [0.78, 0.86], [1, 1]);
+// All of the way at once, in seconds, and where it is at which moment. Going down it takes its
+// time where the spiral is, is quick while the screen turns white, and calm when the dark spreads.
+const THERE = 5.8, BACK = 4.6;
+const DOWN = track([0, 0], [0.15, 0.124], [0.47, 0.38], [0.65, 0.56], [0.71, 0.607], [1, 1]), UP = track([0, 0], [0.27, 0.393], [0.42, 0.55], [0.8, 0.88], [1, 1]);
 
 const number = new Intl.NumberFormat("en-US");
 
@@ -13,7 +15,7 @@ const number = new Intl.NumberFormat("en-US");
 // pages, or the very formula that part is drawn with.
 function facts(stage, places) {
   const { scene, p } = stage, locked = places.filter((place) => place.locked).length;
-  if (p > LENGTH - 0.36) return [`${places.length} pages`, isOpen() ? "all of them open" : `${locked} need the password`];
+  if (stage.landed) return [`${places.length} pages`, isOpen() ? "all of them open" : `${locked} need the password`];
   if (!scene?.ready) return [];
   return [`${number.format(scene.count)} particles`, p < 0.4 ? "scatter r = √(−2 ln u)" : "orbits ω = √(GM / r³)"];
 }
@@ -43,7 +45,7 @@ export default function SceneGuide({ stage, places }) {
 
   const go = useCallback((at) => {
     const far = Math.abs(at - stage.p) / LENGTH, whole = far > 0.9;
-    glideTo(stage.scrollTop(at), whole ? 4.4 : 0.8 + 3 * far, whole ? (at ? DOWN : UP) : undefined);
+    glideTo(stage.scrollTop(at), whole ? (at ? THERE : BACK) : 0.8 + 3.6 * far, whole ? (at ? DOWN : UP) : undefined);
   }, [stage]);
 
   return <>

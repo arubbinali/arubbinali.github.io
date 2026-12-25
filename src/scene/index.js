@@ -3,14 +3,14 @@ import {
   LinearSRGBColorSpace, Mesh, NodeMaterial, NoToneMapping, PlaneGeometry, QuadMesh, Vector2, Vector3, Vector4, WebGPURenderer,
 } from "three/webgpu";
 import {
-  Fn, If, abs, dot, exp, float, length, max, min, mix, positionGeometry, pow, screenCoordinate, screenUV, smoothstep, texture, uniform, vec2, vec3, vec4,
+  Fn, If, abs, dot, float, length, max, mix, positionGeometry, pow, screenCoordinate, screenUV, smoothstep, texture, uniform, vec2, vec3, vec4,
 } from "three/tsl";
 import { Builder, breathe } from "./build.js";
 import { SKY, bakeRough, bakeSky } from "./noise.js";
 import { FULL, Particles } from "./particles.js";
 import { Glow, film, target } from "./post.js";
 import { chance, paperAt, paperFibre, quietSpots } from "./paper.js";
-import { CLEAR, ease, fronts, shotAt, wound } from "./timeline.js";
+import { CLEAR, FLASH, ease, fronts, shotAt, wound } from "./timeline.js";
 
 const DEG = Math.PI / 180;
 
@@ -34,7 +34,7 @@ function sceneUniforms() {
   return {
     eye: v3(), right: v3(), up: v3(), ahead: v3(), eyeWas: v3(), rightWas: v3(), upWas: v3(), aheadWas: v3(),
     fast: n(), slow: n(), time: n(), wind: n(), fastWas: n(), slowWas: n(), timeWas: n(), windWas: n(),
-    sky: n(), skyAt: uniform(new Vector4(0.5, 0.5, 0.5, 0.5)), heart: n(), bloom: n(0.06), paper: n(-4), dark: n(-6), light: n(), still: n(),
+    sky: n(), skyAt: uniform(new Vector4(0.5, 0.5, 0.5, 0.5)), bloom: n(0.06), flash: n(), paper: n(9), dark: n(-9), light: n(), still: n(),
     screen: v2(), pixel: n(0.001), shift: v2(), plane: v2(), dot: n(1), fine: n(0.35), focus: n(50), aperture: n(0), widest: n(30), longest: n(90),
     share: n(1), hush: n(0.06), gap: n(0), grain: n(1), toss: v2(), looks: uniform(2, "int"), exposure: n(1), rings: n(120), hair: n(0.05), bar: n(90), room: n(110), calm: n(),
   };
@@ -50,6 +50,8 @@ export class LivingScene {
     this.camera = new Follow(8);
     this.fast = new Follow(13);
     this.slow = new Follow(4.2);
+    this.late = 0; // where the flash is
+    this.sky = new Follow(1.7); // how much is to be seen of the clouds
     this.pointer = { x: 0, y: 0, fx: new Follow(5), fy: new Follow(5) };
     this.time = 0;
     this.moves = moves;
@@ -78,7 +80,7 @@ export class LivingScene {
     this.particles = new Particles({ count: options.count, u, maps: { rough: roughMap, silk: silkMap }, bunch: this.webgpu ? 256 : 1 });
     await make.computing(this.particles.program);
 
-    // The ground under the particles: the clouds far behind, and the light in the middle.
+    // The ground under the particles: the clouds far behind.
     const ground = new NodeMaterial();
     ground.depthTest = ground.depthWrite = false;
     ground.vertexNode = vec4(positionGeometry.xy, 0.5, 1);
@@ -87,12 +89,8 @@ export class LivingScene {
     const around = () => on().sub(u.shift).mul(u.plane).toVar();
     const clouds = texture(sky);
     ground.fragmentNode = Fn(() => {
-      const light = exp(length(around()).div(min(u.plane.y, u.plane.x.mul(1.3))).mul(-9)).mul(u.heart).mul(3).toVar();
-      If(u.sky.greaterThan(0), () => {
-        const seen = clouds.sample(u.skyAt.xy.add(on().mul(u.skyAt.zw))).level(0).x;
-        light.addAssign(seen.mul(seen).mul(u.sky));
-      });
-      return vec4(light, 0, 0, 0);
+      const seen = clouds.sample(u.skyAt.xy.add(on().mul(u.skyAt.zw))).level(0).x;
+      return vec4(seen.mul(seen).mul(u.sky), 0, 0, 0);
     })();
     this.ground = new Mesh(new PlaneGeometry(2, 2), ground);
     this.ground.frustumCulled = false;
@@ -120,9 +118,9 @@ export class LivingScene {
       });
       const seen = pow(film(raw.add(halo.mul(u.bloom)).mul(u.exposure).mul(vignette).mul(calm)), 1 / 2.2).mul(word.y.oneMinus()).toVar();
       const shown = seen.toVar();
-      If(u.light.greaterThan(0).or(u.paper.greaterThan(-3.99)), () => {
+      If(u.light.greaterThan(0).or(u.flash.greaterThan(0)), () => {
         const paper = float(0).toVar();
-        If(u.paper.greaterThan(-3.99), () => { paper.assign(paperAt(around(), at, u, roughMap, word.x, specks)); });
+        If(u.flash.greaterThan(0), () => { paper.assign(paperAt(around().div(length(u.plane)), at, u, roughMap, word.x, specks)); });
         paper.assign(mix(paper, paper.oneMinus(), u.light)); // light mode is the same picture as a negative
         // The negative: the same light, printed dark on paper. While ink runs over the page it is
         // the plain negative instead, because that is what the ink makes of the dark one.
@@ -242,17 +240,24 @@ export class LivingScene {
     this.slow.step(this.goal, dt);
     pointer.fx.step(pointer.x, dt);
     pointer.fy.step(pointer.y, dt);
-    const step = Math.min(dt, 0.05);
+    const step = Math.min(dt, 0.05), p = this.camera.value;
+    // Down to the directory the flash is never hurried, however fast somebody scrolls: the white
+    // is there soon, but the dark takes two seconds.
+    this.late = p <= this.late ? p : Math.min(p, Math.max(this.late, FLASH) + step * (this.late < CLEAR ? 1.5 : 0.5));
     if (this.moves) this.time += step;
     this.u.still.value = Math.max(0, Math.min(1, this.u.still.value + (this.wet ? -step : step) / 1.2));
+    // The clouds come out slowly, and are out of the way sooner.
+    const seen = shotAt(p, 1, this.late).sky;
+    this.sky.rate = seen < this.sky.value ? 5 : 1.7;
+    this.sky.step(seen, step);
     this.state(last, step);
   }
 
   state(last, dt) {
     const { u } = this, p = this.camera.value, aspect = this.width / this.height;
-    const shot = shotAt(p, aspect);
+    const shot = shotAt(p, aspect, this.late);
     this.shot = shot;
-    this.dusty = p < CLEAR; // there is something to follow
+    this.dusty = this.late < CLEAR; // there is something to follow
     const moving = this.moves ? 1 : 0;
     const t = this.time;
     const loose = ease(0.5, 1.6, p); // the camera floats once there is something to look around
@@ -273,9 +278,9 @@ export class LivingScene {
     u.fastWas.value = wound(before(this.fast.value, last.fast)); u.slowWas.value = wound(before(this.slow.value, last.slow));
     u.time.value = t; u.timeWas.value = t - 0.02;
     u.wind.value = shot.wind; u.windWas.value = shotAt(before(p, last.p), aspect).wind;
-    u.sky.value = shot.sky * 0.13 * (1 - 0.2 * shot.tall); u.heart.value = shot.heart;
+    u.sky.value = this.sky.value * 0.13 * (1 - 0.2 * shot.tall);
     const { paper, dark } = fronts(shot);
-    u.paper.value = paper; u.dark.value = dark;
+    u.paper.value = paper; u.dark.value = dark; u.flash.value = shot.flood > 0 && shot.window < 1 ? 1 : 0;
     // The clouds are far away: they drift, and hardly follow the camera.
     const turned = sway(t), fits = Math.min(1, aspect / SKY), high = Math.min(1, SKY / aspect), zoom = 0.446;
     u.skyAt.value.set(0.5 + turned.yaw * DEG * 0.2, 0.5 - turned.tilt * DEG * 0.2, zoom * fits, zoom * high);
@@ -298,7 +303,7 @@ export class LivingScene {
   draw() {
     const { renderer, particles } = this;
     particles.mesh.visible = this.dusty;
-    this.ground.visible = this.u.sky.value > 0 || this.u.heart.value > 0;
+    this.ground.visible = this.u.sky.value > 1e-4;
     if (this.dusty) renderer.compute(particles.program);
     renderer.setRenderTarget(this.main);
     renderer.clear();
@@ -314,6 +319,8 @@ export class LivingScene {
   pose({ p = 0, time = 40, pointer = [0, 0] }) {
     this.goal = p;
     for (const f of [this.camera, this.fast, this.slow]) f.jump(p);
+    this.late = p;
+    this.sky.jump(shotAt(p, 1).sky);
     this.pointer.x = pointer[0]; this.pointer.y = pointer[1];
     this.pointer.fx.jump(pointer[0]); this.pointer.fy.jump(pointer[1]);
     this.time = time;

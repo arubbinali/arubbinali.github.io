@@ -1,10 +1,10 @@
 // Before the directory there is a flash. It is so bright that it turns the picture into its own
 // negative, the way stars come out black on an astronomer's glass plate. This says where the
-// screen is paper (1) and where it is the black world (0). `q` is a place on the screen, measured in world units
-// around its middle, `pixel` the same place in screen pixels, and `lean` pushes the grains
-// there toward the new ground (above 0) or toward the old one (below).
+// screen is paper (1) and where it is the black world (0). `q` is a place on the screen, measured from
+// its middle, with the corners 1 away, `pixel` the same place in screen pixels, and `lean` pushes
+// the grains there toward the new ground (above 0) or toward the old one (below).
 import { DataTexture, LinearFilter, RGFormat, RepeatWrapping, UnsignedByteType, Vector2, Vector4 } from "three/webgpu";
-import { Fn, Loop, abs, atan, dot, floor, fwidth, length, log, max, mix, sin, smoothstep, texture, uniformArray, vec2 } from "three/tsl";
+import { Fn, Loop, abs, dot, floor, length, log, max, mix, sin, smoothstep, texture, uniformArray, vec2 } from "three/tsl";
 
 // Pure chance, smoothed between its points. Cut off at some height, it makes round specks.
 export function chance(side = 256) {
@@ -38,24 +38,20 @@ const grainAt = (pixel, specks) => {
   };
   return loose(1.6, 0.47, "x").mul(0.24).add(loose(3.5, 1.13, "y").mul(0.17));
 };
-const cut = (height) => { const h = height.toVar(), soft = max(fwidth(h).mul(0.75), 0.12).toVar(); return smoothstep(soft.negate(), soft, h); };
-
-// A flood of light, `reach` far out, that shoots ahead in rays.
-const flood = (q, r, reach, rough, grain, lean) => {
-  const round = atan(q.y, q.x).div(Math.PI * 2);
-  const rays = rough.sample(vec2(round.mul(2), 0.37)).level(0).x, spikes = rough.sample(vec2(round.mul(13), r.mul(0.004).add(0.71))).level(0).x;
-  return cut(reach.mul(rays.sub(0.5).mul(0.7).add(spikes.sub(0.5).mul(0.55)).add(1)).sub(r).div(6).add(grain).add(lean));
+// Both come like smoke in still air: in billows, with finer ones on them.
+const billows = (q, from, rough) => {
+  const bent = rough.sample(q.mul(0.42).add(from)).level(0).xy.sub(0.5).toVar();
+  const wide = rough.sample(q.mul(0.6).add(bent.mul(0.35)).add(from.yx)).level(0).x, fine = rough.sample(q.mul(2.1).add(bent.mul(0.9))).level(0).y;
+  return wide.sub(0.5).mul(0.95).add(fine.sub(0.5).mul(0.4));
 };
-
-// The other way: it does not shoot out, but opens like a hole that is burnt into the paper.
-const fall = (q, r, reach, rough, grain, lean) => {
-  const drift = rough.sample(q.mul(0.012)).level(0).y, wave = rough.sample(vec2(atan(q.y, q.x).div(Math.PI), 0.37)).level(0).y;
-  return cut(reach.mul(wave.sub(0.5).mul(0.3).add(drift.sub(0.5).mul(0.6)).add(1)).sub(r).div(9).add(grain).add(lean));
-};
+// The white rolls in from the edges, the dark spreads from the middle. Neither has an edge: they
+// only get thicker, until nothing is left of what was there.
 export const paperAt = (q, pixel, u, rough, lean, specks) => Fn(() => {
   const r = length(q).toVar(), grain = grainAt(pixel, specks).toVar();
-  const dark = fall(q, r, u.dark, rough, grain, lean.negate());
-  return flood(q, r, u.paper, rough, grain, lean).mul(dark.oneMinus());
+  const white = r.add(billows(q, vec2(0.57, 0.23), rough).mul(1.5)).sub(u.paper).div(0.42).toVar();
+  const black = u.dark.add(billows(q, vec2(0.13, 0.31), rough)).sub(r).div(0.4).toVar();
+  const thick = (smoke) => smoothstep(-2.6, 2.2, smoke.add(grain.mul(0.6)));
+  return thick(white.add(lean)).mul(thick(black.sub(lean)).oneMinus());
 })();
 
 // The words on the page need some quiet behind them. The light is a little calmer there. And

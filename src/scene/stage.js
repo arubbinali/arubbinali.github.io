@@ -90,6 +90,9 @@ export class Stage {
     scene.draw();
   }
 
+  // The dark is back after the flash, and it is time for the directory.
+  get landed() { return (this.kind === "live" && this.scene?.ready ? this.scene.late : this.p) > LENGTH - 0.36; }
+
   // To the beginning at once, without the way back being seen.
   restart() {
     this.top = null;
@@ -100,10 +103,9 @@ export class Stage {
   // While the flash goes over the page: is the screen paper at this place, has something already
   // passed there, and is an edge passing right now? `away` is in pixels from the middle.
   groundAt(away) {
-    const { shot, height } = this.scene, { paper, dark } = fronts(shot);
-    const far = away * ((2 * Math.tan((shot.fov * Math.PI) / 360) * shot.distance) / height);
-    const passing = (front) => Math.min(1, Math.max(0, 4 - (3 * Math.abs(far - front)) / (0.45 * Math.max(0, front) + 5)));
-    const flash = paper > far && dark < far;
+    const { shot, width, height } = this.scene, { paper, dark } = fronts(shot), far = (2 * away) / Math.hypot(width, height);
+    const passing = (front) => Math.min(1, Math.max(0, 4 - (3 * Math.abs(far - front)) / 0.5));
+    const flash = paper < far && dark < far;
     return { onPaper: flash !== this.light, over: flash, firm: Math.max(passing(paper), passing(dark)) };
   }
 
