@@ -1,10 +1,17 @@
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLocation, useNavigationType } from "react-router-dom";
 import PrimaryMenu from "../components/PrimaryMenu";
 import VisitCounter from "../components/VisitCounter";
 import GatewaySimple from "../components/GatewaySimple";
-import DarkVeilPresets from "../components/DarkVeilPresets";
+import LivingScene from "../components/LivingScene";
+import SceneGuide from "../components/SceneGuide";
+import StarMap, { usePlaces } from "../components/StarMap";
+import { SCREENS, Stage } from "../scene/stage.js";
+import { holdScroll, jumpTo } from "../smoothScroll";
+import { whenIdle } from "../idle";
 import "./gateway.css";
 import "./gatewayRedesign.css";
+import "./gatewayScene.css";
 
 const loadTerminal = () => import("../components/GatewayTerminal");
 const GatewayTerminal = lazy(loadTerminal);
@@ -29,6 +36,12 @@ export default function Gateway() {
   const visualRef = useRef(null);
   const terminalRef = useRef(null);
   const [indicator, setIndicator] = useState({ left: 0, width: 0 });
+  const [stage] = useState(() => new Stage());
+  const [kind, setKind] = useState(stage.kind);
+  const page = useRef(null);
+  const places = usePlaces();
+  const [visiting, setVisiting] = useState(null); // a "star" of the galaxy, or their "list"
+  const arrived = useNavigationType(), visit = useLocation().key;
 
   const preloadTerminal = useCallback(() => {
     loadTerminal().catch(() => {});
@@ -39,17 +52,9 @@ export default function Gateway() {
     if (next === "developer") setTerminalMounted(true);
   }, []);
 
-  // The chunk is fetched while the pointer rests on the toggle, so the first
-  // switch already has the terminal ready.
-  useEffect(() => {
-    const idle = () => preloadTerminal();
-    if (typeof window.requestIdleCallback === "function") {
-      const handle = window.requestIdleCallback(idle, { timeout: 3000 });
-      return () => window.cancelIdleCallback?.(handle);
-    }
-    const timer = window.setTimeout(idle, 1600);
-    return () => window.clearTimeout(timer);
-  }, [preloadTerminal]);
+  // The chunk is fetched while the pointer rests on the toggle, or once the scene is up,
+  // so the first switch already has the terminal ready.
+  useEffect(() => whenIdle(preloadTerminal, 3000), [preloadTerminal]);
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -75,6 +80,7 @@ export default function Gateway() {
     const sync = () => setIndicator({ left: node.offsetLeft, width: node.offsetWidth });
     sync();
     const frame = window.requestAnimationFrame(sync);
+    document.fonts?.ready.then(sync); // the label is wider once its font is there
     window.addEventListener("resize", sync);
     return () => {
       window.cancelAnimationFrame(frame);
@@ -82,11 +88,38 @@ export default function Gateway() {
     };
   }, [mode]);
 
-  return <main className="gateway-page" data-mode={mode}>
+  // The page behind the terminal stays where it was.
+  useEffect(() => {
+    const locked = mode === "developer";
+    document.documentElement.classList.toggle("is-scene-locked", locked);
+    holdScroll(locked);
+    return () => { document.documentElement.classList.remove("is-scene-locked"); holdScroll(false); };
+  }, [mode]);
+
+  // Leaving: the next page starts at its top. Coming back: the scene is where you left it.
+  useLayoutEffect(() => {
+    if (arrived === "POP") {
+      try {
+        const [key, at] = JSON.parse(sessionStorage.getItem("doaor-scene-place")) || [];
+        if (key === visit) jumpTo(stage.scrollTop(at));
+      } catch { /* Storage may be disabled. */ }
+    }
+    return () => {
+      try { sessionStorage.setItem("doaor-scene-place", JSON.stringify([visit, stage.scrolled()])); } catch { /* Storage may be disabled. */ }
+      jumpTo(0);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { stage.onKind = setKind; setKind(stage.kind); return () => { stage.onKind = () => {}; }; }, [stage]);
+
+  useEffect(() => stage.hush(page.current, [
+    { mark: ".mg-mode" }, { mark: ".primary-menu", look: ".primary-menu .sm-toggle" }, { mark: ".mg-brand-wrap" }, 
+    { mark: ".gateway-visit-counters" }, { mark: ".scene-rail", look: ".scene-rail button[aria-current]" }, { mark: ".scene-facts" },
+  ]), [stage]);
+
+  return <main className="gateway-page" data-mode={mode} data-scene={kind} data-visiting={visiting || undefined} ref={page} style={{ "--screens": SCREENS[kind] }}>
     {/* One background for both modes: mounted here, never remounted on a switch. */}
-    <div className="mg-background" aria-hidden="true"><DarkVeilPresets /></div>
-    <div className="mg-glow" aria-hidden="true" />
-    <div className="mg-index-glow" aria-hidden="true" />
+    <LivingScene stage={stage} paused={mode === "developer"} />
 
     <div className="mg-mode" role="group" aria-label="Main page mode">
       <span className="mg-mode-indicator" aria-hidden="true"
@@ -100,12 +133,14 @@ export default function Gateway() {
     <PrimaryMenu terminal={false} />
 
     <div className="mg-mode-stage">
-      <GatewaySimple active={mode === "simple"} />
+      <GatewaySimple active={mode === "simple"} stage={stage} />
       {terminalMounted && <Suspense fallback={null}>
         <GatewayTerminal destinations={GATEWAY_DESTINATIONS} onExit={() => chooseMode("simple")} active={mode === "developer"} />
       </Suspense>}
     </div>
 
-    <VisitCounter />
+    <StarMap stage={stage} places={places} onVisit={setVisiting} flat={kind === "flat"} active={mode === "simple"} />
+    <SceneGuide stage={stage} />
+    <VisitCounter stage={stage} still={kind === "still"} />
   </main>;
 }

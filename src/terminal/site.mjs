@@ -2,7 +2,7 @@
 // sections mirror GATEWAY_DESTINATIONS (src/pages/gateway.jsx) and the <Route>
 // list in src/App.js; Light's pages are the library sections from
 // src/pages/light.jsx (DIRECTORY); My Works' pages are WORKS_PAGES from
-// src/pages/works.jsx. Nothing here is invented.
+// src/data/works.mjs. Nothing here is invented.
 export const SITE = [
   {
     id: "light",

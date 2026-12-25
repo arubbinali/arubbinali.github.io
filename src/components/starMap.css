@@ -1,0 +1,229 @@
+/* Buttons over the named stars, the card of the star you fly to, and the plain list. */
+.star-map { color: #f4f6f8; font-family: "Montserrat", "Helvetica Neue", Arial, sans-serif; }
+.star-map > * { transition: opacity .5s ease, visibility 0s; }
+.star-map:not([data-here]) > .star-field { opacity: 0; pointer-events: none; transition: opacity .2s ease, visibility 0s .2s; visibility: hidden; }
+
+.star-field { inset: 0; list-style: none; margin: 0; padding: 0; pointer-events: none; position: fixed; z-index: 1; }
+.star-field li { left: 0; position: absolute; top: 0; will-change: transform; }
+.star {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  height: 44px;
+  left: -22px;
+  padding: 0;
+  pointer-events: auto;
+  position: absolute;
+  top: -22px;
+  width: 44px;
+}
+.gateway-page .star:focus-visible { outline: none; }
+/* A thin ring closes in on the star that is pointed at. */
+.star::before {
+  border: 1px solid var(--tone-accent);
+  border-radius: 50%;
+  content: "";
+  inset: 9px;
+  opacity: 0;
+  position: absolute;
+  transform: scale(1.9);
+  transition: opacity .25s ease, transform .6s cubic-bezier(.16, 1, .3, 1);
+}
+li[data-state="chosen"] .star::before { opacity: 1; transform: none; }
+.star:focus-visible::before { box-shadow: 0 0 0 3px #000, 0 0 0 4px var(--tone-accent); }
+
+.star-name {
+  font-size: .75rem;
+  font-weight: 500;
+  left: 22px;
+  line-height: 1.25;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  text-shadow: var(--scene-halo), 0 0 30px #000;
+  top: 22px;
+  transition: color .25s ease, opacity .35s ease;
+  white-space: nowrap;
+}
+.star-name small { color: rgba(244, 246, 248, .66); display: block; font-size: .66rem; font-weight: 500; }
+li[data-main] .star-name { font-size: .84rem; font-weight: 600; }
+li[data-soon] .star-name { color: rgba(244, 246, 248, .74); }
+/* A name that shows can be pressed too, and goes before the quiet stars around it. */
+li:is([data-state="rest"], [data-state="kin"]) { z-index: 1; }
+li:not([data-state="quiet"]) .star-name { pointer-events: auto; }
+.star-name::after { content: ""; inset: -9px -8px; position: absolute; }
+li[data-state="rest"] .star-name { opacity: .92; }
+li[data-state="kin"] .star-name { opacity: 1; }
+li[data-state="chosen"] { z-index: 2; }
+li[data-state="chosen"] .star-name { color: var(--tone-accent); opacity: 1; }
+
+/* Always there, on every part of the scene. */
+.star-list-toggle {
+  align-items: center;
+  background: rgba(5, 6, 7, .86);
+  border: 1px solid rgba(255, 255, 255, .26);
+  border-radius: 999px;
+  bottom: calc(clamp(20px, 3.2vw, 45px) + 74px);
+  color: #f4f6f8;
+  cursor: pointer;
+  display: flex;
+  font: 500 .88rem/1 "Montserrat", "Helvetica Neue", Arial, sans-serif;
+  gap: 11px;
+  min-height: 44px;
+  padding: 0 18px 0 16px;
+  position: fixed;
+  right: var(--site-gutter);
+  z-index: 5;
+}
+.star-map > .star-list-toggle { animation: starToggleIn 1.8s cubic-bezier(.16, 1, .3, 1) 1.4s backwards; transition: background-color .3s ease, border-color .3s ease, color .3s ease, opacity .35s ease, visibility 0s; }
+.star-list-toggle:is(:hover, :focus-visible) { border-color: var(--tone-accent); color: var(--tone-accent); }
+.gateway-page .star-list-toggle:focus-visible { outline: 2px solid var(--tone-accent); outline-offset: 3px; }
+/* Three lines that turn into a cross, and one word that makes room for the other. */
+.star-list-lines { display: block; height: 11px; position: relative; width: 15px; }
+.star-list-lines i { background: currentColor; height: 1.5px; left: 0; position: absolute; top: 5px; transition: opacity .2s ease, transform .55s cubic-bezier(.16, 1, .3, 1); width: 100%; }
+.star-list-lines i:nth-child(1) { transform: translateY(-5px); }
+.star-list-lines i:nth-child(2) { transform: scaleX(.66); transform-origin: 0 50%; }
+.star-list-lines i:nth-child(3) { transform: translateY(5px); }
+[aria-expanded="true"] > .star-list-lines i:nth-child(1) { transform: rotate(45deg); }
+[aria-expanded="true"] > .star-list-lines i:nth-child(2) { opacity: 0; transform: scaleX(0); }
+[aria-expanded="true"] > .star-list-lines i:nth-child(3) { transform: rotate(-45deg); }
+.star-list-words { display: grid; overflow: hidden; }
+.star-list-words > span { grid-area: 1 / 1; line-height: 1.4; text-align: left; transition: opacity .3s ease, transform .55s cubic-bezier(.16, 1, .3, 1); }
+.star-list-words > span[aria-hidden] { opacity: 0; transform: translateY(100%); }
+.star-list-words > span:first-child[aria-hidden] { transform: translateY(-100%); }
+@keyframes starToggleIn { from { opacity: 0; transform: translateY(14px); } }
+
+.star-card {
+  animation: starCardIn .8s cubic-bezier(.16, 1, .3, 1) .5s backwards;
+  background: #090a0b;
+  border: 1px solid rgba(255, 255, 255, .17);
+  border-radius: 14px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
+  max-height: calc(100svh - 230px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 26px 28px 28px;
+  position: fixed;
+  right: calc(var(--site-gutter) + 112px);
+  top: 48%;
+  transform: translateY(-50%);
+  width: min(370px, calc(100vw - 2 * var(--site-gutter)));
+  z-index: 4;
+}
+.star-card:focus { outline: none; }
+.star-card h2 { font-size: 1.42rem; font-weight: 600; letter-spacing: -.012em; line-height: 1.2; margin: 9px 0 12px; text-wrap: balance; }
+.star-card p { color: rgba(244, 246, 248, .8); font-size: .88rem; line-height: 1.6; margin: 0; }
+.star-card .star-card-facts { color: rgba(244, 246, 248, .64); font: 500 .74rem/1.5 "Montserrat", "Helvetica Neue", Arial, sans-serif; padding-right: 34px; }
+.star-card-close {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  color: rgba(244, 246, 248, .74);
+  cursor: pointer;
+  display: flex;
+  font-size: 1.15rem;
+  height: 44px;
+  justify-content: center;
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  transition: color .25s ease;
+  width: 44px;
+}
+.star-card-close:is(:hover, :focus-visible) { color: var(--tone-accent); }
+.star-card .star-card-links { animation: none; justify-content: flex-start; margin-top: 1.35rem; }
+.star-card-kin { border-top: 1px solid rgba(255, 255, 255, .12); margin-top: 24px; padding-top: 16px; }
+.star-card-kin h3 { font-size: .74rem; font-weight: 500; color: rgba(244, 246, 248, .64); margin: 0 0 6px; }
+.star-card-kin ul { display: flex; flex-wrap: wrap; gap: 0 16px; list-style: none; margin: 0; padding: 0; }
+.star-card-kin button { background: none; border: 0; color: #f4f6f8; cursor: pointer; font: 500 .82rem/1.3 inherit; font-family: inherit; font-size: .82rem; font-weight: 500; min-height: 32px; padding: 0; text-align: left; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 5px; transition: color .25s ease; }
+.star-card-kin button:is(:hover, :focus-visible) { color: var(--tone-accent); text-decoration-color: currentColor; }
+@keyframes starCardIn { from { opacity: 0; transform: translateY(calc(-50% + 18px)); } }
+
+/* The list comes up over the scene like a curtain, and goes down again. */
+.star-list { background: rgba(3, 4, 5, .96); border-top: 1px solid rgba(255, 255, 255, .3); inset: 0; position: fixed; z-index: 4; }
+.star-map > .star-list { clip-path: inset(100% 0 0); transition: clip-path .6s cubic-bezier(.6, 0, .2, 1), visibility 0s .6s; visibility: hidden; }
+.star-map > .star-list[data-open] { clip-path: inset(0); transition: clip-path .85s cubic-bezier(.16, 1, .3, 1), visibility 0s; visibility: visible; }
+.place-scroll {
+  align-items: safe center;
+  box-sizing: border-box;
+  display: flex;
+  height: 100%;
+  mask-image: linear-gradient(transparent 76px, #000 104px, #000 calc(100% - 178px), transparent calc(100% - 144px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 116px calc(var(--site-gutter) + 20px) 182px;
+}
+.star-list section { opacity: 0; transform: translateY(46px); transition: opacity .25s ease, transform .5s ease; }
+.star-list[data-open] section { opacity: 1; transform: none; transition: opacity .6s ease calc(.14s + var(--i) * .055s), transform 1s cubic-bezier(.16, 1, .3, 1) calc(.1s + var(--i) * .055s); }
+/* What is pointed at, and the folder it is in, stand out. */
+.star-list h3, .star-list li { transition: opacity .3s ease; }
+.star-list [data-pointed] section:not([data-here]) :is(h3, li) { opacity: .34; }
+.star-list li > * { transition: color .2s ease, transform .5s cubic-bezier(.16, 1, .3, 1); }
+.star-list li > [data-at] { color: var(--tone-accent); transform: translateX(7px); }
+.star-list li > span[data-at] { color: #f4f6f8; }
+
+.place-path { bottom: clamp(24px, 3.2vw, 45px); left: var(--site-gutter); max-width: min(64ch, calc(100vw - 2 * var(--site-gutter) - 170px)); opacity: 0; position: absolute; transform: translateY(20px); transition: opacity .2s ease, transform .4s ease; }
+.star-list[data-open] .place-path { opacity: 1; transform: none; transition: opacity .6s ease .4s, transform .9s cubic-bezier(.16, 1, .3, 1) .35s; }
+.place-path p { margin: 0; }
+.place-way { display: flex; flex-wrap: wrap; font-size: 1.12rem; font-weight: 600; letter-spacing: -.01em; line-height: 1.4; }
+.place-way span { animation: placeWayIn .45s cubic-bezier(.16, 1, .3, 1) backwards; }
+.place-way span + span::before { color: rgba(244, 246, 248, .42); content: "/"; font-weight: 400; margin: 0 .5em; }
+.place-way span:last-child:not(:first-child) { color: var(--tone-accent); }
+.place-line { color: rgba(244, 246, 248, .78); font-size: .84rem; line-height: 1.5; overflow: hidden; padding-top: 3px; text-overflow: ellipsis; white-space: nowrap; }
+.place-address { color: rgba(244, 246, 248, .6); font: .72rem/1.6 "Cascadia Mono", Consolas, "Courier New", monospace; overflow: hidden; padding-top: 4px; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes placeWayIn { from { opacity: 0; transform: translateX(-8px); } }
+
+.place-list { columns: 3 210px; column-gap: 64px; margin: 0 auto; max-width: 1080px; width: 100%; }
+.place-list section { break-inside: avoid; margin: 0 0 30px; }
+.place-list h3 { color: #f4f6f8; font-size: 1.02rem; font-weight: 600; margin: 0 0 4px; padding: 6px 0; }
+.place-list ul { list-style: none; margin: 0; padding: 0; }
+.place-list li { font-size: .88rem; font-weight: 500; line-height: 1.35; }
+.place-list li > * { color: rgba(244, 246, 248, .78); display: block; padding: 7px 0; }
+.place-list a { color: inherit; text-decoration: none; transition: color .25s ease; }
+.place-list a:is(:hover, :focus-visible) { color: var(--tone-accent); }
+.place-list li > span { color: rgba(244, 246, 248, .52); }
+/* While the list is open the rest steps aside. */
+.gateway-visit-counters, .scene-rail { transition: opacity .35s ease; }
+.star-field[inert] { opacity: 0; }
+.gateway-page[data-visiting="list"] :is(.gateway-visit-counters, .scene-facts, .scene-rail, .scene-hint, .mg-dock-cta, .mg-dock-logos, .mg-brand-wrap) { opacity: 0; pointer-events: none; transition: opacity .25s ease, visibility 0s .25s; visibility: hidden; }
+
+/* A visit is about the one star and its card. */
+.gateway-page[data-visiting="star"] :is(.scene-facts, .scene-rail) { opacity: 0; pointer-events: none; transition: opacity .25s ease, visibility 0s .25s; visibility: hidden; }
+
+@media (max-width: 1180px) {
+  .star-list-toggle { bottom: calc(clamp(78px, 9vw, 104px) + 74px); }
+  .star-card { right: var(--site-gutter); }
+  .gateway-page[data-visiting="star"] .star-list-toggle { opacity: 0; pointer-events: none; visibility: hidden; } /* the card is there */
+}
+@media (max-width: 720px) {
+  .star-list-toggle { bottom: calc(74px + env(safe-area-inset-bottom)); font-size: .84rem; gap: 9px; padding: 0 14px 0 13px; }
+  .star-card { animation-name: starSheetIn; bottom: calc(14px + env(safe-area-inset-bottom)); left: 14px; max-height: 56svh; padding: 22px 22px 24px; right: 14px; top: auto; transform: none; width: auto; }
+  .star-card h2 { font-size: 1.24rem; }
+  .place-scroll { mask-image: linear-gradient(transparent 76px, #000 100px, #000 calc(100% - 170px), transparent calc(100% - 136px)); padding: 108px var(--site-gutter) 176px; }
+  /* Two lines below the button: the way, and the address. */
+  .place-path { bottom: calc(16px + env(safe-area-inset-bottom)); max-width: none; right: var(--site-gutter); }
+  .place-way { flex-wrap: nowrap; font-size: .86rem; overflow: hidden; white-space: nowrap; }
+  .place-way span:last-child { overflow: hidden; text-overflow: ellipsis; }
+  .place-way span:first-child:not(:last-child) { display: none; }
+  .place-way span:nth-child(2)::before { display: none; }
+  .place-line { display: none; }
+  /* The card takes the bottom of the screen. */
+  .gateway-page[data-visiting="star"] .gateway-visit-counters { opacity: 0; pointer-events: none; transition: opacity .25s ease, visibility 0s .25s; visibility: hidden; }
+}
+@media (max-height: 520px) {
+  .star-list-toggle { bottom: calc(18px + env(safe-area-inset-bottom)); }
+  .place-scroll { mask-image: linear-gradient(transparent 66px, #000 84px, #000 calc(100% - 96px), transparent calc(100% - 78px)); padding-bottom: 104px; padding-top: 90px; }
+  .place-path { bottom: calc(18px + env(safe-area-inset-bottom)); }
+  .place-line { display: none; }
+}
+@keyframes starSheetIn { from { opacity: 0; transform: translateY(26px); } }
+@media (prefers-reduced-motion: reduce) {
+  .star-map > .star-list, .star-map > .star-list[data-open] { clip-path: none; opacity: 0; transition: opacity .25s ease, visibility 0s .25s; }
+  .star-map > .star-list[data-open] { opacity: 1; transition: opacity .25s ease, visibility 0s; }
+  .star-list :is(section, .place-path, li > *), .star-list[data-open] :is(section, .place-path) { transform: none; transition: none; }
+  .star-map > .star-list-toggle, .place-way span { animation: none; }
+  .star-list-lines i, .star-list-words > span { transition: none; }
+}

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import LogoLoop from "../@/components/LogoLoop";
 import { Link } from "react-router-dom";
 import { SiCplusplus, SiJavascript, SiLinux, SiPython, SiReact, SiTailwindcss, SiTypescript } from "react-icons/si";
@@ -18,18 +18,67 @@ const TECH_LOGOS = [
   { node: <SiLinux />, title: "Linux", href: "https://www.kernel.org", hoverColor: "#fcc624" },
 ];
 
-// Wordmark-only main page: the heading, with the tech logo loop directly under it.
-export default function GatewaySimple({ active = true }) {
+const DOCKED = 0.84; // size of the buttons at the bottom of the screen
+const ease = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
+
+// The heading with the tech logo loop and the buttons under it. Scrolling takes it apart:
+// the heading goes to the top of the screen and the buttons to the bottom.
+export default function GatewaySimple({ active = true, stage }) {
+  const root = useRef(null), brand = useRef(null), word = useRef(null), logos = useRef(null), cta = useRef(null);
+  const [docked, setDocked] = useState(false);
+
+  useEffect(() => {
+    const node = root.current;
+    let dock = -1, half = 0, shine = 0, since = 0;
+    const measure = () => {
+      if (!brand.current) return; // the page is on its way out
+      const middle = (el) => el.offsetTop + el.offsetHeight / 2;
+      const width = window.innerWidth, gutter = brand.current.closest("main").querySelector(".mg-mode").offsetLeft;
+      const row = cta.current.firstElementChild.offsetWidth * DOCKED, left = document.querySelector(".gateway-breathing")?.getBoundingClientRect().right || 0;
+      half = (cta.current.offsetTop + cta.current.offsetHeight - brand.current.offsetTop) / 2;
+      // In the middle if there is room beside Stats and Breathing, else on the right.
+      const spare = width / 2 - row / 2 - left - 28;
+      node.style.setProperty("--brand-dy", `${44 - middle(brand.current)}px`);
+      node.style.setProperty("--cta-dx", `${spare > 0 ? 0 : width / 2 - row / 2 - gutter}px`);
+      node.style.setProperty("--cta-dy", `${node.clientHeight - Math.min(48, Math.max(23, width * 0.034)) - 12 - middle(cta.current)}px`);
+    };
+    const size = new ResizeObserver(measure);
+    [node, brand.current, cta.current].forEach((el) => size.observe(el));
+    const stop = stage.watch((_, dt) => {
+      const next = ease((stage.p - 0.04) / 0.5);
+      const there = next === 0 || next === 1;
+      if (Math.abs(next - dock) > (there ? 0 : 0.0005)) {
+        dock = next;
+        for (const { current } of [brand, logos, cta]) current.style.setProperty("--dock", dock.toFixed(4));
+        node.toggleAttribute("data-moving", !there);
+        setDocked(dock > 0.5);
+      }
+      // A light goes through the word. Each step draws the letters and their glow again, so
+      // it takes no more of them than the eye needs, together with the scene's pictures.
+      since += dt;
+      if (since > 0.06 && stage.kind === "live" && !stage.holding && !stage.paused) {
+        shine = (shine + since / 6) % 1;
+        since = 0;
+        word.current.style.backgroundPosition = `${(shine * 200).toFixed(1)}% 50%`;
+      }
+      // The line of dust leaves room for the words.
+      const { scene } = stage;
+      if (scene?.ready) scene.u.gap.value = (half / window.innerHeight) * 2 * scene.u.plane.value.y * Math.max(0, 1 - dock * 1.6);
+    });
+    return () => { stop(); size.disconnect(); };
+  }, [stage]);
+
   return <section
-    className={`mg-index${active ? "" : " is-inactive"}`}
+    ref={root}
+    className={`mg-index${active ? "" : " is-inactive"}${docked ? " is-docked" : ""}`}
     aria-hidden={!active}
     inert={!active || undefined}>
     <div className="mg-index-inner">
-      <div className="mg-brand-wrap"><h1 className="mg-brand">doaor</h1></div>
-      <div className="mg-logos">
+      <div className="mg-brand-wrap" ref={brand}><h1 className="mg-brand" ref={word}>doaor</h1></div>
+      <div className="mg-dock-logos" ref={logos}><div className="mg-logos">
         <LogoLoop
           logos={TECH_LOGOS}
-          speed={100}
+          speed={active && !docked ? 100 : 0}
           direction="left"
           logoHeight={48}
           gap={56}
@@ -37,14 +86,14 @@ export default function GatewaySimple({ active = true }) {
           scaleOnHover
           ariaLabel="Technology stack"
         />
-      </div>
-      <nav className="mg-cta" aria-label="Start here">
+      </div></div>
+      <div className="mg-dock-cta" ref={cta}><nav className="mg-cta" aria-label="Start here">
         <Link className="mg-cta-primary" to="/works/projects.html" tabIndex={active ? undefined : -1}>View my works <FiArrowRight aria-hidden="true" className="mg-cta-icon" /></Link>
         <Link className="mg-cta-primary" to="/about" tabIndex={active ? undefined : -1}>About <FiArrowRight aria-hidden="true" className="mg-cta-icon" /></Link>
         <a className="mg-cta-primary mg-cta-games" href="/games/" tabIndex={active ? undefined : -1}>Games <FiArrowRight aria-hidden="true" className="mg-cta-icon" /></a>
         <a href="https://github.com/arubbinali" target="_blank" rel="noreferrer" tabIndex={active ? undefined : -1}>GitHub <FiArrowUpRight aria-hidden="true" className="mg-cta-icon" /></a>
         <a href="https://www.linkedin.com/in/arubbinali/" target="_blank" rel="noreferrer" tabIndex={active ? undefined : -1}>LinkedIn <FiArrowUpRight aria-hidden="true" className="mg-cta-icon" /></a>
-      </nav>
+      </nav></div>
     </div>
   </section>;
 }

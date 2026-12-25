@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ThinkingOrb } from "thinking-orbs";
+import BreathingControl from "./BreathingControl";
 import "./visitCounter.css";
 
 const VISITS_API = "https://visits.doaor.com/";
@@ -38,7 +38,7 @@ function RollingCount({ value }) {
   </strong>;
 }
 
-export default function VisitCounter() {
+export default function VisitCounter({ stage, still }) {
   const [counts, setCounts] = useState(cachedCounts);
   const [statsOpen, setStatsOpen] = useState(false);
   const counterRef = useRef(null);
@@ -113,9 +113,6 @@ export default function VisitCounter() {
         </div>
       </div>
     </div>
-    <div className="gateway-breathing">
-      <span className="gateway-thinking-orb" aria-hidden="true"><ThinkingOrb state="composing" size={20} theme="dark" /></span>
-      <span className="gateway-breathing-label">Breathing</span>
-    </div>
+    <BreathingControl stage={stage} still={still} />
   </div>;
 }

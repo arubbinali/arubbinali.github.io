@@ -1,5 +1,6 @@
 import { prefetchTraffic } from "./data/traffic";
 import { lockedSection } from "./data/comingSoon.mjs";
+import { whenIdle } from "./idle";
 
 // Lazy routes in App.js. Prefetching the module here means the Suspense
 // boundary usually resolves in the same frame as the navigation.
@@ -39,22 +40,14 @@ export function installRoutePrefetch() {
   document.addEventListener("pointerover", onLink, { passive: true });
   document.addEventListener("focusin", onLink);
 
-  const idle = () => {
+  const stop = whenIdle(() => {
     prefetchRoutes();
     prefetchTraffic("all");
-  };
-  let idleHandle = 0;
-  let timer = 0;
-  if (typeof window.requestIdleCallback === "function") {
-    idleHandle = window.requestIdleCallback(idle, { timeout: 2200 });
-  } else {
-    timer = window.setTimeout(idle, 1200);
-  }
+  });
 
   return () => {
     document.removeEventListener("pointerover", onLink);
     document.removeEventListener("focusin", onLink);
-    if (idleHandle && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleHandle);
-    window.clearTimeout(timer);
+    stop();
   };
 }

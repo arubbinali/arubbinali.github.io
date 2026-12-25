@@ -7,44 +7,11 @@
   --accent: #00ffee;
 }
 
-/* Background: one stack for both modes — the particle field plus a faint
-   accent glow. Mounted once in the page, so switching modes never restarts it. */
-.mg-background {
-  inset: 0;
-  pointer-events: none;
-  position: fixed;
-  z-index: 0;
-}
-.mg-background .theme-particle-rain { position: absolute; }
-
-.mg-glow {
-  inset: 0;
-  pointer-events: none;
-  position: fixed;
-  z-index: 0;
-}
-.mg-glow::before {
-  animation: mgGlowPulse 30s ease-in-out infinite;
-  content: "";
-  inset: -28%;
-  position: absolute;
-  will-change: transform;
-}
-@keyframes mgGlowPulse {
-  from { opacity: .5; transform: scale(1) translate(0, 0); }
-  33% { transform: scale(1.09) translate(-2%, -1.5%); }
-  66% { transform: scale(1.12) translate(2%, .5%); }
-  to { opacity: .55; transform: scale(1) translate(0, 0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mg-glow::before { animation: none; opacity: .5; }
-}
-
 /* Mode toggle, top-left. Mirrors the bottom-left Stats/Breathing bar:
    same left gutter, font, hover glow and delayed fade-in, with no pill border. */
 .mg-mode {
   align-items: center;
-  animation: gatewayMenuButtonIn 2.8s cubic-bezier(.16, 1, .3, 1) 1s both;
+  animation: gatewayMenuButtonIn 2.8s cubic-bezier(.16, 1, .3, 1) 1s backwards;
   background: none;
   border: 0;
   border-radius: 0;
@@ -89,33 +56,6 @@
 }
 
 /* Simple mode — editorial index. */
-
-/* One very faint accent light behind the list, drifting slowly, plus a
-   vignette. Only transform animates; the blur lives in the gradient. */
-.mg-index-glow {
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  position: fixed;
-  z-index: 0;
-}
-.mg-index-glow::before {
-  animation: mgIndexDrift 64s ease-in-out infinite alternate;
-  content: "";
-  inset: -18%;
-  position: absolute;
-  will-change: transform;
-}
-.mg-index-glow::after {
-  background: radial-gradient(ellipse at 50% 46%, transparent 38%, rgba(0, 0, 0, .55) 100%);
-  content: "";
-  inset: 0;
-  position: absolute;
-}
-@keyframes mgIndexDrift {
-  from { transform: translate3d(-3%, 2%, 0) scale(1); }
-  to { transform: translate3d(4%, -3%, 0) scale(1.08); }
-}
 
 /* The index owns the page scroll. Its inner column is centred with auto
    margins: with room it splits the free space evenly, and when the stage is
@@ -181,8 +121,8 @@
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  /* Gold shimmer plus the same delayed entrance as the page chrome. */
-  animation: mgBrandShimmer 6s linear infinite, gatewayMenuButtonIn 2.8s cubic-bezier(.16, 1, .3, 1) 1s both;
+  /* The same delayed entrance as the page chrome; GatewaySimple moves the shimmer. */
+  animation: gatewayMenuButtonIn 2.8s cubic-bezier(.16, 1, .3, 1) 1s backwards;
   font-size: clamp(2.4rem, 6vw, 4.5rem);
   font-weight: 400;
   letter-spacing: .252em;
@@ -207,7 +147,7 @@
    veil in its own colour. It has no visible edge of its own. */
 .mg-brand-wrap { isolation: isolate; position: relative; }
 .mg-brand-wrap::before {
-  animation: gatewayMenuButtonIn 2.8s cubic-bezier(.16, 1, .3, 1) 1s both;
+  animation: gatewayMenuButtonIn 2.8s cubic-bezier(.16, 1, .3, 1) 1s backwards;
   background: radial-gradient(closest-side, rgba(0, 0, 0, .62), rgba(0, 0, 0, .46) 45%, rgba(0, 0, 0, .16) 75%, transparent);
   content: "";
   inset: -75% -22%;
@@ -215,43 +155,10 @@
   position: absolute;
   z-index: -1;
 }
-/* Light tints of each veil colour: same hue, but always brighter than the veil. */
-/* One harmonious palette per veil preset, keyed off the attribute the preset
-   cycler already writes, so the wordmark changes with the veil. */
-.gateway-page:has(.dark-veil-presets[data-preset="veil"]) .mg-brand {
-  --mg-brand-1: #b294ff;
-  --mg-brand-2: #d2c0ff;
-  --mg-brand-3: #ffffff;
-  --mg-brand-4: #a886ff;
-}
-.gateway-page:has(.dark-veil-presets[data-preset="ember"]) .mg-brand {
-  --mg-brand-1: #ffa67a;
-  --mg-brand-2: #ffcbb0;
-  --mg-brand-3: #ffffff;
-  --mg-brand-4: #ff9566;
-}
-.gateway-page:has(.dark-veil-presets[data-preset="jade"]) .mg-brand {
-  --mg-brand-1: #6fe3b8;
-  --mg-brand-2: #b0f5db;
-  --mg-brand-3: #ffffff;
-  --mg-brand-4: #4fdcaa;
-}
-.gateway-page:has(.dark-veil-presets[data-preset="silver"]) .mg-brand {
-  --mg-brand-1: #b4b4c2;
-  --mg-brand-2: #dcdce6;
-  --mg-brand-3: #ffffff;
-  --mg-brand-4: #a8a8b8;
-}
-.gateway-page:has(.dark-veil-presets[data-preset="storm"]) .mg-brand {
-  --mg-brand-1: #94a7ff;
-  --mg-brand-2: #c3ceff;
-  --mg-brand-3: #ffffff;
-  --mg-brand-4: #839aff;
-}
 /* Logo loop directly under the wordmark; fades in with the wordmark and the
    chrome, on the same delay and curve. */
 .mg-logos {
-  animation: gatewayMenuButtonIn 2.8s cubic-bezier(.16, 1, .3, 1) 1s both;
+  animation: gatewayMenuButtonIn 2.8s cubic-bezier(.16, 1, .3, 1) 1s backwards;
   color: rgba(255, 255, 255, .74);
   margin-top: clamp(10px, 1.6vh, 20px);
   width: min(100%, 760px);
@@ -259,7 +166,7 @@
 /* The index: one centred column, hairline separators only. */
 .mg-index-list {
   --mg-peek-h: 52px;
-  animation: gatewayMenuButtonIn 2.8s cubic-bezier(.16, 1, .3, 1) 1s both;
+  animation: gatewayMenuButtonIn 2.8s cubic-bezier(.16, 1, .3, 1) 1s backwards;
   border-top: 1px solid rgba(255, 255, 255, .1);
   list-style: none;
   margin: 0;
@@ -420,11 +327,6 @@
 }
 /* Peek chart reuses the same data; nothing renders before it arrives. */
 
-/* Gold shimmer for the wordmark: only the background position moves. */
-@keyframes mgBrandShimmer {
-  from { background-position: 0% 50%; }
-  to { background-position: 200% 50%; }
-}
 /* Vertical centering of the whole index group (title + rows) in the live
    viewport area between the top controls and the bottom bar. On desktop the
    column is centred with equal space above and below; when the group is taller
@@ -985,8 +887,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mg-glow::before { animation: none; opacity: .7; }
-  .mg-index-glow::before { animation: none; }
   .mg-brand { animation: none; transition: none; }
   .mg-brand-wrap::before { animation: none; }
   .mg-index-list { animation: none; }
@@ -1003,9 +903,7 @@
   .mg-index.is-inactive,
   .mg-term.is-inactive { transform: none; }
   .mg-mode,
-  .mg-mode button,
-  .mg-background,
-  .mg-glow { transition: none; animation: none; }
+  .mg-mode button { transition: none; animation: none; }
   ::view-transition-old(root),
   ::view-transition-new(root) { animation: none; }
 }
