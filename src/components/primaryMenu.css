@@ -32,6 +32,10 @@
 @keyframes primaryMenuIn { from{filter:blur(5px);opacity:0;transform:translateY(-8px)} to{filter:none;opacity:1;transform:none} }
 @media(prefers-reduced-motion:reduce){.primary-menu .sm-toggle{animation:none!important}}
 
-/* Behind the password: a small lock after the name, whose bow gives when it is pointed at. */
-.primary-menu .sm-panel-itemLabel .lock { height:.4em;margin-left:.3em;opacity:.72;stroke-width:2.3;transition:opacity .3s ease;vertical-align:.14em;width:.4em; }
-.primary-menu .sm-panel-item:is(:hover,:focus-visible) .lock { opacity:1; }
+/* Behind the password: a small lock under the number, where no name ever reaches. Its bow gives
+   when the name is pointed at. It comes in together with the numbers. */
+.primary-menu .sm-panel-mark { display:block;font-size:inherit;line-height:0;opacity:calc(var(--sm-num-opacity,0)*.72);position:absolute;right:0;top:calc(.15em + 20px);transition:opacity .3s ease; }
+.primary-menu .sm-panel-mark .lock { height:16px;stroke-width:2.3;width:16px; }
+/* Lying phones have low rows, and room beside the number instead. */
+@media(max-height:500px) and (orientation:landscape){.primary-menu .sm-panel-mark { right:32px;top:.17em; }}
+.primary-menu .sm-panel-item:is(:hover,:focus-visible) .sm-panel-mark { opacity:var(--sm-num-opacity,0); }

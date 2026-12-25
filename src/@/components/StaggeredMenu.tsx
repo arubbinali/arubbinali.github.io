@@ -5,7 +5,7 @@ export interface StaggeredMenuItem {
   label: string;
   ariaLabel: string;
   link: string;
-  /** A sign behind the name, such as the lock of a page that needs the password. */
+  /** A sign under the number, such as the lock of a page that needs the password. */
   mark?: React.ReactNode;
 }
 export interface StaggeredMenuSocialItem {
@@ -588,8 +588,9 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
                       data-index={idx + 1}
                     >
                       <span className="sm-panel-itemLabel inline-block [transform-origin:50%_100%] will-change-transform">
-                        {it.label}{it.mark}
+                        {it.label}
                       </span>
+                      {it.mark && <span className="sm-panel-mark">{it.mark}</span>}
                     </a>
                   </li>
                 ))
