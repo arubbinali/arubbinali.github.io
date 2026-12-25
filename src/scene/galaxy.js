@@ -93,7 +93,7 @@ export function traceGalaxy({ map, rough, sky, u, steps = 3 }) {
         const w = u.eye.add(dir.mul(t)).toVar();
         return { t, q: vec2(w.x.mul(c).add(w.y.mul(s)), w.y.mul(c).sub(w.x.mul(s))).toVar() };
       };
-      const middle = at(float(0));
+      const middle = at(float(0)), below = middle.t.greaterThan(0); // the horizon: above it a ray never meets the plane
       const r = length(middle.q).toVar();
       const texel = middle.t.max(0).mul(u.trace).mul(maps.size(0).x.toFloat().div(REACH * 2)).toVar();
       const look = (q) => maps.sample(q.div(REACH * 2).add(0.5)).level(log(max(texel.mul(sqrt(steep)), 1)).div(Math.LN2)).toVar();
@@ -110,12 +110,12 @@ export function traceGalaxy({ map, rough, sky, u, steps = 3 }) {
         veil.addAssign(d.y.mul(smoothstep(h.mul(0.8).sub(0.25), h.mul(0.8).add(0.2), d.w)).add(d.y.mul(0.35)));
       });
       const share = float(1).div(steps);
-      veil.mulAssign(share);
+      veil.mulAssign(select(below, smoothstep(REACH, REACH * 0.8, r).mul(share), 0)); // the map repeats beyond its edge
 
       // Up close the map runs out of detail. Then come clouds and threads of dust that are too
       // fine for it, and stars that were too faint to be seen from farther away.
       const lumps = float(1).toVar();
-      If(near.greaterThan(0.002), () => {
+      If(near.greaterThan(0.002).and(below), () => {
         const lnr = log(max(r, 0.5).div(4)).toVar();
         const patch = vec2(atan(middle.q.y, middle.q.x).add(lnr.mul(1.1)), lnr).div(TAU).toVar(); // nearly square cells
         const drift = roughMap.sample(patch.mul(9)).level(0).toVar();
@@ -159,7 +159,7 @@ export function traceGalaxy({ map, rough, sky, u, steps = 3 }) {
 
       const pass = exp(veil.mul(steep.mul(0.6).add(0.4)).mul(-3.1)).toVar();
       const edge = smoothstep(REACH, REACH * 0.9, r).mul(steep.min(2.6)).mul(share);
-      const stars = front.mul(0.42).add(back.mul(0.62).mul(pass)).mul(edge).mul(lumps);
+      const stars = select(below, front.mul(0.42).add(back.mul(0.62).mul(pass)).mul(edge).mul(lumps), 0);
       light.assign(stars.mul(0.62).add(heart.mul(pass.mul(0.6).add(0.4))).mul(u.galaxy).mul(u.core));
       clear.assign(mix(float(1), pass, u.galaxy));
     });
