@@ -4,6 +4,7 @@ import { FiArrowRight } from "react-icons/fi";
 import { useLocation, useNavigate } from "react-router-dom";
 import { lockName, lockOf } from "../data/locks.mjs";
 import { inks } from "../dust/dust";
+import { afterIntro, introPlays } from "../intro/playing";
 import { onlyThese } from "../onlyThese";
 import { prefetchRoute } from "../routePrefetch";
 import { holdScroll, jumpTo } from "../smoothScroll";
@@ -50,7 +51,7 @@ function Gate({ id, route, from, standing, onDone, onGone }) {
 
   // The dust. The veil comes first, so that the page answers at once, and this right after it.
   useEffect(() => {
-    const still = quiet(), html = document.documentElement, paint = {}, sheet = document.createElement("canvas");
+    const still = quiet(), led = introPlays(), html = document.documentElement, paint = {}, sheet = document.createElement("canvas");
     let one = null, frame = 0, last = 0, slow = 0, lost = false;
     const without = (error) => { lost = true; setPlain(true); sheet.remove(); window.clearInterval(slow); if (error && process.env.NODE_ENV !== "production") console.warn(error); };
     const colors = () => { const look = getComputedStyle(root.current); paint.ink = inks(look.getPropertyValue("--gate-ink") || "#fff"); paint.accent = inks(look.getPropertyValue("--gate-accent") || "#0fe"); };
@@ -72,9 +73,16 @@ function Gate({ id, route, from, standing, onDone, onGone }) {
       try { one = lock.current = new Padlock(sheet, still); } catch (error) { without(error); return; }
       air.current.append(sheet);
       place(); colors();
-      if (from) one.comeFrom(from.x, from.y);
-      if (still) { picture(); slow = window.setInterval(picture, 120); } else { last = performance.now(); frame = window.requestAnimationFrame(run); }
+      if (from) one.comeFrom(from.x, from.y); else if (led) one.comeFrom(one.x, one.y + one.unit * 0.1);
+      // Behind the word that leads into the site it is only made ready.
+      if (introPlays()) warm();
+      off0 = afterIntro(() => {
+        window.cancelAnimationFrame(frame);
+        if (still) { picture(); slow = window.setInterval(picture, 120); } else { last = performance.now(); frame = window.requestAnimationFrame(run); }
+      });
     };
+    const warm = () => { if (one.dust.ready) picture(); else frame = window.requestAnimationFrame(warm); };
+    let off0 = () => {};
     frame = window.requestAnimationFrame(() => { frame = window.requestAnimationFrame(make); });
     const seen = new ResizeObserver(place), point = (event) => one?.point(event.clientX, event.clientY);
     seen.observe(room.current); seen.observe(root.current);
@@ -82,7 +90,7 @@ function Gate({ id, route, from, standing, onDone, onGone }) {
     const moved = window.visualViewport, off = onLight(() => { colors(); if (one && !lost) picture(); });
     moved?.addEventListener("resize", place); moved?.addEventListener("scroll", place);
     return () => {
-      off(); seen.disconnect(); window.removeEventListener("pointermove", point); moved?.removeEventListener("resize", place); moved?.removeEventListener("scroll", place);
+      off0(); off(); seen.disconnect(); window.removeEventListener("pointermove", point); moved?.removeEventListener("resize", place); moved?.removeEventListener("scroll", place);
       window.cancelAnimationFrame(frame); window.clearInterval(slow); lock.current = null; one?.free(); sheet.remove();
     };
   }, [from]);
@@ -90,12 +98,15 @@ function Gate({ id, route, from, standing, onDone, onGone }) {
   // It comes in, and has the keyboard. Standing in the place of a page it leaves the header alone.
   useEffect(() => {
     const waits = later.current, before = document.activeElement;
-    const frame = window.requestAnimationFrame(() => setState((was) => (was === "in" ? "wait" : was)));
-    if (!standing || !touch()) field.current?.focus({ preventScroll: true });
+    let frame = 0;
+    const off = afterIntro(() => {
+      frame = window.requestAnimationFrame(() => setState((was) => (was === "in" ? "wait" : was)));
+      if (!standing || !touch()) field.current?.focus({ preventScroll: true });
+    });
     let free = () => {};
     if (!standing) { free = onlyThese(root.current); holdScroll(true); document.documentElement.classList.add("has-lock-gate"); }
     return () => {
-      window.cancelAnimationFrame(frame); waits.forEach((one) => window.clearTimeout(one)); free();
+      off(); window.cancelAnimationFrame(frame); waits.forEach((one) => window.clearTimeout(one)); free();
       if (!standing) { if (!document.documentElement.classList.contains("is-scene-locked")) holdScroll(false); document.documentElement.classList.remove("has-lock-gate"); }
       if (before?.isConnected && before !== document.body && !document.activeElement?.closest?.("a, button, input")) before.focus({ preventScroll: true });
     };

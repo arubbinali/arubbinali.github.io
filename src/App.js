@@ -10,11 +10,13 @@ import Works from "./pages/works";
 import IntroAnimation from "./components/intro";
 import { installRoutePrefetch } from "./routePrefetch";
 import { jumpTo, setSmoothScroll } from "./smoothScroll";
-import SiteFrame, { isInner } from "./components/SiteFrame";
+import SiteFrame from "./components/SiteFrame";
 import SiteTerminal from "./components/SiteTerminal";
 import LockGate from "./locks/LockGate";
 import { askFor, isOpen, useLocks } from "./locks/locks";
 import { lockName, lockOf } from "./data/locks.mjs";
+import { isInner } from "./data/pages.mjs";
+import { introPlays, letPageIn } from "./intro/playing";
 
 const Main = lazy(() => import("./pages/main"));
 const Light = lazy(() => import("./pages/light"));
@@ -124,18 +126,10 @@ function AnimatedRoutes() {
   );
 }
 
+// Before the first page of a visit, unless that is the main page.
 function FirstVisitIntro() {
-  const location = useLocation();
-  const [playing, setPlaying] = useState(() => {
-    if (["/", "/software", "/stats", "/about"].includes(location.pathname.replace(/\/+$/, '') || '/')) return false;
-    if (location.pathname === "/old" || location.pathname.startsWith("/old/")) return false;
-    if (window.sessionStorage.getItem("doaor-intro-seen") === "true") return false;
-    window.sessionStorage.setItem("doaor-intro-seen", "true");
-    return true;
-  });
-
-  const isRoot = location.pathname === "/";
-  return playing ? <IntroAnimation force presentation={isRoot ? "root" : "doaor"} holdDuration={isRoot ? 4200 : 3500} letterStagger={isRoot ? 0.18 : 0.3} tagline={isRoot ? "return home, my friend." : ""} onFinish={() => setPlaying(false)} /> : null;
+  const [plays, setPlays] = useState(introPlays);
+  return plays ? <IntroAnimation onLeave={letPageIn} onFinish={() => setPlays(false)} /> : null;
 }
 
 function App() {

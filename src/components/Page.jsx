@@ -5,6 +5,7 @@ import { LOCKED, lockName, lockRoute } from "../data/locks.mjs";
 import Lock from "../locks/Lock";
 import { useLocks } from "../locks/locks";
 import { WORKS_PAGES } from "../data/works.mjs";
+import { afterIntro } from "../intro/playing";
 import { onSectionLink, scrollToSection } from "../smoothScroll";
 import "./page.css";
 
@@ -19,8 +20,8 @@ export function useRise(ref, key) {
       target.dataset.rise = "up";
       watch.unobserve(target);
     }), { rootMargin: "0px 0px -7% 0px" });
-    all.forEach((one) => watch.observe(one));
-    return () => watch.disconnect();
+    const off = afterIntro(() => all.forEach((one) => watch.observe(one)));
+    return () => { off(); watch.disconnect(); };
   }, [ref, key]);
 }
 

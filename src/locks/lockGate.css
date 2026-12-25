@@ -6,7 +6,7 @@ html[data-ground="paper"]:has(.gateway-page) .lock-gate { --gate-accent: #007a72
 html[data-inked] .lock-gate { --gate-accent: rgb(var(--gate-rgb)); --gate-lit: rgb(var(--gate-rgb)); }
 /* In the place of a page it lies under the header, which works as ever. */
 .lock-gate[data-standing] { pointer-events: none; z-index: 30; }
-.lock-gate[data-standing] .lock-form { pointer-events: auto; }
+.lock-gate[data-standing]:not([data-state="in"]) .lock-form { pointer-events: auto; }
 .lock-dust, .lock-dust canvas { display: block; height: 100%; inset: 0; pointer-events: none; position: absolute; width: 100%; }
 
 .lock-form { align-items: center; display: flex; flex-direction: column; left: 50%; margin: 0; max-width: 100vw; padding: 0 20px; pointer-events: none; position: absolute; text-align: center; top: calc(var(--above, 0px) + var(--seen, 100svh) / 2); transform: translate(-50%, -52%); width: 440px; box-sizing: border-box; }

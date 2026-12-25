@@ -7,14 +7,10 @@ import SiteSearch from "./SiteSearch";
 import SiteSky from "./SiteSky";
 import SiteTabs from "./SiteTabs";
 import { lockOf } from "../data/locks.mjs";
+import { pageOf } from "../data/pages.mjs";
 import { useLocks } from "../locks/locks";
 import "../pages/gateway.css";
 import "./page.css";
-
-// Every address but these is the main page.
-const PAGES = [["/works", "my works"], ["/about", "about"], ["/stats", "stats"], ["/light", "light"], ["/main", "light"], ["/software", "software"], ["/history"], ["/notes"], ["/trl"]];
-const pageOf = (path) => PAGES.find(([base]) => path === base || path.startsWith(`${base}/`));
-export const isInner = (path) => Boolean(pageOf(path));
 
 // What all pages but the main one share: the clouds and the header. They lie above the routes, so
 // they stay where they are while one page turns into another.
