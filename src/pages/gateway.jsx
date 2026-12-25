@@ -18,6 +18,7 @@ import "./gatewayScene.css";
 
 const loadTerminal = () => import("../components/GatewayTerminal");
 const GatewayTerminal = lazy(loadTerminal);
+const OF_TERMINAL = ".mg-terminal, .mg-term-dock, .theme-toggle, .tm-finder, .veil, .lock-gate, .primary-menu[data-open]"; // what is not beside the terminal
 
 export default function Gateway() {
   useEffect(() => { document.title = "doaor"; }, []);
@@ -79,6 +80,24 @@ export default function Gateway() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [asked, chooseMode]);
+
+  // With the terminal open, a click anywhere else on the page closes it. Only light and dark can
+  // still be switched. What began in the window, like marking some text, is not such a click.
+  useEffect(() => {
+    if (asked !== "developer") return undefined;
+    const beside = ({ target }) => Boolean(page.current?.querySelector(".mg-term:not(.is-inactive, .is-minimised)")) && !target.closest?.(OF_TERMINAL) && !terminalRef.current?.contains(target);
+    let began = false;
+    const down = (event) => { began = beside(event); }, click = (event) => { if (began && beside(event)) chooseMode("simple"); began = false; };
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("click", click, true);
+    return () => { window.removeEventListener("pointerdown", down, true); window.removeEventListener("click", click, true); };
+  }, [asked, chooseMode]);
+  // Its button in the header opens it and closes it again, and brings it back when it is minimised.
+  const [restored, setRestored] = useState(0);
+  const pressTerminal = () => {
+    if (asked === "developer" && page.current.querySelector(".mg-term.is-minimised")) setRestored((now) => now + 1);
+    else chooseMode(asked === "developer" ? "simple" : "developer");
+  };
 
   // The sliding indicator tracks the pressed label.
   useLayoutEffect(() => {
@@ -142,7 +161,7 @@ export default function Gateway() {
       <button type="button" ref={visualRef} aria-pressed={asked === "simple"} onClick={() => chooseMode("simple")}>Visual</button>
       <button type="button" ref={terminalRef} aria-pressed={asked === "developer"}
         onPointerEnter={preloadTerminal} onFocus={preloadTerminal}
-        onClick={() => chooseMode("developer")}>Terminal</button>
+        onClick={pressTerminal}>Terminal</button>
     </div>
 
     <ThemeToggle className="is-gateway" />
@@ -151,7 +170,7 @@ export default function Gateway() {
     <div className="mg-mode-stage">
       <GatewaySimple active={mode === "simple"} stage={stage} />
       {terminalMounted && <Suspense fallback={null}>
-        <GatewayTerminal key={visit} onExit={() => chooseMode("simple")} active={mode === "developer"} />
+        <GatewayTerminal key={visit} onExit={() => chooseMode("simple")} active={mode === "developer"} restoreCount={restored} />
       </Suspense>}
     </div>
 

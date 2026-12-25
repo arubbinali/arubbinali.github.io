@@ -202,7 +202,7 @@ export default function GatewayTerminal({ onExit, onNavigate, onMinimizedChange,
       if (event.altKey && !event.ctrlKey && !event.metaKey && (event.code === "KeyT" || event.code === "KeyW")) { event.preventDefault(); if (event.code === "KeyT") own.openTab(); else own.closeTab(own.tabId); return; }
       // Whoever just types means the line, wherever the last click went.
       const { target } = event, ours = target === document.body || target.closest?.(".theme-toggle, .mg-mode") || root.current?.contains(target);
-      if (event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.metaKey && !event.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) && !target.isContentEditable && ours && !document.querySelector(".lock-gate, .is-menu-open")) field.current?.focus({ preventScroll: true });
+      if (event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.metaKey && !event.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) && !target.isContentEditable && ours && !document.querySelector(".lock-gate, .primary-menu[data-open]")) field.current?.focus({ preventScroll: true });
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
