@@ -60,9 +60,9 @@ the camera is brighter (relativistic beaming and redshift).
 ## The galaxy
 
 Seen from above it is one map, drawn at the start: light, dust and young stars. Each pixel
-looks through it at a few heights, so the dust sinks into the disc. When the camera flies to
-a star the map would get blurry, so finer clouds, threads of dust and faint stars come in
-that are worked out on the spot (`near` in `galaxy.js`).
+looks through it at a few heights, so the dust sinks into the disc. The finer clouds, the
+threads of dust and the faint stars are worked out on the spot (`near` in `galaxy.js`), so
+they stay sharp when the camera flies to a star.
 
 The galaxy keeps turning. The named stars (`stars.js`) sit where they never drift behind the
 buttons, however long somebody stays.
@@ -78,6 +78,10 @@ part with `data-tone`, so the page's colours turn at the moment the ground behin
 compute → traced picture (hole or galaxy) → grains, stars and lines on top, added up as light
 → glow → film curve, negative, grain. Everything is grey; the one accent colour, the site's
 teal, is only used for the star that is pointed at and its lines.
+
+The hole is the most expensive part, so on most devices it is traced smaller than the rest
+and enlarged with care: smoothed along its streaks, sharpened across them (the ground in
+`index.js`). The galaxy gets a finer picture of its own.
 
 ## Quality
 

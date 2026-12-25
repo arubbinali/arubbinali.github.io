@@ -11,6 +11,7 @@ import {
   normalize, pow, screenUV, sign, sin, smoothstep, sqrt, texture, vec2, vec4,
 } from "three/tsl";
 import { foldSky } from "./noise.js";
+import { squeeze } from "./post.js";
 
 export function traceHole({ gas, sky, u, steps = 16, slices = 3 }) {
   const gasMap = texture(gas);
@@ -145,17 +146,18 @@ export function traceHole({ gas, sky, u, steps = 16, slices = 3 }) {
           seen.addAssign(part);
           through.mulAssign(cover.oneMinus());
         });
+        // How much of the pixel is inside the edge of the disc.
         const edge = smoothstep(-0.5, 0.5, r.sub(u.inner).div(max(blur, 0.03))).toVar();
-        seen.mulAssign(edge);
         through.assign(mix(float(1), through, edge));
-        If(seen.greaterThan(0.002), () => {
+        If(seen.mul(edge).greaterThan(0.002), () => {
           const near = flow(out.xy.mul(r), r, 7, 0.61, 0.35);
-          const grain = body.div(seen).mul(edge).mul(1.15).add(near.y.mul(1.25)).add(near.z.mul(1.05)).toVar();
+          const grain = body.div(seen).mul(1.15).add(near.y.mul(1.25)).add(near.z.mul(1.05)).toVar();
           const hot = pow(u.inner.div(r), u.falloff);
           const rim = exp(r.sub(u.inner).div(-0.3)).mul(1.5).add(1);
           // Clumps are lit from the hot middle, so the side facing it is brighter.
-          const facing = max(float(1).sub(relief.div(seen).mul(edge).mul(2.6)), 0.1);
-          light.addAssign(clear.mul(seen).mul(hot).mul(rim).mul(facing).mul(exp(grain.mul(2.2).sub(0.55))).mul(beam).mul(u.gain).mul(u.disc));
+          const facing = max(float(1).sub(relief.div(seen).mul(2.6)), 0.1);
+          const glow = clear.mul(seen).mul(hot).mul(rim).mul(facing).mul(exp(grain.mul(2.2).sub(0.55))).mul(beam).mul(u.gain).mul(u.disc).toVar();
+          light.addAssign(glow.mul(edge).div(glow.mul(4).mul(edge.oneMinus()).add(1))); // half as bright to the eye, see squeeze()
         });
         clear.mulAssign(through);
       });
@@ -192,6 +194,6 @@ export function traceHole({ gas, sky, u, steps = 16, slices = 3 }) {
     const turning = pow(max(float(1).add(e3.z.mul(-0.55)), 0), 2.2);
     light.addAssign(line.mul(turning).mul(open).mul(u.ring));
 
-    return vec4(light, clear, 0, 1);
+    return vec4(squeeze(light), clear, 0, 1);
   })();
 }

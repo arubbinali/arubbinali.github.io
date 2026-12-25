@@ -3,7 +3,7 @@ import {
   LinearSRGBColorSpace, Mesh, NodeMaterial, NoToneMapping, PlaneGeometry, QuadMesh, Vector2, Vector3, WebGPURenderer,
 } from "three/webgpu";
 import {
-  Fn, If, dot, exp, float, length, max, mix, positionGeometry, pow, screenCoordinate, screenUV, smoothstep, texture, uint, uniform, uvec2, vec2, vec3, vec4,
+  Fn, If, clamp, dot, exp, float, length, max, min, mix, positionGeometry, pow, screenCoordinate, screenUV, smoothstep, texture, uint, uniform, uvec2, vec2, vec3, vec4,
 } from "three/tsl";
 import { Builder, breathe } from "./build.js";
 import { bakeFlow, bakeRough, bakeSky, pcg2 } from "./noise.js";
@@ -13,7 +13,7 @@ import { traceHole } from "./hole.js";
 import { Lens } from "./lens.js";
 import { Stars } from "./stars.js";
 import { FULL, Particles } from "./particles.js";
-import { Glow, film, target } from "./post.js";
+import { Glow, film, release, target } from "./post.js";
 import { paperAt, quietSpots } from "./paper.js";
 import { BURST, ease, fronts, shotAt } from "./timeline.js";
 
@@ -42,7 +42,7 @@ function sceneUniforms() {
     inner: n(3), outer: n(30), gain: n(4), falloff: n(3), mass: n(), tear: n(), disc: n(1), ring: n(), sky: n(), lift: n(), thickness: n(0.1),
     unwind: n(), turn: n(), flash: n(), galaxy: n(), core: n(0.3), paper: n(-4), dark: n(-6),
     screen: v2(), pixel: n(0.001), trace: n(0.001), shift: v2(), plane: v2(), dot: n(1), focus: n(50), aperture: n(0), widest: n(30), longest: n(90),
-    share: n(1), hush: n(0.06), gap: n(0), grain: n(1), frame: n(), exposure: n(1), threads: n(120), reach: n(0.0003), strands: n(700), bar: n(90), room: n(110),
+    share: n(1), hush: n(0.06), gap: n(0), grain: n(1), frame: n(), exposure: n(1), crisp: n(0), grid: v2(), threads: n(120), reach: n(0.0003), strands: n(700), bar: n(90), room: n(110),
   };
 }
 
@@ -85,7 +85,10 @@ export class LivingScene {
     const [rough, gas, sky, galaxy] = baked.map((one) => one.texture);
     const maps = { rough, gas, sky, galaxy };
     this.lens = new Lens();
-    this.traced = target(1, 1);
+    // The galaxy is quicker to trace than the hole, so it gets a finer picture of its own.
+    this.traced = { hole: target(), galaxy: target() };
+    this.tracing = this.traced.hole; // the one in use, see state()
+    this.behind = texture(this.tracing.texture);
     this.main = target(1, 1);
     const roughMap = texture(rough);
 
@@ -95,16 +98,16 @@ export class LivingScene {
     this.stepsPerRay = steps * 2 + 14; // two crossings of the disc, then out to the sky
     hole.fragmentNode = traceHole({ gas: maps.gas, sky: maps.sky, u, steps, slices: big ? 3 : 2 });
     this.holeQuad = new QuadMesh(hole);
-    await make.drawing(this.holeQuad, this.holeQuad.camera, this.traced);
+    await make.drawing(this.holeQuad, this.holeQuad.camera, this.traced.hole);
     const disc = new NodeMaterial();
     disc.depthTest = disc.depthWrite = false;
     disc.fragmentNode = traceGalaxy({ map: maps.galaxy, rough: maps.rough, sky: maps.sky, u, steps: big ? 3 : 2 });
     this.galaxyQuad = new QuadMesh(disc);
-    await make.drawing(this.galaxyQuad, this.galaxyQuad.camera, this.traced);
+    await make.drawing(this.galaxyQuad, this.galaxyQuad.camera, this.traced.galaxy);
 
     const paths = aizawaPaths(threadsFor(options.count));
     await breathe();
-    this.particles = new Particles({ count: options.count, u, lens: this.lens, maps: { ...maps, rough: roughMap, paths, bent: this.traced.texture } });
+    this.particles = new Particles({ count: options.count, u, lens: this.lens, maps: { ...maps, rough: roughMap, paths, behind: this.behind } });
     for (const { program } of this.particles.parts) await make.computing(program);
     await make.computing(this.particles.settle);
 
@@ -116,7 +119,19 @@ export class LivingScene {
     const around = () => vec2(screenUV.x.mul(2).sub(1), float(1).sub(screenUV.y.mul(2))).sub(u.shift).mul(u.plane).toVar();
     ground.fragmentNode = Fn(() => {
       const heart = exp(length(around()).div(u.plane.y).mul(-9)).mul(u.flash);
-      return vec4(texture(this.traced.texture, screenUV).x.add(heart.mul(14)), 0, 0, 0);
+      const at = (away) => this.behind.sample(screenUV.add(away.mul(u.grid))).level(0).x.toVar();
+      const kept = at(vec2(0));
+      // Where it is smaller than the rest it gets enlarged here, and that makes its streaks soft
+      // and jagged. So it is smoothed along them and sharpened across, and nothing gets brighter
+      // or darker than what is there.
+      If(u.crisp.greaterThan(0), () => {
+        const [a, b, c, d] = [[1, 0], [-1, 0], [0, 1], [0, -1]].map((away) => at(vec2(...away)));
+        const streak = vec2(d.sub(c), a.sub(b)).toVar(), clear = length(streak).toVar(), along = streak.div(max(clear, 1e-4)).toVar();
+        const smooth = mix(kept, at(along).add(at(along.negate())).mul(0.5), smoothstep(0, 0.02, clear).mul(u.crisp));
+        const sharp = smooth.add(kept.sub(a.add(b).add(c).add(d).mul(0.25)).mul(u.crisp));
+        kept.assign(clamp(sharp, min(kept, min(min(a, b), min(c, d))), max(kept, max(max(a, b), max(c, d)))));
+      });
+      return vec4(release(kept).add(heart.mul(14)), 0, 0, 0);
     })();
     this.ground = new Mesh(new PlaneGeometry(2, 2), ground);
     this.ground.frustumCulled = false;
@@ -179,7 +194,9 @@ export class LivingScene {
     renderer.setSize(width, height, false);
     const w = Math.max(2, Math.round(width * ratio * options.scale)), h = Math.max(2, Math.round(height * ratio * options.scale));
     this.main.setSize(w, h);
-    this.traced.setSize(Math.max(2, Math.round(w * options.traceScale)), Math.max(2, Math.round(h * options.traceScale)));
+    const size = (scale) => [w, h].map((side) => Math.max(2, Math.round(side * scale)));
+    this.traced.hole.setSize(...size(trace));
+    this.traced.galaxy.setSize(...size(Math.min(1, trace * 1.35)));
     this.glow.setSize(w, h);
     u.screen.value.set(w, h);
     u.bar.value = (100 * h) / height;
@@ -258,7 +275,7 @@ export class LivingScene {
     u[`ahead${set}`].value.set(-back[0], -back[1], -back[2]);
     if (!set) {
       u.pixel.value = (2 * tan) / u.screen.value.y;
-      u.trace.value = (2 * tan) / this.traced.height;
+      u.trace.value = (2 * tan) / this.tracing.height;
       u.plane.value.set(tan * aspect * shot.distance, tan * shot.distance);
     }
   }
@@ -308,6 +325,11 @@ export class LivingScene {
     const near = Math.max(0, guest.near.value);
     const shot = this.frame(p, near, guest.at.map((f) => f.value));
     this.shot = shot;
+    // Both show the same empty sky at the moment of the burst, so the change cannot be seen.
+    this.tracing = p > BURST ? this.traced.galaxy : this.traced.hole;
+    this.behind.value = this.tracing.texture;
+    u.grid.value.set(1 / this.tracing.width, 1 / this.tracing.height);
+    u.crisp.value = Math.min(0.9, 2.4 * (1 - this.tracing.height / this.main.height));
     const moving = this.breathing ? 1 : 0;
     if (this.breathing) this.clock += dt * 2.1 * shot.run;
     // In for a little under half the time, out for the rest.
@@ -358,9 +380,8 @@ export class LivingScene {
   draw() {
     const { renderer } = this;
     renderer.compute(this.particles.running(this.fast.value, this.slow.value));
-    renderer.setRenderTarget(this.traced);
-    // Both trace the same empty sky at the moment of the burst, so the change cannot be seen.
-    (this.camera.value > BURST ? this.galaxyQuad : this.holeQuad).render(renderer);
+    renderer.setRenderTarget(this.tracing);
+    (this.tracing === this.traced.hole ? this.holeQuad : this.galaxyQuad).render(renderer);
     renderer.setRenderTarget(this.main);
     renderer.clear();
     renderer.render(this.particles.scene, this.particles.camera);

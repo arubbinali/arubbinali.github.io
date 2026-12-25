@@ -5,6 +5,7 @@ import {
   sin, smoothstep, sqrt, texture, uint, uv, uvec2, vec2, vec3, vec4,
 } from "three/tsl";
 import { bake, fbm, foldSky, pcg2, ridged } from "./noise.js";
+import { squeeze } from "./post.js";
 
 export const REACH = 40; // the map covers −REACH … REACH
 const TAU = Math.PI * 2;
@@ -96,7 +97,7 @@ export function traceGalaxy({ map, rough, sky, u, steps = 3 }) {
       const r = length(middle.q).toVar();
       const texel = middle.t.max(0).mul(u.trace).mul(maps.size(0).x.toFloat().div(REACH * 2)).toVar();
       const look = (q) => maps.sample(q.div(REACH * 2).add(0.5)).level(log(max(texel.mul(sqrt(steep)), 1)).div(Math.LN2)).toVar();
-      const near = smoothstep(1.4, 0.35, texel).toVar(); // 1 when the camera is close
+      const near = smoothstep(2.7, 0.7, texel).toVar(), close = smoothstep(1.4, 0.35, texel); // 1 when the camera is close
       const front = float(0).toVar(), back = float(0).toVar(), veil = float(0).toVar();
       const thick = r.mul(0.004).add(0.1).toVar();
       Loop({ start: int(0), end: int(steps), type: "int", condition: "<" }, ({ i }) => {
@@ -120,6 +121,7 @@ export function traceGalaxy({ map, rough, sky, u, steps = 3 }) {
         const drift = roughMap.sample(patch.mul(9)).level(0).toVar();
         const cloud = roughMap.sample(patch.mul(31).add(drift.xy.sub(0.5).mul(0.5))).level(0).toVar();
         const wisp = roughMap.sample(patch.mul(108).add(cloud.zw.sub(0.5).mul(0.55))).level(0).toVar();
+        wisp.assign(mix(vec4(0.5), wisp, close)); // too fine to be seen from farther away
         // The dust lies in patches of threads, with clear starlight between them.
         const crease = (x, sharp) => pow(max(float(1).sub(abs(x.sub(0.5)).mul(sharp)), 0), 2);
         const dusty = smoothstep(0.3, 0.72, drift.w.mul(0.7).add(cloud.w.mul(0.3))).toVar();
@@ -162,6 +164,6 @@ export function traceGalaxy({ map, rough, sky, u, steps = 3 }) {
       clear.assign(mix(float(1), pass, u.galaxy));
     });
     light.addAssign(skyMap.sample(foldSky(dir)).level(0).x.mul(clear).mul(u.sky));
-    return vec4(light, clear, 0, 1);
+    return vec4(squeeze(light), clear, 0, 1);
   })();
 }

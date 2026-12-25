@@ -68,6 +68,12 @@ export class Glow {
   }
 }
 
+// The traced picture is kept squeezed, close to how bright the eye will see it in the end.
+// The light can be many times brighter than white, and half of that is still white. So
+// without this, an edge has steps again as soon as the picture is enlarged.
+export const squeeze = (light) => light.div(light.mul(4).add(1));
+export const release = (kept) => { const x = min(kept, 0.2495).toVar(); return x.div(x.mul(4).oneMinus()); };
+
 // Film response: a gentle toe, a long shoulder, never a hard clip.
 export const film = (x, contrast = 1.42, middle = 0.5) => {
   const lifted = max(x, float(0)).pow(contrast);

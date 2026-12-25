@@ -381,7 +381,7 @@ export class Particles {
     this.look.element(i).assign(vec2(select(hidden, float(0), radius), amount.mul(select(now.far.greaterThan(0.5), float(-1), float(1)))));
   }
 
-  build(u, { bent }) {
+  build(u, { behind }) {
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
     geometry.setIndex([0, 1, 2, 0, 2, 3]);
@@ -396,7 +396,7 @@ export class Particles {
       // Stars go out behind the gas and the hole. The tracer left how clear the way is.
       If(light.lessThan(0), () => {
         const at = spot.xy.mul(vec2(0.5, -0.5)).add(0.5);
-        light.assign(light.negate().mul(texture(bent, at).level(0).y));
+        light.assign(light.negate().mul(behind.sample(at).level(0).y));
       });
       return light;
     })(), "vAmount");
