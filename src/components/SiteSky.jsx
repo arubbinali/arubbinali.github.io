@@ -5,16 +5,44 @@ import small from "../assets/sky/sky-small.avif";
 import smallWebp from "../assets/sky/sky-small.webp";
 import tall from "../assets/sky/sky-tall.avif";
 import tallWebp from "../assets/sky/sky-tall.webp";
+import { afterIntro } from "../intro/playing";
 import "./siteSky.css";
 
 const TALL = "(max-aspect-ratio: 13/20)";
 
+// The moving clouds (sky.worker.js) take over from the picture once there is time for them. Without
+// what they need, the picture stays, and sways a little.
+function smoke(host) {
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (calm.matches || typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined" || !("transferControlToOffscreen" in HTMLCanvasElement.prototype)) return () => {};
+  let worker = null, sheet = null, timer = 0;
+  const room = () => { const { innerWidth: wide, innerHeight: high } = window, ratio = Math.min(window.devicePixelRatio || 1, Math.sqrt(2.6e6 / (wide * high))); return [Math.round(wide * ratio), Math.round(high * ratio)]; };
+  const end = () => { worker?.terminate(); sheet?.remove(); worker = sheet = null; delete host.dataset.moves; };
+  const begin = () => {
+    sheet = document.createElement("canvas");
+    host.append(sheet);
+    try {
+      worker = new Worker(new URL("./sky.worker.js", import.meta.url));
+      worker.onerror = end;
+      worker.onmessage = ({ data }) => { if (data === "here") host.dataset.moves = ""; else end(); };
+      const far = sheet.transferControlToOffscreen();
+      worker.postMessage({ sheet: far, room: room(), picture: new URL(skyWebp, window.location.href).href }, [far]);
+    } catch { end(); }
+  };
+  const size = () => worker?.postMessage(room()), stop = () => { if (calm.matches) end(); };
+  const off = afterIntro(() => { timer = window.setTimeout(begin, 900); });
+  window.addEventListener("resize", size);
+  calm.addEventListener("change", stop);
+  return () => { off(); window.clearTimeout(timer); window.removeEventListener("resize", size); calm.removeEventListener("change", stop); end(); };
+}
+
 // The clouds from the end of the main page, behind every other page. They are the very same sky,
-// as a picture: so it costs nothing, and lies there from the first moment. It drifts by itself,
+// first as a picture, which lies there from the first moment, and then moving like smoke. It
 // follows the pointer a little, and steps back once you read on. Where the pointer is they are lit
 // from within: only the clouds, the dark between them stays dark.
 export default function SiteSky({ lamp: strength = "soft" }) {
-  const drift = useRef(null), lamp = useRef(null);
+  const drift = useRef(null), lamp = useRef(null), clouds = useRef(null);
+  useEffect(() => smoke(clouds.current), []);
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce), (hover: none)").matches) return undefined;
     const goal = { x: 0, y: 0 }, at = { x: 0, y: 0 }, light = { x: 0, y: 0 };
@@ -41,13 +69,13 @@ export default function SiteSky({ lamp: strength = "soft" }) {
   }, []);
   return <div className="site-sky" aria-hidden="true">
     <div className="site-sky-drift" ref={drift}>
-      <picture>
+      <div className="site-sky-clouds" ref={clouds}><picture>
         <source media={TALL} type="image/avif" srcSet={tall} />
         <source media={TALL} type="image/webp" srcSet={tallWebp} />
         <source type="image/avif" srcSet={`${small} 1792w, ${sky} 3072w`} sizes="112vw" />
         <source type="image/webp" srcSet={`${smallWebp} 1792w, ${skyWebp} 3072w`} sizes="112vw" />
         <img src={smallWebp} alt="" decoding="async" draggable="false" />
-      </picture>
+      </picture></div>
     </div>
     <div className="site-sky-lamp" data-strength={strength} ref={lamp} />
   </div>;

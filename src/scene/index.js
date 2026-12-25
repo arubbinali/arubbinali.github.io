@@ -3,13 +3,14 @@ import {
   LinearSRGBColorSpace, Mesh, NodeMaterial, NoToneMapping, PlaneGeometry, QuadMesh, Vector2, Vector3, Vector4, WebGPURenderer,
 } from "three/webgpu";
 import {
-  Fn, If, abs, dot, float, length, max, mix, positionGeometry, pow, screenCoordinate, screenUV, smoothstep, texture, uniform, vec2, vec3, vec4,
+  Fn, If, Loop, abs, cos, dot, float, int, length, max, mix, positionGeometry, pow, screenCoordinate, screenUV, smoothstep, texture, uniform, varying, vec2, vec3, vec4,
 } from "three/tsl";
 import { Builder, breathe } from "./build.js";
 import { SKY, bakeRough, bakeSky } from "./noise.js";
 import { FULL, Particles } from "./particles.js";
 import { Glow, film, target } from "./post.js";
 import { chance, paperAt, paperFibre, quietSpots } from "./paper.js";
+import { EVEN, RISE, STEPS, WAVES, smokeAt } from "./smoke.js";
 import { CLEAR, FLASH, ease, fronts, shotAt, wound } from "./timeline.js";
 
 const DEG = Math.PI / 180;
@@ -26,6 +27,17 @@ class Follow {
   }
 }
 
+// The currents that carry the clouds (smoke.js): how fast, and where something was `age` seconds ago.
+const currents = Fn(([p, t]) => WAVES.reduce((sum, [x, y, speed, change, from]) => {
+  const k = Math.hypot(x, y);
+  return sum.add(vec2((-y / k) * speed, (x / k) * speed).mul(cos(dot(p, vec2(x, y)).add(t.mul(change)).add(from))));
+}, vec2(...RISE))).setLayout({ name: "currents", type: "vec2", inputs: [{ name: "p", type: "vec2" }, { name: "t", type: "float" }] });
+const carried = Fn(([p, age, t]) => {
+  const at = vec2(p).toVar();
+  Loop({ start: int(0), end: int(STEPS), type: "int", condition: "<" }, () => { at.subAssign(currents(at, t).mul(age).div(STEPS)); });
+  return at;
+}).setLayout({ name: "carried", type: "vec2", inputs: [{ name: "p", type: "vec2" }, { name: "age", type: "float" }, { name: "t", type: "float" }] });
+
 // How many rings of grains the spiral is wound of.
 const ringsFor = (count) => Math.min(256, Math.max(24, Math.round(count / 3400)));
 
@@ -34,7 +46,7 @@ function sceneUniforms() {
   return {
     eye: v3(), right: v3(), up: v3(), ahead: v3(), eyeWas: v3(), rightWas: v3(), upWas: v3(), aheadWas: v3(),
     fast: n(), slow: n(), time: n(), wind: n(), fastWas: n(), slowWas: n(), timeWas: n(), windWas: n(),
-    sky: n(), skyAt: uniform(new Vector4(0.5, 0.5, 0.5, 0.5)), bloom: n(0.06), flash: n(), paper: n(9), dark: n(-9), light: n(), still: n(),
+    sky: n(), skyAt: uniform(new Vector4(0.5, 0.5, 0.5, 0.5)), smoke: [0, 1, 2].map(() => uniform(new Vector4())), drift: n(), bloom: n(0.06), flash: n(), paper: n(9), dark: n(-9), light: n(), still: n(),
     screen: v2(), pixel: n(0.001), shift: v2(), plane: v2(), dot: n(1), fine: n(0.35), focus: n(50), aperture: n(0), widest: n(30), longest: n(90),
     share: n(1), hush: n(0.06), gap: n(0), grain: n(1), toss: v2(), looks: uniform(2, "int"), exposure: n(1), rings: n(120), hair: n(0.05), bar: n(90), room: n(110), calm: n(),
   };
@@ -87,12 +99,15 @@ export class LivingScene {
     // A place on the screen, measured in the world around the middle.
     const on = () => vec2(screenUV.x.mul(2).sub(1), float(1).sub(screenUV.y.mul(2)));
     const around = () => on().sub(u.shift).mul(u.plane).toVar();
-    const clouds = texture(sky);
+    // They move like smoke. Where to is worked out for the corners of a coarse net only.
+    const clouds = texture(sky), wide = vec2(SKY, 1), here = u.skyAt.xy.add(positionGeometry.xy.mul(u.skyAt.zw)).mul(wide);
+    const parts = u.smoke.map((one) => [varying(carried(here, one.w, u.drift).add(one.xy).div(wide)), one.z]);
     ground.fragmentNode = Fn(() => {
-      const seen = clouds.sample(u.skyAt.xy.add(on().mul(u.skyAt.zw))).level(0).x;
+      const all = parts.reduce((sum, [at, share]) => sum.add(clouds.sample(at).level(0).x.mul(share)), float(0));
+      const seen = max(all.sub(0.13).mul(EVEN).add(0.13), 0).toVar();
       return vec4(seen.mul(seen).mul(u.sky), 0, 0, 0);
     })();
-    this.ground = new Mesh(new PlaneGeometry(2, 2), ground);
+    this.ground = new Mesh(new PlaneGeometry(2, 2, 96, 60), ground);
     this.ground.frustumCulled = false;
     this.ground.renderOrder = -1;
     this.particles.scene.add(this.ground);
@@ -283,6 +298,8 @@ export class LivingScene {
     u.paper.value = paper; u.dark.value = dark; u.flash.value = shot.flood > 0 && shot.window < 1 ? 1 : 0;
     // The clouds are far away: they drift, and hardly follow the camera.
     const turned = sway(t), fits = Math.min(1, aspect / SKY), high = Math.min(1, SKY / aspect), zoom = 0.446;
+    u.drift.value = t;
+    smokeAt(t).forEach((one, i) => u.smoke[i].value.set(...one));
     u.skyAt.value.set(0.5 + turned.yaw * DEG * 0.2, 0.5 - turned.tilt * DEG * 0.2, zoom * fits, zoom * high);
     u.focus.value = shot.distance;
     // On a tall screen the forms are smaller and the grains are not, so each gives less light.
