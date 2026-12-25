@@ -12,6 +12,7 @@ import ThemeToggle from "../theme/ThemeToggle";
 import Lock from "./Lock";
 import { openWith, stopAsking, tryWord, useLocks } from "./locks";
 import { Padlock, prepareLock } from "./padlock";
+import "../components/veil.css";
 import "./lockGate.css";
 
 const quiet = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;

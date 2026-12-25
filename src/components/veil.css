@@ -1,0 +1,9 @@
+/* What lies behind something open: out of focus, and a little darker. Only the opacity moves, the
+   blur itself stays the same, so it costs next to nothing. */
+.veil { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); background: var(--veil, rgb(0 0 0 / .5)); inset: 0; opacity: 0; position: fixed; transition: opacity .55s ease; }
+.veil[data-on] { opacity: 1; }
+html[data-ground="paper"]:has(.gateway-page) { --veil: rgb(241 241 241 / .5); }
+.veil.is-search { z-index: 91; }
+.veil.is-header { bottom: auto; height: 128px; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); z-index: 91; }
+html.has-veil { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .veil { transition-duration: .15s; } }

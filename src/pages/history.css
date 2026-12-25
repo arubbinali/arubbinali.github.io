@@ -9,8 +9,12 @@
 .months figcaption { color: var(--ink-soft); font-size: 1.02rem; font-weight: 500; padding-top: 12px; }
 .months b { color: var(--ink); font-weight: 600; }
 @keyframes monthUp { from { transform: scaleY(0); } }
-.history-filter { align-items: center; border-bottom: 1px solid var(--rule); display: flex; gap: 14px; margin-top: 46px; min-height: 56px; transition: border-color .3s ease; }
-.history-filter:focus-within { border-color: var(--accent); }
+/* While one searches, only the field and what it finds stay in focus. */
+.history-changes { position: relative; }
+.history-changes[data-on] { min-height: 100svh; z-index: 2; }
+.history > .veil { z-index: 1; }
+.history-filter { align-items: center; background: rgb(244 245 248 / .08); border-radius: 999px; display: flex; gap: 14px; margin-top: 46px; min-height: 56px; padding: 0 24px; transition: background-color .4s ease; }
+.history-filter:focus-within { background: rgb(244 245 248 / .15); }
 .history-filter svg { color: var(--ink-dim); flex: none; height: 18px; width: 18px; }
 .history-filter input { appearance: none; background: none; border: 0; color: var(--ink); flex: 1; font: 500 1.02rem/1.4 var(--page-font); min-width: 0; outline: none !important; padding: 12px 0; }
 .history-filter input::placeholder { color: var(--ink-dim); opacity: 1; }

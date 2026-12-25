@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FiArrowUpRight, FiSearch } from "react-icons/fi";
 import { PageFoot, PageHead, PageTree, usePlace, useRise } from "../components/Page";
+import Veil, { Over } from "../components/Veil";
 import { REPOS } from "../data/repos.mjs";
 import { CHANGES, MONTHS } from "../generated/history";
 import "./history.css";
@@ -30,7 +31,7 @@ function Months() {
 }
 
 export default function History() {
-  const page = useRef(null), [words, setWords] = useState("");
+  const page = useRef(null), [words, setWords] = useState(""), [at, setAt] = useState(false); // `at`: somebody is searching
   const wanted = words.trim().toLowerCase();
   const groups = useMemo(() => {
     const by = new Map();
@@ -52,7 +53,8 @@ export default function History() {
       <PageTree name="Months" items={tree} />
       <div className="page-parts">
         <div data-rise=""><Months /></div>
-        <label className="history-filter" data-rise=""><FiSearch aria-hidden="true" /><input type="search" value={words} onChange={(event) => setWords(event.target.value)} placeholder="Filter the changes" aria-label="Filter the changes" /><span role="status">{wanted ? `${groups.reduce((sum, [, list]) => sum + list.length, 0)} found` : ""}</span></label>
+        <div className="history-changes" data-on={at || undefined} onFocus={(event) => { if (event.target.type === "search") setAt(true); }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget) && document.hasFocus()) setAt(false); }}>
+        <label className="history-filter" data-rise=""><FiSearch aria-hidden="true" /><input type="search" value={words} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); if (words) setWords(""); else event.currentTarget.blur(); } }} onChange={(event) => setWords(event.target.value)} placeholder="Filter the changes" aria-label="Filter the changes" /><span role="status">{wanted ? `${groups.reduce((sum, [, list]) => sum + list.length, 0)} found` : ""}</span></label>
         {groups.map(([month, list]) => <section key={month} id={`in-${month}`} className="history-month">
           <h2>{long.format(when(month))}</h2>
           <ol>{list.map((one) => <li key={one.hash}><a href={`${REPOS.portfolio.url}/commit/${one.hash}`} target="_blank" rel="noreferrer">
@@ -60,9 +62,13 @@ export default function History() {
           </a></li>)}</ol>
         </section>)}
         {!groups.length && <p className="history-none">No change says that.</p>}
+        </div>
         <p className="history-none">Most of the early changes were published without a word about them. They are in the bars above.</p>
       </div>
     </div>
     <PageFoot />
+    {/* The header lies above the page, so it has a veil of its own. */}
+    <Veil on={at} free onPress={() => document.activeElement?.blur()} />
+    <Over><Veil on={at} free className="is-header" onPress={() => document.activeElement?.blur()} /></Over>
   </main>;
 }

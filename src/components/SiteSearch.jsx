@@ -6,6 +6,7 @@ import { lockedPlaces, placesOf } from "../data/places.mjs";
 import Lock from "../locks/Lock";
 import { useLocks } from "../locks/locks";
 import { onSectionLink } from "../smoothScroll";
+import Veil from "./Veil";
 
 // Everything there is to find: its name, where it is, and what it says.
 const PLACES = [
@@ -23,6 +24,8 @@ const PLACES = [
 // The games have their own list, which is only asked for once somebody searches.
 let games = null;
 const askGames = () => (games ||= fetch("/games/games.json").then((answer) => (answer.ok ? answer.json() : [])).then((list) => list.filter((game) => game.ready).map((game) => ({ href: `/games/${game.id}/`, name: game.name, where: "Games", text: game.line }))).catch(() => { games = null; return []; }));
+// What the field offers before anybody has typed something.
+const FIRST = ["/works/projects.html", "/works/docs.html", "/works/certifications.html", "/works/learningsources.html", "/games/", "/about", "/stats", "/history"].map((href) => PLACES.find((place) => place.href === href)).filter(Boolean);
 const IS_APPLE = /mac|iphone|ipad|ipod/i.test(navigator.userAgentData?.platform || navigator.platform || "");
 
 // An icon in the header that unrolls into a field. Ctrl K opens it from anywhere on the page.
@@ -30,6 +33,7 @@ const IS_APPLE = /mac|iphone|ipad|ipod/i.test(navigator.userAgentData?.platform 
 export default function SiteSearch({ light = false }) {
   const [open, setOpen] = useState(false), [words, setWords] = useState(""), unlocked = useLocks().open;
   const all = useRef(null), field = useRef(null), icon = useRef(null);
+  const [leaves, setLeaves] = useState(null); // what was found, while it fades away
   const wanted = words.trim().toLowerCase(), [library, setLibrary] = useState(null), [play, setPlay] = useState([]);
   useEffect(() => {
     if (!open) return;
@@ -37,7 +41,7 @@ export default function SiteSearch({ light = false }) {
     if (unlocked) import("../light/library").then(setLibrary).catch(() => {});
   }, [open, unlocked]);
   const found = useMemo(() => {
-    if (!wanted) return [];
+    if (!wanted) return FIRST;
     const passages = library?.findInLibrary(wanted) || [];
     // The name itself first, then names that begin with it, then all others.
     const rank = ({ name, where, text }) => {
@@ -51,8 +55,9 @@ export default function SiteSearch({ light = false }) {
   }, [wanted, library, light, play]);
 
   // At once, so that the field has the focus within the tap: only then phones show their keyboard.
-  const unroll = () => { flushSync(() => setOpen(true)); field.current?.focus({ preventScroll: true }); };
-  const close = (back) => { flushSync(() => { setOpen(false); setWords(""); }); if (back) icon.current?.focus({ preventScroll: true }); };
+  const unroll = () => { flushSync(() => { setOpen(true); setLeaves(null); }); field.current?.focus({ preventScroll: true }); };
+  const close = (back) => { flushSync(() => { setOpen(false); setLeaves({ found, wanted }); setWords(""); }); if (back) icon.current?.focus({ preventScroll: true }); };
+  useEffect(() => { if (!leaves) return undefined; const wait = window.setTimeout(() => setLeaves(null), 260); return () => window.clearTimeout(wait); }, [leaves]);
   const now = useRef(null);
   now.current = { open, close };
 
@@ -82,13 +87,19 @@ export default function SiteSearch({ light = false }) {
     else rows[(at + (event.key === "ArrowDown" ? 1 : -1)) % rows.length].focus();
   };
   const go = (event) => {
-    const target = new URL(event.currentTarget.href);
-    if (target.pathname === window.location.pathname) onSectionLink(event); // on this page already
-    window.setTimeout(() => close(false), 0);
+    const { hash, pathname } = new URL(event.currentTarget.href), link = event.currentTarget;
+    if (pathname !== window.location.pathname || !hash) { window.setTimeout(() => close(false), 0); return; }
+    // On this page already. It can only glide there once the page may be scrolled again.
+    const { button, metaKey, ctrlKey, shiftKey, altKey } = event;
+    if (button === 0 && !(metaKey || ctrlKey || shiftKey || altKey)) event.preventDefault();
+    close(false);
+    window.requestAnimationFrame(() => onSectionLink({ button, metaKey, ctrlKey, shiftKey, altKey, currentTarget: link, preventDefault: () => {} }));
   };
+  const rows = open ? { found, wanted } : leaves;
 
-  return <div className="site-search" role="search" data-open={open || undefined} ref={all} onKeyDown={keys}
-    onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget) && !wanted) setOpen(false); }}>
+  return <>
+  <Veil on={open} keep={all} className="is-search" onPress={() => close(false)} />
+  <div className="site-search" role="search" data-open={open || undefined} data-leaves={leaves ? "" : undefined} ref={all} onKeyDown={keys}>
     <div className="site-search-bar">
       <FiSearch aria-hidden="true" />
       <input ref={field} type="search" value={words} placeholder="Search" aria-label="Search the site" inert={!open} onChange={(event) => setWords(event.target.value)} />
@@ -96,9 +107,10 @@ export default function SiteSearch({ light = false }) {
       {!open && <button ref={icon} type="button" aria-label="Search the site" title="Search" aria-keyshortcuts={IS_APPLE ? "Meta+K" : "Control+K"} onClick={unroll} />}
     </div>
     <span className="site-search-status" role="status">{open && wanted ? `${found.length} found` : ""}</span>
-    {open && wanted && <div className="site-search-found" data-lenis-prevent>
-      {found.map((place) => <a key={place.href + place.name} href={place.href} onClick={go}><strong>{place.name}{place.locked && <Lock open={unlocked} label={unlocked ? undefined : "locked"} />}</strong>{place.line && <em>{place.line}</em>}<span>{place.where}</span></a>)}
-      {!found.length && <p>Nothing on this site matches that.</p>}
+    {rows && <div className="site-search-found" data-lenis-prevent inert={!open}>
+      {rows.found.map((place, i) => <a key={place.href + place.name} href={place.href} style={{ "--i": i }} onClick={go}><strong>{place.name}{place.locked && <Lock open={unlocked} label={unlocked ? undefined : "locked"} />}</strong>{place.line && <em>{place.line}</em>}<span>{place.where}</span></a>)}
+      {!rows.found.length && <p>Nothing on this site matches that.</p>}
     </div>}
-  </div>;
+  </div>
+  </>;
 }
