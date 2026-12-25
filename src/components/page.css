@@ -6,7 +6,7 @@
 #root { isolation: isolate; }
 
 /* The page's own scrollbar. It is hardly there until something moves. */
-html:has(.site-frame) { scrollbar-width: none; }
+html:has(.site-frame) { color-scheme: dark; scrollbar-width: none; }
 html:has(.site-frame)::-webkit-scrollbar { display: none; }
 .scroll-bar { bottom: 0; position: fixed; right: 0; top: 0; touch-action: none; width: 14px; z-index: 87; }
 .scroll-bar i { background: rgb(244 245 248 / .2); border-radius: 99px; display: block; margin: 0 3px 0 auto; transition: background-color .4s ease, width .3s ease; width: 4px; }
