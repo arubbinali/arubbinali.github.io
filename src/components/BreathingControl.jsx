@@ -24,7 +24,7 @@ export default function BreathingControl({ stage, still }) {
     return stage.watch((_, dt) => {
       if (!stage.holding) time += dt;
       since += dt;
-      if (since < 0.03 || stage.paused || (stage.holding && Math.abs(stage.breath - breath) < 0.002)) return;
+      if (since < 0.03 || (stage.holding && Math.abs(stage.breath - breath) < 0.002)) return;
       since = 0;
       breath = stage.breath;
       const scale = sharp * (1.08 + 0.24 * breath), edge = (canvas.width - SIZE * scale) / 2;

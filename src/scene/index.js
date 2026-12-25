@@ -13,8 +13,8 @@ import { Lens } from "./lens.js";
 import { Stars } from "./stars.js";
 import { FULL, Particles } from "./particles.js";
 import { Glow, film, release, target } from "./post.js";
-import { quietSpots } from "./quiet.js";
-import { LENGTH, SWAP, ease, shotAt } from "./timeline.js";
+import { paperAt, quietSpots } from "./paper.js";
+import { LENGTH, SWAP, ease, fronts, shotAt } from "./timeline.js";
 
 const DEG = Math.PI / 180;
 
@@ -39,7 +39,7 @@ function sceneUniforms() {
     eye: v3(), right: v3(), up: v3(), ahead: v3(), eyeWas: v3(), rightWas: v3(), upWas: v3(), aheadWas: v3(),
     fast: n(), slow: n(), time: n(), clock: n(), wind: n(), fastWas: n(), slowWas: n(), timeWas: n(), clockWas: n(), windWas: n(),
     inner: n(3), outer: n(30), gain: n(4), falloff: n(3), mass: n(), tear: n(), disc: n(1), ring: n(), sky: n(), thickness: n(0.1),
-    unwind: n(), turn: n(), heart: n(), galaxy: n(), core: n(0.3), carry: n(5), bloom: n(0.06),
+    unwind: n(), turn: n(), heart: n(), galaxy: n(), core: n(0.3), carry: n(5), bloom: n(0.06), paper: n(-4), dark: n(-6),
     screen: v2(), pixel: n(0.001), trace: n(0.001), shift: v2(), plane: v2(), dot: n(1), fine: n(0.55), focus: n(50), aperture: n(0), widest: n(30), longest: n(90),
     share: n(1), hush: n(0.06), gap: n(0), grain: n(1), frame: n(), exposure: n(1), crisp: n(0), grid: v2(), base: n(1), few: n(1), rings: n(120), hair: n(0.05), bar: n(90), room: n(110),
   };
@@ -116,7 +116,7 @@ export class LivingScene {
     // A place on the screen, measured in the world around the middle.
     const around = () => vec2(screenUV.x.mul(2).sub(1), float(1).sub(screenUV.y.mul(2))).sub(u.shift).mul(u.plane).toVar();
     ground.fragmentNode = Fn(() => {
-      const heart = exp(length(around()).div(min(u.plane.y, u.plane.x.mul(1.3))).mul(-9)).mul(u.heart).mul(this.behind.sample(screenUV).level(0).y); // not in the hole's shadow
+      const heart = exp(length(around()).div(min(u.plane.y, u.plane.x.mul(1.3))).mul(-9)).mul(u.heart).mul(max(this.behind.sample(screenUV).level(0).y, smoothstep(0.35, 0.9, u.heart))); // not in the hole's shadow, until it flares up
       const at = (away) => this.behind.sample(screenUV.add(away.mul(u.grid))).level(0).x.toVar();
       const kept = at(vec2(0));
       // Where it is smaller than the rest it gets enlarged here, and that makes its streaks soft
@@ -154,15 +154,23 @@ export class LivingScene {
       const y = screenCoordinate.y;
       const calm = float(1).sub(max(smoothstep(u.bar, u.bar.mul(0.3), y), smoothstep(u.bar, u.bar.mul(0.3), u.screen.y.sub(y))).mul(0.62));
       const seen = pow(film(raw.x.add(halo.x.mul(u.bloom)).mul(u.exposure).mul(vignette).mul(calm)), 1 / 2.2).toVar();
-      const pixel = screenCoordinate.xy;
-      const shown = seen.mul(this.quiet.at(screenUV.mul(u.screen), u.dot.mul(46)).oneMinus()).toVar();
+      const pixel = screenCoordinate.xy, place = screenUV.mul(u.screen);
+      const at = place.div(u.dot), slanted = vec2(at.x.mul(0.0041).add(at.y.mul(0.0027)), at.y.mul(0.0041).sub(at.x.mul(0.0027)));
+      const ragged = max(roughMap.sample(slanted).level(0).x.sub(0.5).mul(2.4).add(1), 0.45);
+      const word = this.quiet.at(place, u.dot.mul(46), ragged).toVar(), paper = float(0).toVar();
+      seen.mulAssign(word.y.oneMinus());
+      If(u.paper.greaterThan(-3.99), () => { paper.assign(paperAt(around(), at, u, roughMap, word.x)); });
+      // The negative: the same light, printed dark on paper.
+      const fibre = roughMap.sample(pixel.mul(0.0061)).level(0).x.sub(0.5).mul(0.02).add(roughMap.sample(pixel.mul(0.031)).level(0).y.sub(0.5).mul(0.018));
+      const print = float(0.945).add(fibre).sub(dot(ndc, ndc).mul(0.018)).mul(float(1).sub(pow(seen, 1.12).mul(0.985)));
+      const shown = mix(seen, print, paper).toVar();
       // Grain like silver in film: strongest in the greys, gone in pure black.
       const h = vec2(pcg2(uvec2(pixel).add(uvec2(uint(u.frame).mul(uint(157)), uint(u.frame).mul(uint(269)))))).mul(1 / 4294967296).toVar();
       const speck = h.x.add(h.y).sub(1).toVar();
       const body = shown.mul(shown.oneMinus()).mul(4).mul(0.055).add(0.006);
       shown.addAssign(speck.mul(body).mul(u.grain));
       // The one colour there is.
-      const accent = pow(film(raw.y.add(halo.y.mul(0.05))), 1 / 2.2).toVar();
+      const accent = pow(film(raw.y.add(halo.y.mul(0.05))), 1 / 2.2).mul(paper.oneMinus()).toVar();
       return vec4(vec3(1).sub(vec3(shown).oneMinus().mul(vec3(1).sub(vec3(0.03, 1, 0.94).mul(accent)))), 1);
     })();
     this.finalQuad = new QuadMesh(final);
@@ -215,10 +223,10 @@ export class LivingScene {
   }
 
   // Keeps it quiet behind a word on the page. Its place is in CSS pixels from the middle of
-  // the screen, `calm` goes from 0 to 1.
-  keepQuiet(i, { x, y, w, h }, calm) {
+  // the screen. `lean` is above 0 for paper and below for black, `calm` goes from 0 to 1.
+  keepQuiet(i, { x, y, w, h }, lean, calm) {
     const { x: across, y: down } = this.u.screen.value, k = down / this.height;
-    this.quiet.set(i, across / 2 + x * k, down / 2 + y * k, w * k, h * k, calm);
+    this.quiet.set(i, across / 2 + x * k, down / 2 + y * k, w * k, h * k, lean, calm);
   }
 
   // How long one picture at p takes, in milliseconds.
@@ -354,6 +362,8 @@ export class LivingScene {
     const windWas = shotAt(back(p, last.p), aspect).wind;
     u.wind.value = shot.wind; u.windWas.value = windWas;
     for (const key of ["inner", "outer", "falloff", "mass", "tear", "ring", "sky", "galaxy", "unwind", "disc", "heart", "bloom"]) u[key].value = shot[key];
+    const { paper, dark } = fronts(shot);
+    u.paper.value = paper; u.dark.value = dark;
     u.gain.value = shot.gain * (0.93 + 0.14 * breath);
     u.core.value = 1.25 * (0.92 + 0.16 * breath);
     u.turn.value = t * 0.0022 + 0.4;

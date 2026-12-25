@@ -15,6 +15,7 @@ rearranged. One unit of scroll (`p` in `timeline.js`) is one screen.
 | 0.4 – 1.9 | | Gravity draws it tight and winds it up, the inside faster than the outside, into two arms and then into a disc. |
 | 1.9 – 3.1 | Black hole | The camera swings low over the disc. The hole bends the light around itself. |
 | 3.1 – 3.85 | | The camera backs away. Hole and disc close in, and the grains travel out along two spiral arms. At 3.85 (`SWAP`) the traced picture changes from the hole to the galaxy; both show only sky then. |
+| 3.72 – 4.68 | | The flash. The light in the middle is so strong that the picture turns into its own negative, ink on paper, and the dark comes back from the middle. The words over it turn dark too (`data-tone`). |
 | 3.85 – 5 | Galaxy | The grains settle into a galaxy. The named stars are the pages of this site. |
 
 ## The files
@@ -27,7 +28,7 @@ rearranged. One unit of scroll (`p` in `timeline.js`) is one screen.
 | `particles.js` | Where each grain is at a given scroll position and time. |
 | `hole.js`, `lens.js` | The traced black hole, and the same bending of light for the grains around it. |
 | `galaxy.js`, `stars.js` | The galaxy, and the named stars with the lines between them. |
-| `quiet.js`, `post.js` | Where the picture stays quiet behind the words. Glow and film curve. |
+| `paper.js`, `post.js` | Where the picture is a negative, during the flash before the galaxy, and where it stays quiet behind the words. Glow and film curve. |
 | `noise.js`, `random.js` | Textures drawn once at the start, and random numbers. |
 | `quality.js` | How much the device can do. |
 | `build.js` | Builds the shaders in the background, so the page stays free. |

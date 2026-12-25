@@ -1,6 +1,7 @@
 /* The small type around the living scene: chapter marks, facts and the scroll hint. */
 /* Text over a moving picture keeps a soft edge of the ground colour around it. */
 .gateway-page { --scene-halo: 0 0 3px #000, 0 0 7px #000, 0 0 14px #000, 0 0 22px #000; }
+.gateway-page [data-tone="paper"] { --scene-halo: 0 0 3px #e8e8e8, 0 0 7px #e8e8e8, 0 0 14px #e8e8e8, 0 0 22px #e8e8e8; }
 .scene-facts, .scene-rail button {
   font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
   font-size: .6875rem;

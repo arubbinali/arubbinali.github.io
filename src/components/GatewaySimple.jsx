@@ -61,7 +61,7 @@ export default function GatewaySimple({ active = true, stage }) {
       // A light goes through the word. Each step draws the letters and their glow again, so
       // it takes no more of them than the eye needs, together with the scene's pictures.
       since += dt;
-      if (since > 0.06 && stage.kind === "live" && !stage.holding && !stage.paused) {
+      if (since > 0.06 && stage.kind === "live" && !stage.holding && !stage.behind) {
         shine = (shine + since / 6) % 1;
         since = 0;
         word.current.style.backgroundPosition = `${(shine * 200).toFixed(1)}% 50%`;

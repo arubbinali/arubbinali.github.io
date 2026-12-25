@@ -80,7 +80,19 @@ export function shotAt(p, aspect) {
     ring: 2.2 * ease(1.15, 1.75, p) * (1 - ease(3.1, 3.5, p)),
     sky: 0.12 * ease(0.8, 1.9, p),
     bloom: 0.06 + 0.06 * ease(1.2, 2, p) * (1 - ease(3.3, 3.8, p)), // hot gas shines into the lens
-    heart: ease(3.64, 3.95, p) * (1 - ease(3.95, 4.4, p)), // the light in the middle, from the one picture to the other
+    // The light in the middle, from the one picture to the other. It flares up, bleaches the
+    // screen to paper, and the dark comes back through the middle.
+    heart: ease(3.5, 3.78, p) * (1 - 0.8 * ease(3.8, 3.96, p)) * (1 - ease(3.95, 4.4, p)) + 3.6 * Math.exp(-(((p - 3.8) / 0.075) ** 2)),
+    flood: ease(3.72, 4.06, p),
+    window: ease(4.1, 4.68, p),
     galaxy: ease(SWAP, 4.45, p),
   };
+}
+
+// How far out the paper and the dark behind it have come, in world units around the middle.
+// On a tall screen the camera is farther away and sees more, so they go farther too.
+export function fronts({ flood, window, distance }) {
+  if (flood <= 0 || window >= 1) return { paper: -4, dark: -6 };
+  const far = distance / 58;
+  return { paper: flood * flood * 96 * far - 4, dark: window * window * 104 * far - 6 };
 }

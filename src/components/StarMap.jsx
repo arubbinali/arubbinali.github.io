@@ -200,7 +200,7 @@ export default function StarMap({ stage, places, onVisit, flat, active }) {
     const stop = stage.watch((_, dt) => {
       const { scene, p } = stage;
       if (scene?.ready && known !== places) { known = places; scene.stars.set(places); scene.visit(null); names.clear(); }
-      const now = !stage.paused && (stage.kind === "flat" || (Boolean(scene?.ready) && p > LENGTH - 0.4));
+      const now = !stage.behind && (stage.kind === "flat" || (Boolean(scene?.ready) && p > LENGTH - 0.4));
       if (now !== on) { on = now; solid = null; setHere(now); if (now) loadCard().catch(() => {}); if (!now) { setOpen(null); setHovered(null); } }
       if (!on || !scene?.ready) return;
       if (p < LENGTH - 0.14) setOpen(null);
