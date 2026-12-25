@@ -104,6 +104,7 @@
   .scene-hint { padding: 0 15px; }
   .scene-hint span { display: none; }
 }
+@media (max-width: 600px) and (max-height: 400px) { .scene-hint { display: none; } }
 @media (max-height: 520px) {
   .scene-rail, .scene-facts { display: none; }
   .scene-hint { bottom: calc(18px + env(safe-area-inset-bottom)); box-shadow: none; font-size: .88rem; gap: 9px; left: 50%; min-height: 40px; padding: 0 17px 0 13px; right: auto; transform: translateX(-50%); }
