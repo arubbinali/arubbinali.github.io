@@ -7,7 +7,8 @@ import "./veil.css";
 const FADE = 560;
 
 // For what lies over a whole page, header and all. Light and dark can still be switched there.
-export const Over = ({ children }) => createPortal(children, document.getElementById("root") || document.body);
+// The copies of the pages for readers without JavaScript have nothing to lie over.
+export const Over = ({ children }) => (typeof document === "undefined" ? null : createPortal(children, document.getElementById("root") || document.body));
 
 // Whether something is still to be seen while it closes: "open", "closing" or "".
 export function useStay(on, ms = 300) {
