@@ -1,0 +1,37 @@
+// Everything there is to find on this site: its name, where it is, and what it says. The search in
+// the header and the terminal both look through this list.
+import { CERTIFICATIONS, DOC_GROUPS, LEARNING_GROUPS, WORKS_PAGES } from "./works.mjs";
+import { lockedPlaces, placesOf } from "./places.mjs";
+
+export const PLACES = [
+  ...WORKS_PAGES.map((page) => ({ href: `/works/${page.id}`, name: page.title, where: "My works", text: page.summary })),
+  ...placesOf().filter((place) => place.parent === "projects").map(({ route, name, line }) => ({ href: route, name, where: "My works / Projects", text: line })),
+  ...CERTIFICATIONS.map((one) => ({ href: `/works/certifications.html#${one.id}`, name: one.title, where: "My works / Certifications", text: `${one.issuer} ${one.body}` })),
+  ...DOC_GROUPS.map((group) => ({ href: `/works/docs.html#${group.id}`, name: /^certification/i.test(group.eyebrow) ? `${group.title} notes` : group.title, where: "My works / Docs", text: group.note })),
+  ...LEARNING_GROUPS.flatMap((group) => group.items.map(([name]) => ({ href: "/works/learningsources.html", name, where: `My works / Learning Sources / ${group.title}`, text: "" }))),
+  { href: "/about", name: "About this space", where: "This site", text: "Who made it, Discord, GitHub, LinkedIn" },
+  { href: "/stats", name: "Stats", where: "This site", text: "Views and visits" },
+  { href: "/history", name: "Commit history", where: "This site", text: "Every published change on GitHub" },
+  { href: "/games/", name: "Games", where: "This site", text: "Little games that run in your browser" },
+  ...lockedPlaces().map(({ route, name, line }) => ({ href: route, name, where: "This site", text: line, locked: true })),
+];
+
+// What a search offers before anybody has typed something.
+export const FIRST = ["/works/projects.html", "/works/docs.html", "/works/certifications.html", "/works/learningsources.html", "/games/", "/about", "/stats", "/history"]
+  .map((href) => PLACES.find((place) => place.href === href)).filter(Boolean);
+
+// `games` is what /games/games.json holds.
+export const gamePlaces = (games = []) => games.filter((game) => game.ready).map((game) => ({ href: `/games/${game.id}/`, name: game.name, where: "Games", text: game.line }));
+
+// The name itself first, then names that begin with it, then all others.
+export function findPlaces(words, places = PLACES) {
+  const wanted = String(words || "").trim().toLowerCase();
+  if (!wanted) return [];
+  const rank = ({ name, where, text }) => {
+    const at = name.toLowerCase().indexOf(wanted);
+    if (at === 0) return name.length === wanted.length ? 0 : 1;
+    if (at > 0) return /\W/.test(name[at - 1]) ? 2 : 3;
+    return `${where} ${text}`.toLowerCase().includes(wanted) ? 4 : 9;
+  };
+  return places.map((place) => [rank(place), place]).filter(([at]) => at < 9).sort((a, b) => a[0] - b[0]).map(([, place]) => place);
+}

@@ -1,4 +1,5 @@
 import React, { memo, useEffect, useMemo, useRef, useState } from "react";
+import { useGames } from "../data/games";
 import { placesOf } from "../data/places.mjs";
 import Lock from "../locks/Lock";
 import { useLocks } from "../locks/locks";
@@ -7,12 +8,7 @@ import SiteTree from "./SiteTree";
 import "./directory.css";
 
 export function usePlaces() {
-  const [games, setGames] = useState([]);
-  useEffect(() => {
-    const ask = new AbortController();
-    fetch("/games/games.json", { signal: ask.signal }).then((answer) => (answer.ok ? answer.json() : [])).then((list) => setGames(Array.isArray(list) ? list : [])).catch(() => {});
-    return () => ask.abort();
-  }, []);
+  const games = useGames();
   return useMemo(() => placesOf(games), [games]);
 }
 
