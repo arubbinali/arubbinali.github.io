@@ -32,7 +32,10 @@
 .place-list li > span { color: rgb(var(--tone-rgb) / .62); }
 .place-list li svg { height: .86em; margin-left: .55em; vertical-align: -.06em; width: .86em; }
 
-.place-path { border-top: 1px solid rgb(var(--tone-rgb) / .2); margin-top: 10px; min-height: 104px; opacity: 0; padding-top: 20px; transition: opacity .2s ease; }
+.place-path { border-top: 1px solid rgb(var(--tone-rgb) / .2); display: grid; margin-top: 10px; min-height: 104px; opacity: 0; padding-top: 20px; transition: opacity .2s ease; }
+.place-path > *, .place-rooms > * { grid-area: 1 / 1; min-width: 0; }
+.place-rooms { display: grid; pointer-events: none; visibility: hidden; }
+.place-rooms span { animation: none !important; }
 .directory[data-here] .place-path { opacity: 1; transition: opacity .8s ease .55s; }
 .place-path p { margin: 0; }
 .place-way { display: flex; flex-wrap: wrap; font-size: 1.12rem; font-weight: 600; letter-spacing: -.01em; line-height: 1.4; }

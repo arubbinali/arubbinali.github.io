@@ -27,6 +27,7 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
 
 .mg-index { height: 100svh; inset: 0 0 auto; min-height: 0; overflow: visible; pointer-events: none; position: fixed; }
 .mg-index-inner > * { pointer-events: auto; }
+.mg-index.is-docked { z-index: 2; } /* above the directory, or it takes the clicks */
 .mg-term { height: 100dvh; position: fixed; }
 .gateway-visit-counters { position: fixed; }
 

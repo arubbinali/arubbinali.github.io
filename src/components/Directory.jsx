@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { memo, useEffect, useMemo, useRef, useState } from "react";
 import { FiLock } from "react-icons/fi";
 import { placesOf } from "../data/places.mjs";
 import { LENGTH } from "../scene/timeline.js";
@@ -38,15 +38,19 @@ function PlaceList({ places, at, onAt }) {
 }
 
 // Where the page you point at is: the folders down to it, what it is, and its address.
-function Path({ places, at }) {
+function Way({ places, at }) {
   const place = places.find((one) => one.id === at), way = [];
   for (let one = place; one; one = places.find((other) => other.id === one.parent)) way.unshift(one);
-  return <div className="place-path" aria-hidden="true">
+  return <div>
     <p className="place-way"><span>doaor</span>{way.map((one) => <span key={one.id}>{one.name}</span>)}</p>
     <p className="place-address"><span key={at || ""}>{place ? (place.route ? `doaor.com${place.route}` : "not open yet") : "doaor.com/"}</span></p>
     <p className="place-line"><span key={at || ""}>{place ? place.line : "Point at a page to see where it is."}</span></p>
   </div>;
 }
+
+// Some of these need a line more than others. All of them lie here on top of each other, out of
+// sight, so there is always room for the longest and nothing above the line ever moves.
+const Rooms = memo(function Rooms({ places }) { return <div className="place-rooms">{places.map(({ id }) => <Way key={id} places={places} at={id} />)}</div>; });
 
 // The second part of the main page: all pages of the site. It lies at the end of the scroll and
 // waits there, out of sight, until the dust has gone. `away` lets it sink out of the way of the
@@ -72,7 +76,7 @@ export default function Directory({ stage, places, away }) {
     <div className="directory-room"><div className="directory-inner">
       <div className="directory-pages">
         <PlaceList places={places} at={at} onAt={setAt} />
-        <Path places={places} at={at} />
+        <div className="place-path" aria-hidden="true"><Rooms places={places} /><Way places={places} at={at} /></div>
       </div>
       <SiteTree places={places} at={at} onAt={setAt} open={shown} />
     </div></div>
