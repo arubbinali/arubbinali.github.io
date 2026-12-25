@@ -4,7 +4,7 @@ import { onlyThese } from "../onlyThese";
 import { holdScroll } from "../smoothScroll";
 import "./veil.css";
 
-const FADE = 560;
+const FADE = 560, HOLD = 240; // how long it takes to go, and still keeps the tap that closed it
 
 // For what lies over a whole page, header and all. Light and dark can still be switched there.
 // The copies of the pages for readers without JavaScript have nothing to lie over.
@@ -34,8 +34,8 @@ export default function Veil({ on, onPress, keep, free = false, className = "" }
       return () => window.cancelAnimationFrame(frame);
     }
     setState((now) => (now === "off" ? now : "out"));
-    const wait = window.setTimeout(() => setState("off"), FADE);
-    return () => window.clearTimeout(wait);
+    const waits = [window.setTimeout(() => setState((now) => (now === "out" ? "through" : now)), HOLD), window.setTimeout(() => setState("off"), FADE)];
+    return () => waits.forEach((one) => window.clearTimeout(one));
   }, [on]);
 
   const kept = useRef(keep);
@@ -43,10 +43,10 @@ export default function Veil({ on, onPress, keep, free = false, className = "" }
   useEffect(() => {
     if (!on || free) return undefined;
     const back = onlyThese(kept.current?.current, document.querySelector(".theme-toggle"), document.querySelector(".veil"));
-    holdScroll(true);
+    holdScroll(true, kept);
     document.documentElement.classList.add("has-veil");
-    return () => { back(); holdScroll(false); document.documentElement.classList.remove("has-veil"); };
+    return () => { back(); holdScroll(false, kept); document.documentElement.classList.remove("has-veil"); };
   }, [on, free]);
 
-  return state === "off" ? null : <div className={`veil ${className}`} data-on={state === "on" || undefined} aria-hidden="true" onPointerDown={(event) => { event.preventDefault(); onPress?.(); }} />;
+  return state === "off" ? null : <div className={`veil ${className}`} data-on={state === "on" || undefined} data-through={state === "through" || undefined} aria-hidden="true" onPointerDown={(event) => { event.preventDefault(); onPress?.(); }} />;
 }

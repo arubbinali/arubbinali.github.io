@@ -104,10 +104,10 @@ function Gate({ id, route, from, standing, onDone, onGone }) {
       if (!standing || !touch()) field.current?.focus({ preventScroll: true });
     });
     let free = () => {};
-    if (!standing) { free = onlyThese(root.current); holdScroll(true); document.documentElement.classList.add("has-lock-gate"); }
+    if (!standing) { free = onlyThese(root.current); holdScroll(true, "lock"); document.documentElement.classList.add("has-lock-gate"); }
     return () => {
       off(); window.cancelAnimationFrame(frame); waits.forEach((one) => window.clearTimeout(one)); free();
-      if (!standing) { if (!document.documentElement.classList.contains("is-scene-locked")) holdScroll(false); document.documentElement.classList.remove("has-lock-gate"); }
+      if (!standing) { holdScroll(false, "lock"); document.documentElement.classList.remove("has-lock-gate"); }
       if (before?.isConnected && before !== document.body && !document.activeElement?.closest?.("a, button, input")) before.focus({ preventScroll: true });
     };
   }, [standing]);

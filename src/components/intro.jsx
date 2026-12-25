@@ -59,12 +59,12 @@ export default function IntroAnimation({ onLeave, onFinish }) {
   }, [plain, leave]);
 
   useEffect(() => {
-    holdScroll(true);
+    holdScroll(true, "intro");
     const ways = ["pointerdown", "keydown", "wheel", "touchmove"];
     ways.forEach((name) => window.addEventListener(name, leave, { capture: true, passive: true }));
-    return () => { holdScroll(false); ways.forEach((name) => window.removeEventListener(name, leave, { capture: true })); };
+    return () => { holdScroll(false, "intro"); ways.forEach((name) => window.removeEventListener(name, leave, { capture: true })); };
   }, [leave]);
-  useEffect(() => { if (state === "out") holdScroll(false); }, [state]);
+  useEffect(() => { if (state === "out") holdScroll(false, "intro"); }, [state]);
   useEffect(() => { const waits = later.current; return () => { waits.forEach((one) => window.clearTimeout(one)); if (left.current) now.current.onLeave?.(); }; }, []);
 
   return <div className="intro-container" data-state={state} data-plain={plain || undefined}>

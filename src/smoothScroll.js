@@ -1,7 +1,8 @@
 // The app's single Lenis instance, shared so in-page links glide the same way
 // the wheel does instead of jumping.
 let lenis = null;
-export const setSmoothScroll = (instance) => { lenis = instance; };
+const holders = new Set(); // what keeps the page still at the moment: a menu, the terminal, …
+export const setSmoothScroll = (instance) => { lenis = instance; if (holders.size) lenis?.stop(); };
 
 const HEADER = 100;
 const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
@@ -18,7 +19,11 @@ export function jumpTo(top) {
   window.scrollTo(0, top);
 }
 
-export function holdScroll(on) { if (on) lenis?.stop(); else lenis?.start(); }
+// It moves again once nobody holds it any more. `who` is any name or object.
+export function holdScroll(on, who = "page") {
+  if (on) holders.add(who); else holders.delete(who);
+  if (holders.size) lenis?.stop(); else lenis?.start();
+}
 
 export function scrollToSection(id) {
   const target = document.getElementById(id);

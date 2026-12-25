@@ -13,13 +13,13 @@ export default function Viewer({ label, onClose, children }) {
     const root = document.getElementById("root"), before = document.activeElement;
     const key = (event) => { if (event.key === "Escape") { event.preventDefault(); leave.current(); } };
     root.inert = true;
-    holdScroll(true);
+    holdScroll(true, "viewer");
     document.documentElement.classList.add("has-viewer");
     window.addEventListener("keydown", key);
     close.current?.focus({ preventScroll: true });
     return () => {
       root.inert = false;
-      holdScroll(false);
+      holdScroll(false, "viewer");
       document.documentElement.classList.remove("has-viewer");
       window.removeEventListener("keydown", key);
       before?.focus?.({ preventScroll: true });
