@@ -2,7 +2,7 @@ import { whenIdle } from "../idle";
 
 // Dust on a transparent canvas. Each grain knows by itself where it is at any moment: the graphics
 // chip works it out from the time, so a hundred thousand of them cost next to nothing. The lock
-// (src/locks/padlock.js) and the intro (src/intro/word.js) are made of it.
+// (src/locks/padlock.js) is made of it.
 const HEAD = `#version 300 es
 precision highp float;
 `;

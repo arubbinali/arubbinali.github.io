@@ -66,10 +66,11 @@ export class HeadingOfDust {
     size.observe(node);
     window.addEventListener("resize", fits);
     this.off.push(() => size.disconnect(), () => window.removeEventListener("resize", fits));
+    const type = dustType().catch(() => {});
     // The word doaor needs no font. For all others that has to be there, or their letters would be
     // others a moment later.
     if (own) { this.ready = true; this.lay(); return; }
-    dustType().catch(() => {}).then(() => { this.ready = true; if (this.near) this.lay(); });
+    type.then(() => { this.ready = true; if (this.near) this.lay(); });
     // It is made ready shortly before it is seen, and far away it needs no canvas.
     const watch = (margin, run) => { const eye = new IntersectionObserver((seen) => run(seen[seen.length - 1].isIntersecting), { rootMargin: margin }); eye.observe(node); this.off.push(() => eye.disconnect()); };
     watch("50% 0px 50% 0px", (is) => { this.near = is; if (is) this.lay(); });

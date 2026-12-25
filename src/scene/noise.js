@@ -1,6 +1,6 @@
 // Noise, baked once on the GPU into small repeating textures.
 import {
-  ClampToEdgeWrapping, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, NodeMaterial, QuadMesh, RedFormat, RenderTarget, RepeatWrapping, RGBAFormat,
+  MirroredRepeatWrapping, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, NodeMaterial, QuadMesh, RedFormat, RenderTarget, RepeatWrapping, RGBAFormat,
   UnsignedByteType,
 } from "three/webgpu";
 import {
@@ -177,5 +177,5 @@ export function bakeSky(share) {
     const threads = lines.mul(lines).mul(patches).mul(max(cloud, 0)).mul(spread.mul(2.6).add(0.5)).mul(2.2);
     return vec4(vec3(sqrt(smoke.add(threads).mul(dust.mul(0.93).add(0.07)).mul(0.6))), 1); // the root, for finer steps in the dark
   })();
-  return bake(Math.round(3072 * share), Math.round(1920 * share), fragment, { mipmaps: false, wrap: ClampToEdgeWrapping, format: RedFormat });
+  return bake(Math.round(3072 * share), Math.round(1920 * share), fragment, { mipmaps: false, wrap: MirroredRepeatWrapping, format: RedFormat });
 }
