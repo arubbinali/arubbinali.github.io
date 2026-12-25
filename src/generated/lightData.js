@@ -51,63 +51,63 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
-    "hash": "81d2e09",
-    "date": "2026-12-25T00:25:27+05:00",
-    "message": "deploy: under development note on the games page"
+    "hash": "1f20af9",
+    "date": "2026-12-25T10:12:18+05:00",
+    "message": "feat: new main page, a living 3D scene from dust to galaxy"
   },
   {
-    "hash": "8dee1ff",
-    "date": "2026-12-25T00:08:42+05:00",
-    "message": "deploy: Games button on the homepage"
+    "hash": "a267958",
+    "date": "2026-12-25T08:53:18+05:00",
+    "message": "fix: the still picture for browsers without graphics shows the new dust, and the directory button needs no shadow"
   },
   {
-    "hash": "45c341a",
-    "date": "2026-12-25T00:08:42+05:00",
-    "message": "feat: Games button on the homepage"
+    "hash": "8ea29fb",
+    "date": "2026-12-25T08:50:10+05:00",
+    "message": "docs: the scene's notes follow the new shot, and small phones on their side have room"
   },
   {
-    "hash": "ed813b3",
-    "date": "2026-12-24T23:57:00+05:00",
-    "message": "deploy: games page with Raptor, Guns and Bulwark"
+    "hash": "f3ca1ac",
+    "date": "2026-12-25T08:45:45+05:00",
+    "message": "feat: the directory is always there, opens and closes like a curtain and shows where a page is"
   },
   {
-    "hash": "783aae7",
-    "date": "2026-12-24T18:10:01+05:00",
-    "message": "deploy: social underline gap"
+    "hash": "40c2015",
+    "date": "2026-12-25T08:45:45+05:00",
+    "message": "feat: a scroll button you can see, on a ground of its own"
   },
   {
-    "hash": "68e9d43",
-    "date": "2026-12-24T18:09:59+05:00",
-    "message": "style: a little more gap under the social links"
+    "hash": "e0b7468",
+    "date": "2026-12-25T08:40:04+05:00",
+    "message": "fix: on phones the open stats stay in their own row and lie on nothing"
   },
   {
-    "hash": "d859fc8",
-    "date": "2026-12-24T17:45:58+05:00",
-    "message": "deploy: terminal and menu polish"
+    "hash": "c957aeb",
+    "date": "2026-12-25T08:37:14+05:00",
+    "message": "feat: the dust is spun silk now, with its own quality ladder up to a million grains at full sharpness"
   },
   {
-    "hash": "648f3c7",
-    "date": "2026-12-24T17:45:56+05:00",
-    "message": "fix: social underline position in the production build"
+    "hash": "7b64fbe",
+    "date": "2026-12-25T08:29:47+05:00",
+    "message": "feat: the collapse chapter is gone, the black hole's disc opens straight into the galaxy"
   },
   {
-    "hash": "9c4fc8a",
-    "date": "2026-12-24T17:42:41+05:00",
-    "message": "style: thumb-sized Works buttons on phones"
+    "hash": "419a701",
+    "date": "2026-12-25T06:46:41+05:00",
+    "message": "fix: a graphics card that goes away while the scene is tried out no longer ends in the still picture"
   },
   {
-    "hash": "2902fdf",
-    "date": "2026-12-24T17:42:41+05:00",
-    "message": "style: menu coming soon roll, social underlines closer to the text"
+    "hash": "b5745a4",
+    "date": "2026-12-25T06:40:43+05:00",
+    "message": "fix: the collapse glows more the smaller it gets, and has no more spikes"
   },
   {
-    "hash": "eae5eda",
-    "date": "2026-12-24T17:42:40+05:00",
-    "message": "style: matching window buttons and a cleaner shortcut bar in the terminal"
+    "hash": "ab8c23e",
+    "date": "2026-12-25T06:35:12+05:00",
+    "message": "feat: the burst begins as a fine spray, and the edge of the paper is made of ink specks"
   },
   {
-    "hash": "ccf7a07",
-    "date": "2026-12-24T17:34:08+05:00",
-    "message": "deploy: new repo links, matching arrows, readable wordmark"
+    "hash": "fb966a5",
+    "date": "2026-12-25T06:24:39+05:00",
+    "message": "fix: names of stars can be pressed, named stars go before quiet ones, names find a free place more often"
   }
 ];
