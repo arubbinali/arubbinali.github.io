@@ -8,3 +8,14 @@
 .software-page :is(.software-hero-actions, .software-closing-actions) > button { background: var(--ink); border-color: var(--ink); color: #050607; font-weight: 600; }
 .software-page :is(.software-hero-actions, .software-closing-actions) > a:hover { border-color: var(--accent); color: var(--accent); }
 .software-page :is(.software-hero-actions, .software-closing-actions) > button:hover { background: var(--accent); border-color: var(--accent); color: #050607; }
+
+/* The one accent of the site, which light mode turns around with the page, and greys without a tint. */
+.software-page.software-page { --accent: inherit; --green: var(--accent); --muted: var(--ink-soft); --primary-accent: var(--accent); }
+.software-page .software-demo { background: rgb(8 8 9 / .88); border-color: var(--rule); }
+.software-page .software-demo :is(aside .is-current, .software-demo-row > b) { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.software-page .software-notice section { background: #0e0e0f; border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.software-page .software-demo :is(small, p, b, .software-demo-bar) { font-size: max(.78rem, 1em); }
+.software-page .software-demo article > p { font-size: .84rem; }
+.software-page .software-demo-row small { font-size: .82rem; }
+.software-page .software-demo aside small { font-size: .78rem; }
+.software-page .software-demo :is(aside, .software-demo-bar) { font-size: .82rem; }

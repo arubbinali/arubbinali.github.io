@@ -127,7 +127,7 @@ html:has(.site-frame)::-webkit-scrollbar { display: none; }
 html:has(.site-search[data-open]) .site-tabs { opacity: 0; pointer-events: none; }
 
 /* The tools of TRL stand below the header. */
-.trl-app .trl-workspace { padding-top: 84px; }
+.trl-app.trl-app { padding-top: 78px; }
 
 @media (max-width: 1180px) {
   .site-tabs { background: linear-gradient(transparent, transparent); left: 0; overflow-x: auto; padding: 0 var(--site-gutter); right: 0; scrollbar-width: none; top: calc(var(--site-header-top) + 46px); translate: none; }
