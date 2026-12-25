@@ -47,7 +47,7 @@ const tallDistance = power([0, 60], [0.35, 58], [1, 44], [1.55, 32], [2, 27], [2
 const tallRoll = track([0.15, 90], [1.1, 52], [1.9, 28], [2.6, 24], [3.25, 24], [3.95, 14], [4.7, 10], [5.7, 24], [6.5, 26]);
 const tallTilt = track([0.2, 0], [1, 34], [1.9, 76], [2.6, 79], [3.25, 78], [3.95, 58], [4.7, 52], [5.7, 50], [6.5, 48]);
 
-const mass = track([0.7, 0], [1.6, 1], [3.9, 1], [4.55, 0.08], [4.72, 0]);
+const mass = track([0.7, 0], [1.6, 1], [3.9, 1], [4.28, 0.16], [4.46, 0]); // gone before everything is in one point
 const wind = track([0.15, 0], [0.6, 26], [1.1, 110], [1.9, 300]);
 const inner = track([0.7, 0.3], [1.6, 2.95], [3.6, 2.95], [4.4, 1.2], [4.7, 0.2]);
 const outer = track([0.7, 3], [1.3, 17], [1.9, 30], [3.2, 30], [4.1, 15], [4.6, 3]);
@@ -80,7 +80,8 @@ export function shotAt(p, aspect) {
     ring: 2.2 * ease(1.15, 1.75, p) * (1 - ease(3.35, 3.85, p)),
     sky: 0.3 * ease(0.8, 1.9, p) * (1 - 0.45 * ease(3.7, 4.5, p)),
     lift: ease(3.25, 4.05, p),
-    flash: Math.exp(-(((p - BURST - 0.035) / 0.05) ** 2)),
+    // The smaller the ball gets, the more it glows. Then it bursts.
+    flash: 0.1 * ease(4.2, 4.6, p) * (1 - ease(BURST, 4.85, p)) + Math.exp(-(((p - BURST - 0.035) / 0.05) ** 2)),
     flood: ease(BURST, 5.06, p), // the burst bleaches the screen to paper
     window: ease(5.2, 5.86, p), // and the dark comes back through the middle
     galaxy: ease(5.05, 5.9, p),

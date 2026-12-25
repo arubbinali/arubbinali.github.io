@@ -210,7 +210,7 @@ function disc(grain, u, { paths }) {
       const depth = exp(dot(pos, u.ahead).mul(-0.11));
       const ends = smoothstep(0, 0.015, here).mul(smoothstep(1, 0.985, here));
       const shine = pow(own.w, 12).mul(0.05).add(0.0022).add(comet.mul(0.075)).mul(ends).mul(depth);
-      light.assign(mix(light, shine, w).mul(mix(float(1), min(float(0.5).div(tight), 3), smoothstep(BURST - 0.8, BURST - 0.1, q))));
+      light.assign(mix(light, shine, w).mul(mix(float(1), min(float(0.5).div(tight), 9), smoothstep(BURST - 0.8, BURST - 0.1, q))));
     });
     return { pos, lie, size, light };
   };
