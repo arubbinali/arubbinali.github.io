@@ -1,4 +1,5 @@
 import React from "react";
+import { useLocation } from "react-router-dom";
 import StaggeredMenu from "../@/components/StaggeredMenu";
 import { isLocked } from "../data/locks.mjs";
 import Lock from "../locks/Lock";
@@ -24,7 +25,7 @@ const SOCIAL_ITEMS = [
 const preload = () => { loadTerminal().catch(() => {}); };
 
 export default function PrimaryMenu({ current = "", terminal = true }) {
-  const { open } = useLocks();
+  const { open } = useLocks(), page = useLocation().pathname;
   const items = ITEMS.map(({ locked, ...item }) => {
     const note = [item.label.toLowerCase() === current.toLowerCase() && "current page", locked && !open && "locked"].filter(Boolean).join(", ");
     return { ...item, ...(note && { ariaLabel: `${item.ariaLabel} (${note})` }), ...(locked && { mark: <Lock open={open} /> }) };
@@ -45,6 +46,7 @@ export default function PrimaryMenu({ current = "", terminal = true }) {
     logoUrl=""
     accentColor="#00ffee"
     isFixed
+    page={page}
     className="gateway-menu primary-menu"
   />
   </>;
