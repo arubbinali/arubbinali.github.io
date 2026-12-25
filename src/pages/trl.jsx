@@ -69,7 +69,7 @@ function TRLPage() {
   useEffect(() => {
     const previousTitle = document.title;
     const motionTimers = motionTimersRef.current;
-    document.title = "TRL — doaor";
+    document.title = "TRL | doaor";
     document.body.classList.add("trl-page-active");
     const focusTimer = window.setTimeout(() => calculatorInputRef.current?.focus(), 80);
     return () => {

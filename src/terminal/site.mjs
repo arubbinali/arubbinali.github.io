@@ -1,7 +1,7 @@
 // The site map the terminal may speak about. Routes are the real ones:
 // sections mirror GATEWAY_DESTINATIONS (src/pages/gateway.jsx) and the <Route>
 // list in src/App.js; Light's pages are the library sections from
-// src/pages/light.jsx (DIRECTORY); My Works' pages are WORKS_PAGES from
+// src/light/library.js (DIRECTORY); My Works' pages are WORKS_PAGES from
 // src/data/works.mjs. Nothing here is invented.
 export const SITE = [
   {
