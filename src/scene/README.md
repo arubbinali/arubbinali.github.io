@@ -103,7 +103,7 @@ dust ends (`p` near 1) the extra grains have already faded out.
 | `still` | Whoever asked their device for less motion: one still per chapter, with soft fades. Also for devices that are far too slow. |
 | `flat` | No graphics card at all: the picture `src/assets/scene-poster.webp`, and the pages as a list. |
 
-The scene rests while the tab is hidden or the terminal is open. It outlives the main page by
+The scene rests while the tab is hidden. Behind the terminal it moves on, dimmed. It outlives the main page by
 two minutes, so whoever comes back finds it at once.
 
 ## Working on it
