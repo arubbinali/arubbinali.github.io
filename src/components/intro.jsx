@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { doaorOf } from "../dust/grains";
 import { landing } from "../dust/heading";
 import { Word, dustDraws, openAir } from "../dust/letters";
+import { cardIsUp } from "../scene/card";
 import { holdScroll } from "../smoothScroll";
 import "./intro.css";
 
@@ -53,7 +54,12 @@ export default function IntroAnimation({ onLeave, onFinish }) {
     };
     one.word = new Word(null, hear);
     one.word.lay(doaorOf(one.size), null);
-    if (still) one.word.stand(one.at); else one.word.gather([window.innerWidth, window.innerHeight], one.at);
+    // On the main page the graphics card has something to prepare first, which stops everything.
+    let off = false;
+    Promise.resolve(window.location.pathname === "/" ? cardIsUp() : null).catch(() => {}).then(() => {
+      if (off || left.current) return;
+      if (still) one.word.stand(one.at); else one.word.gather([window.innerWidth, window.innerHeight], one.at);
+    });
     const size = () => {
       sky.fit();
       if (left.current) return;
@@ -64,7 +70,7 @@ export default function IntroAnimation({ onLeave, onFinish }) {
     const point = (event) => { if (!left.current && !still && event.pointerType !== "touch") one.word.ask("point", [event.clientX - one.at[0], event.clientY - one.at[1]]); };
     window.addEventListener("resize", size);
     window.addEventListener("pointermove", point, { passive: true });
-    return () => { window.removeEventListener("resize", size); window.removeEventListener("pointermove", point); one.word.drop(); sky.end(); dust.current = null; };
+    return () => { off = true; window.removeEventListener("resize", size); window.removeEventListener("pointermove", point); one.word.drop(); sky.end(); dust.current = null; };
   }, [finish, go]);
 
   // The plain word takes less time. And nothing may ever keep the page back for good.

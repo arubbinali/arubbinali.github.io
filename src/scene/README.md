@@ -10,9 +10,9 @@ winds up into the spiral. One unit of scroll (`p` in `timeline.js`) is about one
 
 | `p` | What happens |
 | --- | --- |
-| 0 – 0.3 | Dust. White dust, spun into a thin vertical thread with ribbons like silk around it. It leaves room for the words. |
+| 0 – 0.3 | Home. White dust, spun into a thin vertical thread with ribbons like silk around it. It leaves room for the words. |
 | 0.3 – 1.3 | Gravity winds the line up, the inside faster than the outside, into a spiral. It gets slower and slower and never closes into a disc (`wound`). |
-| 1.1 – 2.3 | The flash. The light in the middle gets so strong that the picture turns into its own negative, ink on paper. The dust is gone behind it (`CLEAR`), and the dark comes back from the middle. The words over it change along (`data-tone`). |
+| 1.1 – 2.3 | The flash. White rolls in from the edges like smoke, and the picture turns into its own negative, ink on paper. The dust is gone behind it (`CLEAR`), and the dark comes back from the middle. The words over it change along (`data-tone`). |
 | 2.4 | The directory: only the clouds are left behind the list of pages. |
 
 The page always opens on the dust, also after a reload and on the way back from another page.
@@ -90,3 +90,17 @@ the main page by two minutes, so whoever comes back finds it at once.
 A running scene cannot take over new code, so after a change in this folder the page loads
 again by itself. In development `window.doaorStage` is the stage: `doaorStage.scene.still({ p: 0.8 })`
 draws one exact moment.
+
+## Smoke, and words of dust
+
+The clouds move: `smoke.js` holds the currents that carry them, for the scene (`index.js`) and for
+all other pages (`src/components/sky.worker.js`). Three copies of one picture are carried along, one
+comes up while another fades, so it never repeats and never pulses. With reduced motion the picture
+stands still.
+
+All headings, the intro and the word doaor are dust, drawn by `src/dust`: `grains.js` says where the
+grains lie, `flock.js` how they move, `press.js` draws them in `letters.worker.js`, and `heading.js`
+ties them to a heading. The intro (`src/components/intro.jsx`) plays once per tab on whichever page
+somebody comes to, and its dust becomes the heading of that page.
+
+The password for the locked pages is changed with `npm run password -- "a new one"`.

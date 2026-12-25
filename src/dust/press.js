@@ -73,15 +73,15 @@ export class Press {
   clear() { this.sky?.ink.free(); this.sky = null; for (const word of this.words.values()) if (word.at) { word.at = null; this.stir(word); } }
 
   // `plan` is what grains.js measured, `room` where the word's own canvas lies around its letters.
-  word(id, canvas, plan, room) { this.words.set(id, { id, canvas, room, flock: new Flock(strewn(plan), plan.size), pen: canvas?.getContext("2d") || null, rate: 1, at: null, small: [0, 0, 1], rest: 0, here: false, told: true, awake: false }); }
+  word(id, canvas, plan, room) { this.words.set(id, { id, canvas, room, flock: new Flock(strewn(plan), plan.size), pen: canvas?.getContext("2d") || null, rate: 1, at: null, small: [0, 0, 1], rest: 0, begun: false, here: false, told: true, awake: false }); }
   lay(id, plan, room) { const word = this.words.get(id), { pointer } = word.flock; word.flock.lay(strewn(plan), plan.size); word.flock.pointer = pointer; word.room = room; word.told = true; word.at = null; this.stir(word); }
   drop(id) { this.words.delete(id); if (this.sky) { this.sky.stale = true; this.wake(); } }
 
-  stand(id, at = null) { const word = this.words.get(id); word.told = false; word.at = this.sky ? at : null; this.stir(word); }
+  stand(id, at = null) { const word = this.words.get(id); word.begun = true; word.told = false; word.at = this.sky ? at : null; this.stir(word); }
   gather(id, field, at = null, slow = 1) { const word = this.words.get(id); word.flock.gather(...field, slow); this.go(word, at); }
   follow(id, other, at, apart, field) { const word = this.words.get(id), from = this.words.get(other); word.flock.follow(from.flock, ...apart, ...field); from.told = false; this.stir(from); this.go(word, at); }
   scatter(id, field) { const word = this.words.get(id); word.flock.scatter(...field); word.told = false; this.stir(word); }
-  go(word, at) { Object.assign(word, { at: this.sky ? at : null, told: false, rate: 1 }); this.stir(word); }
+  go(word, at) { Object.assign(word, { begun: true, at: this.sky ? at : null, told: false, rate: 1 }); this.stir(word); }
 
   // Whether it is still on the air, where it is by now, and how fast it goes.
   move(id, at) { const word = this.words.get(id); if (word?.at) { word.at = at; this.stir(word); } }
@@ -90,7 +90,8 @@ export class Press {
   shrink(id, small) { const word = this.words.get(id); if (word) { word.small = small; this.stir(word); } }
   point(id, at) { const word = this.words.get(id); if (word && (word.flock.pointer || at)) { word.flock.pointer = at; this.stir(word); } }
 
-  stir(word) { word.awake = true; if (this.sky) this.sky.stale = true; this.wake(); }
+  // Until it has been told how to come in, there is nothing of it to be seen.
+  stir(word) { if (!word.begun) return; word.awake = true; if (this.sky) this.sky.stale = true; this.wake(); }
   wake() { if (!this.frame) { this.last = 0; this.frame = requestAnimationFrame(this.run); } }
 
   run(now) {

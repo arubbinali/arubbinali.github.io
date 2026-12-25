@@ -11,7 +11,7 @@ import { onLight, isLight } from "../theme/theme";
 import { SPANS, Stage } from "../scene/stage.js";
 import { holdScroll, jumpTo } from "../smoothScroll";
 import { whenIdle } from "../idle";
-import { homeIsIn, homeWaits } from "../intro/playing";
+import { introPlays } from "../intro/playing";
 import "./gateway.css";
 import "./gatewayRedesign.css";
 import "./gatewayScene.css";
@@ -40,8 +40,8 @@ export default function Gateway() {
   const change = useRef(0);
   // The word is dust at first. When somebody has just arrived, the rest of the page waits for it.
   const [word, setWord] = useState(() => (dustFlies() ? "dust" : undefined));
-  const [waits] = useState(() => word === "dust" && homeWaits());
-  const wordStands = useCallback(() => { homeIsIn(); setWord("stands"); }, []);
+  const [waits] = useState(() => word === "dust" && introPlays());
+  const wordStands = useCallback(() => { setWord("stands"); }, []);
 
   const preloadTerminal = useCallback(() => {
     loadTerminal().catch(() => {});

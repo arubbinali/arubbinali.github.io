@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { HeadingOfDust, flies } from "../dust/heading";
 import { openAir } from "../dust/letters";
+import { afterIntro, introPlays } from "../intro/playing";
 import { cardIsUp } from "../scene/card";
 import { isLight, onLight } from "../theme/theme";
 import "./wordOfDust.css";
@@ -43,7 +44,14 @@ export default function WordOfDust({ stage, waited, away, onStand }) {
     };
     const skip = () => { one.word?.ask("hurry", 2.8); stand(); }, leave = () => { skip(); one.home(); };
     hurry.current = leave;
-    if (!flies()) { one.begun = true; one.word?.stand(); stand(); }
+    let led = () => {};
+    if (introPlays()) {
+      // The dust of the intro becomes this word (HeadingOfDust.follow), and the rest comes in with it.
+      stage.first = new Promise((done) => { free = done; });
+      cardIsUp().catch(() => {}).then(() => after(500, free));
+      after(2400, free);
+      led = afterIntro(() => { if (!one.begun) { one.begun = true; one.word?.stand(); } stand(); });
+    } else if (!flies()) { one.begun = true; one.word?.stand(); stand(); }
     else {
       // Both begin with a lot to prepare. The word goes first, or nothing would be seen for longer.
       stage.first = new Promise((done) => { free = done; });
@@ -62,7 +70,7 @@ export default function WordOfDust({ stage, waited, away, onStand }) {
       ways.forEach((name) => window.removeEventListener(name, skip, { capture: true }));
       document.removeEventListener("visibilitychange", begin);
       window.removeEventListener("resize", fit);
-      same(); one.end(); clear();
+      led(); same(); one.end(); clear();
     };
   }, [stage, waited]);
 
