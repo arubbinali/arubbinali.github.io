@@ -6,7 +6,8 @@ import { track } from "./timeline.js";
 // The share of a picture's time the heaviest part of the scroll may need: for a start, to
 // climb, to climb after a while without any trouble, and before it is too much. The browser
 // has its own work to do on the same graphics card, and laptops get slower as they warm up.
-const START = 0.65, UP = 0.68, TRY = 0.78, DOWN = 0.86;
+// Measured: up to 0.77 hardly a picture comes late, and from 0.82 on every third one does.
+const START = 0.65, UP = 0.68, TRY = 0.74, DOWN = 0.79;
 
 // From a weak phone to a strong PC. `count` is the particles, `trace` the size of the traced
 // picture (hole, galaxy) against the rest, `pixels` how many are drawn, in millions.
@@ -96,10 +97,11 @@ export class Pace {
     this.takes = [...this.takes.slice(-11), ms / weight(p)];
   }
 
-  // What the heaviest picture of the scroll takes on some rung, going by the quickest of those.
+  // What the heaviest picture of the scroll takes on some rung, going by the middle one of those.
   heaviest(rung) {
     if (this.takes.length < 6) return null;
-    return (Math.min(...this.takes) * work(RUNGS[rung], ...this.size)) / work(RUNGS[this.rung], ...this.size);
+    const usual = [...this.takes].sort((a, b) => a - b)[this.takes.length >> 1];
+    return (usual * work(RUNGS[rung], ...this.size)) / work(RUNGS[this.rung], ...this.size);
   }
 
   frame(gap, goal) {
