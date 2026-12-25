@@ -1,10 +1,10 @@
 // The galaxy. Its map is drawn once, seen from above: where the light is and where the
 // dust is. The stars are then placed by it, and the glow between them is traced through it.
 import {
-  Fn, If, Loop, abs, atan, clamp, cos, dot, exp, float, fract, int, length, log, max, min, mix, normalize, pow, screenUV, select, sin, smoothstep,
-  sqrt, texture, uv, vec2, vec3, vec4,
+  Fn, If, Loop, abs, atan, clamp, cos, dot, exp, exp2, float, floor, fract, int, ivec2, length, log, log2, max, min, mix, normalize, pow, screenUV, select,
+  sin, smoothstep, sqrt, texture, uint, uv, uvec2, vec2, vec3, vec4,
 } from "three/tsl";
-import { bake, fbm, foldSky, ridged } from "./noise.js";
+import { bake, fbm, foldSky, pcg2, ridged } from "./noise.js";
 
 export const REACH = 40; // the map covers −REACH … REACH
 const TAU = Math.PI * 2;
@@ -75,8 +75,8 @@ export function bakeGalaxy(size) {
 
 // The light between the stars, traced along straight rays: half of it lies in front of the
 // dust and half behind, which is what makes the lanes sink into the disc.
-export function traceGalaxy({ map, gas, sky, u, steps = 3 }) {
-  const maps = texture(map), skyMap = texture(sky), gasMap = texture(gas);
+export function traceGalaxy({ map, rough, sky, u, steps = 3 }) {
+  const maps = texture(map), skyMap = texture(sky), roughMap = texture(rough);
   return Fn(() => {
     const ndc = vec2(screenUV.x.mul(2).sub(1), float(1).sub(screenUV.y.mul(2))).sub(u.shift);
     const dir = normalize(u.ahead.add(u.right.mul(ndc.x)).add(u.up.mul(ndc.y))).toVar();
@@ -96,24 +96,57 @@ export function traceGalaxy({ map, gas, sky, u, steps = 3 }) {
       const r = length(middle.q).toVar();
       const texel = middle.t.max(0).mul(u.trace).mul(maps.size(0).x.toFloat().div(REACH * 2)).toVar();
       const look = (q) => maps.sample(q.div(REACH * 2).add(0.5)).level(log(max(texel.mul(sqrt(steep)), 1)).div(Math.LN2)).toVar();
+      const near = smoothstep(1.4, 0.35, texel).toVar(); // 1 when the camera is close
       const front = float(0).toVar(), back = float(0).toVar(), veil = float(0).toVar();
       const thick = r.mul(0.004).add(0.1).toVar();
       Loop({ start: int(0), end: int(steps), type: "int", condition: "<" }, ({ i }) => {
         const h = float(i).add(0.5).div(steps).toVar();
         const z = log(float(1).sub(h.mul(0.94))).negate().mul(thick).mul(upper).toVar(); // equal shares of the stars
         const a = look(at(z).q), b = look(at(z.negate()).q), d = look(at(z.mul(0.35)).q);
-        front.addAssign(a.x.mul(a.x).add(a.z.mul(a.z).mul(1.6)));
-        back.addAssign(b.x.mul(b.x).add(b.z.mul(b.z).mul(0.8)));
+        front.addAssign(a.x.mul(a.x).add(a.z.mul(a.z).mul(1.6).mul(near.oneMinus())));
+        back.addAssign(b.x.mul(b.x).add(b.z.mul(b.z).mul(0.8).mul(near.oneMinus())));
         // Thicker clouds reach higher, so they stand in front of the thin ones.
         veil.addAssign(d.y.mul(smoothstep(h.mul(0.8).sub(0.25), h.mul(0.8).add(0.2), d.w)).add(d.y.mul(0.35)));
       });
       const share = float(1).div(steps);
-      // Fine smoke for when the camera is close.
-      const turn = atan(middle.q.y, middle.q.x).add(log(max(r, 0.5).div(4)).mul(WINDING)).toVar();
-      const near = smoothstep(1.4, 0.35, texel).toVar();
-      const wisps = gasMap.sample(vec2(turn.div(TAU).mul(9), log(max(r, 0.5)).mul(4.5))).level(0).toVar();
-      veil.assign(veil.mul(share).mul(mix(float(1), wisps.y.add(wisps.z).mul(0.9).add(0.1), near.mul(0.85))));
-      const lumps = mix(float(1), wisps.x.mul(1.3).add(0.35), near.mul(0.5));
+      veil.mulAssign(share);
+
+      // Up close the map runs out of detail. Then come clouds and threads of dust that are too
+      // fine for it, and stars that were too faint to be seen from farther away.
+      const lumps = float(1).toVar();
+      If(near.greaterThan(0.002), () => {
+        const lnr = log(max(r, 0.5).div(4)).toVar();
+        const patch = vec2(atan(middle.q.y, middle.q.x).add(lnr.mul(1.1)), lnr).div(TAU).toVar(); // nearly square cells
+        const drift = roughMap.sample(patch.mul(9)).level(0).toVar();
+        const cloud = roughMap.sample(patch.mul(31).add(drift.xy.sub(0.5).mul(0.5))).level(0).toVar();
+        const wisp = roughMap.sample(patch.mul(108).add(cloud.zw.sub(0.5).mul(0.55))).level(0).toVar();
+        // The dust lies in patches of threads, with clear starlight between them.
+        const crease = (x, sharp) => pow(max(float(1).sub(abs(x.sub(0.5)).mul(sharp)), 0), 2);
+        const dusty = smoothstep(0.3, 0.72, drift.w.mul(0.7).add(cloud.w.mul(0.3))).toVar();
+        const threads = crease(drift.z, 5.5).mul(0.8).add(crease(cloud.x, 4.6)).add(crease(wisp.x, 4).mul(0.42).mul(dusty));
+        veil.mulAssign(mix(float(1), threads.mul(dusty.mul(1.9).add(0.25)).add(0.38), near));
+        // The bright knots lie in the plane. Seen from the side their layers would come apart.
+        const knots = look(middle.q).z;
+        front.addAssign(knots.mul(knots).mul(2.2 * steps).mul(near));
+
+        // Every star has a square of the plane to itself, and three sizes of squares take
+        // turns, so that there are as many of them from any distance.
+        const footprint = middle.t.max(0).mul(u.trace).toVar(); // of a pixel
+        const level = log2(float(0.16).div(footprint).mul(sqrt(abs(slope)))).toVar(), whole = floor(level).toVar(), part = level.sub(whole).toVar();
+        const away = normalize(vec2(dir.x.mul(c).add(dir.y.mul(s)), dir.y.mul(c).sub(dir.x.mul(s)))).toVar();
+        const faint = float(0).toVar();
+        for (const [k, weight] of [[-1, part.oneMinus()], [0, float(1)], [1, part]]) {
+          const many = exp2(whole.add(k)).toVar(), place = middle.q.mul(many).toVar();
+          const dice = pcg2(uvec2(ivec2(floor(place)).add(ivec2(65536)))).toVar();
+          const spot = vec2(dice.bitAnd(uvec2(1023, 1023))).div(1023).sub(0.5).mul(0.56).add(0.5);
+          const off = fract(place).sub(spot).div(many.mul(footprint)).toVar(), deep = dot(off, away);
+          const far = dot(off, off).sub(deep.mul(deep).mul(float(1).sub(slope.mul(slope)))); // round on the screen
+          faint.addAssign(exp(far.mul(-1.5)).mul(pow(float(dice.x.shiftRight(uint(10))).div(4194303), 13)).mul(weight));
+        }
+        const crowd = smoothstep(0.36, 0.74, cloud.y.mul(0.55).add(drift.y.mul(0.45))).mul(18).add(1.2);
+        const soft = exp(drift.y.sub(0.5).mul(1.5).add(cloud.y.sub(0.5).mul(1.15)).add(wisp.z.sub(0.5).mul(0.5))).mul(0.95);
+        lumps.assign(mix(float(1), soft, near).mul(faint.mul(crowd).mul(near).add(1)));
+      });
 
       // The heart: a flattened ball of old stars. How much of it a ray crosses has a formula.
       const flat = vec3(1, 1, 1.9);

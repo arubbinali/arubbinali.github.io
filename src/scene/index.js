@@ -98,7 +98,7 @@ export class LivingScene {
     await make.drawing(this.holeQuad, this.holeQuad.camera, this.traced);
     const disc = new NodeMaterial();
     disc.depthTest = disc.depthWrite = false;
-    disc.fragmentNode = traceGalaxy({ map: maps.galaxy, gas: maps.gas, sky: maps.sky, u, steps: big ? 3 : 2 });
+    disc.fragmentNode = traceGalaxy({ map: maps.galaxy, rough: maps.rough, sky: maps.sky, u, steps: big ? 3 : 2 });
     this.galaxyQuad = new QuadMesh(disc);
     await make.drawing(this.galaxyQuad, this.galaxyQuad.camera, this.traced);
 

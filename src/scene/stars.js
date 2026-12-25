@@ -112,11 +112,12 @@ export class Stars {
   }
 
   // Where every star is in the world. They are thrown out of the burst like all the others.
+  // The galaxy keeps turning, so none is so far out that it would drift behind the buttons.
   place(p, turn, tall) {
     const w = ease(BURST + 0.25, 6.05, p);
     for (const star of this.places) {
       const [j1, j2, j3] = star.jitter;
-      const wide = star.far ? 25.5 : 8.2 + star.step * 1.75, narrow = star.far ? 17.5 : 6.4 + star.step * 1.3;
+      const wide = star.far ? 20 : 8.2 + star.step * 1.75, narrow = star.far ? 16 : 6.4 + star.step * 1.3;
       const r = wide + (narrow - wide) * tall + j1 * 1.1;
       const angle = armAngle(r) + ARMS[star.arm] + j2 * 0.16 + (star.far ? 0.5 : 0) + turn - (1 - w) * 1.5;
       star.at[0] = Math.cos(angle) * r * w;

@@ -97,7 +97,7 @@ export default function StarMap({ stage, places, onVisit, flat }) {
 
     // Names never lie on top of each other. The most important ones choose first.
     const arrange = (stars, W, H) => {
-      const chosen = stars.index.get(stars.pointed), phone = W < 720;
+      const chosen = stars.index.get(stars.pointed);
       // The chapter marks and the small type were there first, except during a visit.
       if (!solid) solid = [".scene-rail", ".scene-facts", ".star-list-toggle"].map((part) => document.querySelector(part)?.getBoundingClientRect()).filter((box) => box?.width).map((box) => ({ x: box.left, y: box.top, w: box.width, h: box.height }));
       const taken = stage.scene.guest.id ? [] : [...solid];
@@ -108,7 +108,7 @@ export default function StarMap({ stage, places, onVisit, flat }) {
         const label = node.querySelector(".star-name");
         if (!names.has(star.id)) names.set(star.id, { w: label.offsetWidth, h: label.offsetHeight, side: null });
         const name = names.get(star.id), level = rank(star);
-        const wanted = chosen ? level >= 2 : star.main || (star.soon && !phone);
+        const wanted = chosen ? level >= 2 : star.main || star.soon;
         let side = null;
         if (wanted) {
           const free = ([, place]) => {
