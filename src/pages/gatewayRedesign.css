@@ -39,8 +39,8 @@
 .mg-mode button[aria-pressed="false"] { color: rgba(244, 246, 248, .55); }
 .mg-mode button:hover,
 .mg-mode button:focus-visible {
-  color: #00ffee;
-  text-shadow: 0 0 8px rgba(0, 255, 238, .7), 0 0 18px rgba(0, 255, 238, .32);
+  color: var(--tone-accent);
+  text-shadow: var(--glow-on);
 }
 .mg-mode button:focus-visible { border-radius: 2px; outline: 2px solid currentColor; outline-offset: 6px; }
 /* Sliding hairline under the pressed label, on the same 250ms as the labels. */

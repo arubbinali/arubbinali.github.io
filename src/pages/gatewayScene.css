@@ -50,7 +50,7 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
    the ink ends on exactly what the page looks like after it. Only the teal is too pale to
    read there, and deepens. Dark letters come out thinner than light ones, which a hairline
    around them makes up for. */
-.gateway-page [data-tone="paper"] { --ground-rgb: 236 235 234; --key: #030407; --key-glow: transparent; --key-ink: #ecebea; --key-lit: #007a72; --key-lit-ink: #fff; --primary-accent: #007a72; --tone-accent: #007a72; --tone-ink: #060708; --tone-rgb: 4 6 8; -webkit-text-stroke: var(--paper-stroke, .18px); }
+.gateway-page [data-tone="paper"] { --glow-off: 0 0 7px rgb(0 122 114 / 0), 0 0 16px rgb(0 122 114 / 0); --glow-on: 0 0 7px rgb(0 122 114 / .3), 0 0 16px rgb(0 122 114 / .22); --ground-rgb: 236 235 234; --key: #030407; --key-glow: transparent; --key-ink: #ecebea; --key-lit: #007a72; --key-lit-ink: #fff; --primary-accent: #007a72; --tone-accent: #007a72; --tone-ink: #060708; --tone-rgb: 4 6 8; -webkit-text-stroke: var(--paper-stroke, .18px); }
 @media (max-resolution: 1.4dppx) { .gateway-page { --paper-stroke: .28px; } }
 .gateway-page .mg-brand { -webkit-text-stroke: 0; }
 /* One kind of button, as on every page of the site: filled, without a border. */
@@ -60,7 +60,7 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
 .gateway-page :is(.mg-cta a, .directory-toggle):is(:hover, :focus-visible) { box-shadow: 0 0 22px var(--key-glow); }
 .gateway-page .mg-cta .mg-cta-games { background: #ff9a3c; color: #050607; }
 .gateway-page .mg-cta .mg-cta-games:is(:hover, :focus-visible) { background: #ffb469; box-shadow: 0 0 22px rgb(255 154 60 / .3); }
-.mg-mode button, .gateway-stats-toggle { transition-duration: .35s; }
+.mg-mode button, .gateway-stats-toggle { transition: color .35s ease, text-shadow .6s ease; }
 /* Only the letters fade, not the soft edge around them, which would be blurred anew for
    every picture. And what cannot be seen does not fade at all. */
 .gateway-page[data-flipping] :is(.mg-mode button, .gateway-stats-toggle, .scene-facts) { transition-property: color; }
@@ -73,7 +73,7 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
 .mg-mode[data-tone="paper"] button[aria-pressed="false"] { color: rgb(var(--tone-rgb) / .57); }
 .mg-mode button, .primary-menu .sm-toggle, .gateway-visit-counters { text-shadow: var(--scene-halo); }
 .mg-mode[data-tone="paper"] .mg-mode-indicator { background: var(--tone-accent); }
-.mg-mode[data-tone="paper"] button:is(:hover, :focus-visible) { color: var(--tone-accent); text-shadow: none; }
+.mg-mode[data-tone="paper"] button:is(:hover, :focus-visible) { color: var(--tone-accent); }
 /* The menu: closed, it waits beside the screen, where its shadow would fall on the paper.
    Open, it is the same pane of glass with ink on it. */
 .gateway-page .primary-menu:not([data-open]) .staggered-menu-panel { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; transition: backdrop-filter 0s .6s, box-shadow 0s .6s; }
@@ -99,7 +99,6 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
 [data-tone="paper"] .mg-logos { color: rgba(0, 0, 0, .784); }
 .gateway-visit-counters[data-tone="paper"], .gateway-visit-counters[data-tone="paper"] .gateway-stats-toggle { color: var(--tone-ink); }
 .gateway-visit-counters[data-tone="paper"] .gateway-visit-counter > span { color: rgb(var(--tone-rgb) / .84); }
-.gateway-visit-counters[data-tone="paper"] :is(.gateway-stats-toggle, .gateway-visit-counter):is(:hover, :focus-visible), .gateway-visit-counters[data-tone="paper"] .gateway-visit-counter:is(:hover, :focus-visible) :is(span, strong) { color: var(--tone-accent); text-shadow: none; }
 .gateway-visit-counters[data-tone="paper"] .gateway-stats-toggle > span::after { background: var(--tone-accent); }
 
 /* Behind the terminal the scene steps back. */
@@ -144,7 +143,7 @@ html[data-ground="paper"] :is(.mg-terminal, .mg-term-dock) { filter: invert(1) h
 
 /* While the ink is wet the colours are washed out: under it they would come out as something
    else. They are back when it is dry. */
-html[data-inked] :is(.gateway-page, .gateway-page [data-tone]) { --key-glow: transparent; --key-lit: var(--key); --key-lit-ink: var(--key-ink); --primary-accent: rgb(var(--tone-rgb)); --tone-accent: rgb(var(--tone-rgb)); }
+html[data-inked] :is(.gateway-page, .gateway-page [data-tone]) { --glow-on: var(--glow-off); --key-glow: transparent; --key-lit: var(--key); --key-lit-ink: var(--key-ink); --primary-accent: rgb(var(--tone-rgb)); --tone-accent: rgb(var(--tone-rgb)); }
 html[data-inked] .gateway-page .mg-cta .mg-cta-games { background: var(--key); box-shadow: 0 0 22px transparent; color: var(--key-ink); }
 html[data-inked] .mg-brand { text-shadow: 0 0 10px transparent, 0 0 30px transparent; }
 html[data-inked] .gateway-page .primary-menu.primary-menu { --sm-accent: rgb(var(--tone-rgb)) !important; }

@@ -136,7 +136,8 @@ html[data-focus] .page-side { visibility: hidden; }
 html[data-focus] .page-body.reader-body { grid-template-columns: minmax(0, 1fr); }
 html[data-focus] .reader-body .page-side { display: none; }
 html[data-focus] .reader-body .reading { font-size: calc(1.26rem * var(--size)); justify-self: center; padding: 6svh 0 40svh; }
-:is(.site-frame > :not(.site-sky, .reading-tint, .scroll-bar), .readers, .page-head) { transition: opacity .6s ease; }
+/* Without any weight, or it would switch off what the parts of the header do when they are pointed at. */
+:where(.site-frame > :not(.site-sky, .reading-tint, .scroll-bar), .readers, .page-head) { transition: opacity .6s ease; }
 html[data-focus] .site-frame > :not(.site-sky, .reading-tint, .scroll-bar, :hover, :focus-within) { animation: none; opacity: .12; }
 html[data-focus] .reading-tools { animation: none; background: #0a0a0b; border: 1px solid var(--rule); border-radius: 999px; bottom: calc(20px + env(safe-area-inset-bottom)); flex-wrap: nowrap; gap: 26px; left: 50%; margin: 0; opacity: .32; padding: 5px 6px 5px 24px; position: fixed; transform: translateX(-50%); transition: opacity .4s ease; z-index: 50; }
 html[data-focus] .reading-tints span { display: none; }

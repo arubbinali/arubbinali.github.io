@@ -5,7 +5,9 @@
 @media (max-width: 400px) { :root { --site-gutter: 20px; } }
 
 .site-frame .primary-home-link { left: var(--site-gutter); min-height: 44px; top: var(--site-header-top); z-index: 88; }
-.site-frame .primary-home-link:is(:hover, :focus-visible) { color: var(--accent); text-shadow: 0 0 10px var(--accent-glow), 0 0 28px var(--accent-glow); }
+/* Home and Terminal take their time to light up, like Visual and Terminal on the main page. */
+.site-frame .primary-home-link, .site-terminal-trigger { text-shadow: var(--glow-off); transition: color .35s ease, opacity .6s ease, text-shadow .6s ease; }
+.site-frame .primary-home-link:is(:hover, :focus-visible) { color: var(--accent); text-shadow: var(--glow-on); }
 .theme-toggle.is-site {
   animation: primaryMenuIn 1.4s cubic-bezier(.16, 1, .3, 1) .55s both;
   color: #f7f8f9;
@@ -54,13 +56,11 @@
   padding: 2px 0;
   position: fixed;
   left: calc(var(--site-gutter) + 6.65rem);
-  text-shadow: 0 2px 16px #000;
   top: var(--site-header-top);
-  transition: color .25s ease, text-shadow .3s ease;
   z-index: 88;
 }
 .site-terminal-trigger:hover,
-.site-terminal-trigger:focus-visible { color: var(--accent); text-shadow: 0 0 10px var(--accent-glow), 0 0 28px var(--accent-glow); }
+.site-terminal-trigger:focus-visible { color: var(--accent); text-shadow: var(--glow-on); }
 .site-terminal-trigger:focus-visible { border-radius: 2px; outline: 2px solid currentColor; outline-offset: 4px; }
 :root[data-theme="light"] .primary-shell .site-terminal-trigger { color: #25241f; }
 @media (max-width: 720px) {
