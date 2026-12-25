@@ -41,7 +41,8 @@ export async function limitsHere() {
   const phone = touch && Math.min(window.screen.width, window.screen.height) < 900;
   const adapter = await navigator.gpu?.requestAdapter().catch(() => null);
   if (!adapter && !document.createElement("canvas").getContext("webgl2")) throw new Error("There is nothing to draw with");
-  if (phone) return { phone, start: 1, top: 2, dust: { start: 1, top: 2 } };
+  // Today's phones can do as much as a laptop. Older ones are found out by the timing.
+  if (phone) return adapter ? { phone, start: 3, top: 6, dust: { start: 2, top: 4 } } : { phone, start: 2, top: 5, dust: { start: 1, top: 3 } };
   if (!adapter) return { phone, start: 2, top: 4, dust: { start: 1, top: 3 } }; // WebGL 2
   return { phone, start: 4, top: touch ? 5 : RUNGS.length - 1, dust: { start: 4, top: touch ? 4 : DUST.length - 1 } };
 }
@@ -49,7 +50,7 @@ export async function limitsHere() {
 // Drawn pixels per CSS pixel. A strong PC may draw more than the screen shows, for finer edges.
 export function ratioFor(rung, width, height, screen = window.devicePixelRatio || 1) {
   const finest = rung.pixels > 2.5 ? Math.max(1.5, screen) : screen;
-  return Math.max(0.5, Math.min(finest, 2, Math.sqrt((rung.pixels * 1e6) / (width * height))));
+  return Math.max(0.5, Math.min(finest, 3, Math.sqrt((rung.pixels * 1e6) / (width * height))));
 }
 
 // Work per picture, compared with the medium rung on a full budget of pixels. Measured.

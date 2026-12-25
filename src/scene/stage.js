@@ -17,7 +17,7 @@ let making = null, farewell = 0;
 async function make() {
   const [{ LivingScene }, limits] = await Promise.all([code(), limitsHere()]);
   const canvas = document.createElement("canvas"), { count } = RUNGS[limits.top];
-  const scene = new LivingScene({ canvas, count: Math.max(count, DUST[limits.dust.top].count), big: count >= 200000 });
+  const scene = new LivingScene({ canvas, count: Math.max(count, DUST[limits.dust.top].count), big: count >= 200000, small: limits.phone });
   try { await scene.init(); } catch (error) { scene.dispose(); throw error; }
   return { scene, canvas, limits, found: null, interval: 0, moment: { time: 0, clock: 0, breath: 0 } };
 }
@@ -152,7 +152,7 @@ export class Stage {
     // The time there is for one picture: a whole number of the screen's own steps.
     const goal = () => interval * Math.max(1, Math.ceil(spacing() / interval - 0.01));
 
-    const resting = (now) => phone && now - touched > 10000; // half as many pictures keep a phone cool
+    const resting = (now) => phone && now - touched > 40000; // half as many pictures keep a phone cool
     let drawn = 0;
     const live = (now, gap, dt) => {
       const { scene } = this;

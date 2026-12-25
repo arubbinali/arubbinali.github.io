@@ -3,6 +3,7 @@
 //  0 ─ dust ─ 0.4 ─ winding up ─ 1.9 ─ black hole ─ 3.1 ─ pulling back ─ 4.4 ─ galaxy ─ 5
 
 export const LENGTH = 5;
+export const DRAWN = 0.95; // seconds until a line between two stars has reached the other one
 export const SWAP = 3.85; // the hole's gas has gone, the galaxy's light has not come yet
 
 export const CHAPTERS = [
@@ -42,7 +43,7 @@ const tilt = track([0.2, 0], [1, 38], [1.9, 81], [2.6, 84.5], [3.1, 83.5], [4, 6
 const roll = track([0.15, 90], [1.1, 24], [1.9, -9], [2.6, -13], [3.1, -14], [4, 2], [5, 15]);
 const yaw = track([1, 0], [1.9, 14], [3.1, 30], [4, 62], [5, 96]);
 // The same shot on a tall screen: farther back, and leaning along the diagonal.
-const tallDistance = power([0, 78], [0.35, 75], [1, 58], [1.55, 46], [2, 41], [2.6, 39], [3.1, 40], [4, 92], [4.6, 132], [5, 128]);
+const tallDistance = power([0, 78], [0.35, 75], [1, 58], [1.55, 50], [2, 46.5], [2.6, 45], [3.1, 46], [4, 92], [4.6, 132], [5, 128]);
 const tallRoll = track([0.15, 90], [1.1, 64], [1.9, 54], [2.6, 52], [3.1, 50], [4, 40], [5, 34]);
 const tallTilt = track([0.2, 0], [1, 34], [1.9, 78], [2.6, 82], [3.1, 81], [4, 58], [5, 46]);
 

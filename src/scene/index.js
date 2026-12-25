@@ -46,9 +46,9 @@ function sceneUniforms() {
 }
 
 export class LivingScene {
-  constructor({ canvas, count = 262144, traceScale = 0.75, scale = 1, forceWebGL = false, track = false, breathe = true, big = count >= 200000 }) {
+  constructor({ canvas, count = 262144, traceScale = 0.75, scale = 1, forceWebGL = false, track = false, breathe = true, big = count >= 200000, small = false }) {
     this.canvas = canvas;
-    this.options = { count, traceScale, scale, track, big };
+    this.options = { count, traceScale, scale, track, big, small };
     this.renderer = new WebGPURenderer({ canvas, antialias: false, depth: false, stencil: false, alpha: false, trackTimestamp: true, forceWebGL });
     this.u = sceneUniforms();
     this.goal = 0;
@@ -79,8 +79,8 @@ export class LivingScene {
     renderer.outputColorSpace = LinearSRGBColorSpace;
     renderer.autoClear = false;
     const make = new Builder(renderer);
-    const { big } = options;
-    const baked = [bakeRough(512), bakeRough(512, 2, 0.4), bakeFlow(big ? 2048 : 1024, this.webgpu || big ? 8 : 4), bakeSky(big ? 2048 : 1024), bakeGalaxy(big ? 3072 : 1536)];
+    const { big, small } = options, fine = big && !small; // a small screen shows less of the maps
+    const baked = [bakeRough(512), bakeRough(512, 2, 0.4), bakeFlow(big ? 2048 : 1024, this.webgpu || fine ? 8 : 4), bakeSky(fine ? 2048 : 1024), bakeGalaxy(fine ? 3072 : 2048)];
     for (const one of baked) await make.drawing(one.quad, one.quad.camera, one.target);
     const [rough, silk, gas, sky, galaxy] = baked.map((one) => one.texture);
     const maps = { rough, gas, sky, galaxy };
@@ -94,14 +94,14 @@ export class LivingScene {
 
     const hole = new NodeMaterial();
     hole.depthTest = hole.depthWrite = false;
-    const steps = big ? 16 : 12;
+    const steps = fine ? 16 : 12;
     this.stepsPerRay = steps * 2 + 14; // two crossings of the disc, then out to the sky
     hole.fragmentNode = traceHole({ gas: maps.gas, sky: maps.sky, u, steps, slices: big ? 3 : 2 });
     this.holeQuad = new QuadMesh(hole);
     await make.drawing(this.holeQuad, this.holeQuad.camera, this.traced.hole);
     const disc = new NodeMaterial();
     disc.depthTest = disc.depthWrite = false;
-    disc.fragmentNode = traceGalaxy({ map: maps.galaxy, rough: maps.rough, sky: maps.sky, u, steps: big ? 3 : 2 });
+    disc.fragmentNode = traceGalaxy({ map: maps.galaxy, rough: maps.rough, sky: maps.sky, u, steps: fine ? 3 : 2 });
     this.galaxyQuad = new QuadMesh(disc);
     await make.drawing(this.galaxyQuad, this.galaxyQuad.camera, this.traced.galaxy);
 
