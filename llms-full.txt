@@ -426,10 +426,13 @@ URL: https://doaor.com/history
 
 Every published change to this site, dated in UTC. Each one leads to its exact code on GitHub.
 
-829 changes since September 2024
+832 changes since September 2024
 
 ### December 2026
 
+- [25 The clouds move like smoke, on the main page and behind all others New a64d57d](https://github.com/arubbinali/arubbinali.github.io/commit/a64d57d)
+- [25 Light and dark, dust lettering everywhere, a new terminal, the password, a calmer way to the directory Published 99a8f56](https://github.com/arubbinali/arubbinali.github.io/commit/99a8f56)
+- [25 Every heading, the intro and the word on the main page are dust, in the type of the terminal's title New a0d1a31](https://github.com/arubbinali/arubbinali.github.io/commit/a0d1a31)
 - [25 A click anywhere beside the terminal closes it on the main page too New 0eabb2b](https://github.com/arubbinali/arubbinali.github.io/commit/0eabb2b)
 - [25 On the way to the directory the white rolls in like smoke, the dark takes its time, and the clouds come up slowly New 22be843](https://github.com/arubbinali/arubbinali.github.io/commit/22be843)
 - [25 A new terminal with a map of the site, suggestions while typing and a way to find anything New c3a6ec6](https://github.com/arubbinali/arubbinali.github.io/commit/c3a6ec6)
