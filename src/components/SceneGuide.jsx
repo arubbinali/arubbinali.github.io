@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { BURST, CHAPTERS, chapterAt } from "../scene/timeline.js";
+import { BURST, CHAPTERS, chapterAt, fronts } from "../scene/timeline.js";
 import { glideTo } from "../smoothScroll";
 import "./sceneGuide.css";
 
@@ -16,7 +16,7 @@ function facts(stage) {
   if (p < 1.55) return [count, "orbits ω = √(GM / r³)"];
   if (p < 3.35) return ["light paths u″ = 1.5 rₛu² − u", `up to ${scene.stepsPerRay} steps per ray`, `camera at ${shot.distance.toFixed(1)} rₛ, ${(90 - shot.tilt).toFixed(0)}° above the disc`];
   if (p < BURST) return ["x′ = (z − 0.7)x − 3.5y", "y′ = 3.5x + (z − 0.7)y", "z′ = 0.6 + 0.95z − z³/3 − r²(1 + z/4) + zx³/10"];
-  if (p < 5.2) return shot.flood > 0 ? [count, "printed as a negative"] : [count];
+  if (p < 5.2) return fronts(shot).paper > 0 ? [count, "printed as a negative"] : [count];
   const { places } = scene.stars, soon = places.filter((place) => place.soon).length;
   return [`${places.length - soon} named stars, ${soon} to come`, count, "arms θ = −3.35 ln(r / 4)"];
 }

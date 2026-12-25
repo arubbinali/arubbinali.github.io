@@ -41,7 +41,7 @@ html.is-scene-locked { overflow: hidden; }
 .mg-brand { --mg-brand-1: #b7b8bc; --mg-brand-2: #dedfe2; --mg-brand-3: #fff; --mg-brand-4: #aaabb0; transition-duration: .35s; }
 
 /* On paper: what is light turns dark. The teal is too pale to read there, so it deepens. */
-.gateway-page [data-tone="paper"] { --tone-accent: #007a72; --tone-ink: #0b0c0d; }
+.gateway-page [data-tone="paper"] { --primary-accent: #007a72; --tone-accent: #007a72; --tone-ink: #0b0c0d; }
 .mg-mode button, .gateway-stats-toggle, .mg-cta a { transition-duration: .35s; }
 /* Only the letters fade, not the soft edge around them, which would be blurred anew for
    every picture. And what cannot be seen does not fade at all. */
@@ -67,6 +67,7 @@ html.is-scene-locked { overflow: hidden; }
 .gateway-page .primary-menu[data-tone="paper"] .staggered-menu-panel { background: rgba(243, 243, 243, .76) !important; border-left-color: rgba(11, 12, 13, .16); }
 .gateway-page .primary-menu[data-tone="paper"] :is(.sm-toggle, .sm-panel-item, .sm-socials-link) { color: #0b0c0d !important; }
 .gateway-page .primary-menu[data-tone="paper"] :is(.sm-toggle, .sm-panel-item, .sm-socials-link):is(:hover, :focus-visible) { color: #007a72 !important; text-shadow: none !important; }
+.gateway-page .primary-menu[data-tone="paper"] :focus-visible { outline-color: #007a72 !important; }
 .gateway-page .primary-menu[data-tone="paper"] .sm-panel-item.is-soon.is-soon { color: #66676c !important; }
 .gateway-page .primary-menu[data-tone="paper"] :is(.sm-panel-itemLabel, .sm-soon-back) { text-shadow: none !important; }
 .gateway-page .primary-menu[data-tone="paper"] .sm-soon-back { color: #007a72; }
