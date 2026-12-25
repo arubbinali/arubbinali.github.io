@@ -7,8 +7,8 @@ const HEADER = 100;
 const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
 // To a place on the page, in so many seconds.
-export function glideTo(top, seconds) {
-  if (lenis && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) lenis.scrollTo(top, { duration: seconds, easing: easeInOut, force: true });
+export function glideTo(top, seconds, easing = easeInOut) {
+  if (lenis && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) lenis.scrollTo(top, { duration: seconds, easing, force: true });
   else window.scrollTo(0, top);
 }
 

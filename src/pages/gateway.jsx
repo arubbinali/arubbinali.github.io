@@ -1,12 +1,14 @@
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useLocation, useNavigationType } from "react-router-dom";
 import PrimaryMenu from "../components/PrimaryMenu";
 import VisitCounter from "../components/VisitCounter";
 import GatewaySimple from "../components/GatewaySimple";
 import LivingScene from "../components/LivingScene";
 import SceneGuide from "../components/SceneGuide";
-import StarMap, { usePlaces } from "../components/StarMap";
-import { SCREENS, Stage } from "../scene/stage.js";
+import Directory, { usePlaces } from "../components/Directory";
+import ThemeToggle from "../theme/ThemeToggle";
+import { onLight, isLight } from "../theme/theme";
+import { LENGTH } from "../scene/timeline.js";
+import { SPANS, Stage } from "../scene/stage.js";
 import { holdScroll, jumpTo } from "../smoothScroll";
 import { whenIdle } from "../idle";
 import "./gateway.css";
@@ -40,17 +42,22 @@ export default function Gateway() {
   const [kind, setKind] = useState(stage.kind);
   const page = useRef(null);
   const places = usePlaces();
-  const [visiting, setVisiting] = useState(null); // a "star" of the galaxy, or their "list"
-  const arrived = useNavigationType(), visit = useLocation().key;
+  const [asked, setAsked] = useState("simple"); // what the toggle shows, which may be a moment ahead
+  const change = useRef(0);
 
   const preloadTerminal = useCallback(() => {
     loadTerminal().catch(() => {});
   }, []);
 
+  // The directory sinks out of the way before the terminal opens.
   const chooseMode = useCallback((next) => {
-    setMode(next);
+    window.clearTimeout(change.current);
+    setAsked(next);
     if (next === "developer") setTerminalMounted(true);
-  }, []);
+    const busy = next === "developer" && stage.p > LENGTH - 0.36 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (busy) change.current = window.setTimeout(() => setMode(next), 430); else setMode(next);
+  }, [stage]);
+  useEffect(() => () => window.clearTimeout(change.current), []);
 
   // The chunk is fetched while the pointer rests on the toggle, or once the scene is up,
   // so the first switch already has the terminal ready.
@@ -63,19 +70,15 @@ export default function Gateway() {
       if (typing || event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key !== "`") return;
       event.preventDefault();
-      setMode((current) => {
-        const next = current === "developer" ? "simple" : "developer";
-        if (next === "developer") setTerminalMounted(true);
-        return next;
-      });
+      chooseMode(asked === "developer" ? "simple" : "developer");
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [asked, chooseMode]);
 
   // The sliding indicator tracks the pressed label.
   useLayoutEffect(() => {
-    const node = mode === "simple" ? visualRef.current : terminalRef.current;
+    const node = asked === "simple" ? visualRef.current : terminalRef.current;
     if (!node) return undefined;
     const sync = () => setIndicator({ left: node.offsetLeft, width: node.offsetWidth });
     sync();
@@ -86,7 +89,7 @@ export default function Gateway() {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", sync);
     };
-  }, [mode]);
+  }, [asked]);
 
   // The page behind the terminal stays where it was.
   useEffect(() => {
@@ -96,40 +99,47 @@ export default function Gateway() {
     return () => { document.documentElement.classList.remove("is-scene-locked"); holdScroll(false); };
   }, [mode]);
 
-  // Leaving: the next page starts at its top. Coming back: the scene is where you left it.
+  // The page always opens on the dust, also after a reload, and when you come back to it.
   useLayoutEffect(() => {
-    if (arrived === "POP") {
-      try {
-        const [key, at] = JSON.parse(sessionStorage.getItem("doaor-scene-place")) || [];
-        if (key === visit) jumpTo(stage.scrollTop(at));
-      } catch { /* Storage may be disabled. */ }
-    }
+    const { scrollRestoration } = window.history;
+    const back = (event) => { if (event.persisted) stage.restart(); };
+    window.history.scrollRestoration = "manual";
+    stage.restart();
+    window.addEventListener("pageshow", back);
     return () => {
-      try { sessionStorage.setItem("doaor-scene-place", JSON.stringify([visit, stage.scrolled()])); } catch { /* Storage may be disabled. */ }
-      jumpTo(0);
+      window.removeEventListener("pageshow", back);
+      window.history.scrollRestoration = scrollRestoration;
+      jumpTo(0); // and the next page starts at its top
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [stage]);
+
+  useLayoutEffect(() => {
+    if (stage.light !== isLight()) stage.setLight(isLight());
+    return onLight(() => stage.setLight(isLight()));
+  }, [stage]);
 
   useEffect(() => { stage.onKind = setKind; setKind(stage.kind); return () => { stage.onKind = () => {}; }; }, [stage]);
 
   useEffect(() => stage.tint(page.current, [
-    { mark: ".mg-mode" }, { mark: ".primary-menu", look: ".primary-menu .sm-toggle" }, { mark: ".mg-brand-wrap" }, { mark: ".mg-dock-cta", solid: true },
+    { mark: ".mg-mode" }, { mark: ".theme-toggle" }, { mark: ".primary-menu", look: ".primary-menu .sm-toggle" }, { mark: ".mg-brand-wrap" }, { mark: ".mg-dock-cta", solid: true },
     { mark: ".gateway-visit-counters" }, { mark: ".scene-rail", look: ".scene-rail button[aria-current]" }, { mark: ".scene-facts" },
+    { mark: ".mg-dock-logos" }, { mark: ".scene-hint", own: true }, { mark: ".directory", look: ".directory[data-here] .directory-inner", own: true }, { mark: ".directory-toggle", own: true },
   ]), [stage]);
 
-  return <main className="gateway-page" data-mode={mode} data-scene={kind} data-visiting={visiting || undefined} ref={page} style={{ "--screens": SCREENS[kind] }}>
+  return <main className="gateway-page" data-mode={mode} data-scene={kind} ref={page} style={{ "--span": SPANS[kind] }}>
     {/* One background for both modes: mounted here, never remounted on a switch. */}
     <LivingScene stage={stage} behind={mode === "developer"} />
 
     <div className="mg-mode" role="group" aria-label="Main page mode">
       <span className="mg-mode-indicator" aria-hidden="true"
         style={{ transform: `translateX(${indicator.left}px)`, width: `${indicator.width}px` }} />
-      <button type="button" ref={visualRef} aria-pressed={mode === "simple"} onClick={() => chooseMode("simple")}>Visual</button>
-      <button type="button" ref={terminalRef} aria-pressed={mode === "developer"}
+      <button type="button" ref={visualRef} aria-pressed={asked === "simple"} onClick={() => chooseMode("simple")}>Visual</button>
+      <button type="button" ref={terminalRef} aria-pressed={asked === "developer"}
         onPointerEnter={preloadTerminal} onFocus={preloadTerminal}
         onClick={() => chooseMode("developer")}>Terminal</button>
     </div>
 
+    <ThemeToggle className="is-gateway" />
     <PrimaryMenu terminal={false} />
 
     <div className="mg-mode-stage">
@@ -139,8 +149,11 @@ export default function Gateway() {
       </Suspense>}
     </div>
 
-    <StarMap stage={stage} places={places} onVisit={setVisiting} flat={kind === "flat"} active={mode === "simple"} />
-    <SceneGuide stage={stage} />
+    <SceneGuide stage={stage} places={places} />
     <VisitCounter stage={stage} still={kind === "still"} />
+
+    {/* The way down, and what is at the end of it. */}
+    <div className="scene-track" ref={(node) => { stage.track = node; }} />
+    <Directory stage={stage} places={places} away={asked === "developer"} />
   </main>;
 }

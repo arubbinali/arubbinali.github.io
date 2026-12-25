@@ -1,0 +1,152 @@
+/* The directory: the second part of the main page. It lies at the end of the scroll track. Over
+   the last part of the way it is already there, pinned to the screen, and comes out where it
+   stands once the dust is gone. If it is longer than the screen the page simply scrolls on. */
+.directory { --pin: .9; color: rgb(var(--tone-rgb)); font-family: "Montserrat", "Helvetica Neue", Arial, sans-serif; margin-top: calc(var(--pin) * -100svh); pointer-events: none; position: relative; visibility: hidden; transition: visibility 0s .5s; z-index: 1; }
+.directory[data-here] { pointer-events: auto; transition: visibility 0s; visibility: visible; }
+.directory::after { content: ""; display: block; height: calc(var(--pin) * 100svh); }
+.directory-room { align-items: safe center; box-sizing: border-box; display: flex; justify-content: center; min-height: 100svh; padding: 104px calc(var(--site-gutter) + 8px) 124px; position: sticky; top: 0; }
+.directory-inner { align-items: center; display: flex; gap: clamp(44px, 5.4vw, 110px); justify-content: center; margin-right: 42px; max-width: 100%; transition: opacity .42s ease, transform .5s cubic-bezier(.55, 0, .8, .3); }
+.directory-pages { flex: 0 1 780px; min-width: 0; }
+/* Terminal: it sinks out of the way first, and comes back up the same way. */
+.directory[data-away] .directory-inner { opacity: 0; transform: translateY(46vh); }
+.directory[data-here] .directory-inner { transition: opacity .7s ease .1s, transform 1.05s cubic-bezier(.16, 1, .3, 1) .06s; }
+
+.directory section { opacity: 0; transform: translateY(-14px); transition: opacity .22s ease, transform .4s ease; }
+.directory[data-here] section { opacity: 1; transform: none; transition: opacity .8s ease calc(.06s + var(--i) * .07s), transform 1.2s cubic-bezier(.16, 1, .3, 1) calc(.04s + var(--i) * .07s); }
+/* What is pointed at, and the folder it is in, stand out. */
+.directory :is(h3, li) { transition: opacity .3s ease; }
+.directory [data-pointed] section:not([data-here]) :is(h3, li) { opacity: .34; }
+.place-list :is(li > *, h3 a) { transition: color .2s ease, transform .5s cubic-bezier(.16, 1, .3, 1); }
+.place-list :is(li > *, h3 a)[data-at] { color: var(--tone-accent); transform: translateX(7px); }
+.place-list li > span[data-at] { color: rgb(var(--tone-rgb)); }
+
+.place-list { columns: 3 186px; column-gap: 44px; }
+.place-list section { break-inside: avoid; margin: 0 0 30px; }
+.place-list h3 { font-size: 1.04rem; font-weight: 600; margin: 0 0 4px; padding: 6px 0; }
+.place-list ul { list-style: none; margin: 0; padding: 0; }
+.place-list li { font-size: .9rem; font-weight: 500; line-height: 1.35; }
+.place-list li > * { color: rgb(var(--tone-rgb) / .82); display: block; padding: 7px 0; }
+.place-list h3 a { color: inherit; display: inline-block; }
+.place-list a { text-decoration: none; }
+.place-list a:is(:hover, :focus-visible) { color: var(--tone-accent); }
+.place-list li > span { color: rgb(var(--tone-rgb) / .62); }
+.place-list li svg { height: .86em; margin-left: .55em; vertical-align: -.06em; width: .86em; }
+
+.place-path { border-top: 1px solid rgb(var(--tone-rgb) / .2); margin-top: 10px; min-height: 104px; opacity: 0; padding-top: 20px; transition: opacity .2s ease; }
+.directory[data-here] .place-path { opacity: 1; transition: opacity .8s ease .55s; }
+.place-path p { margin: 0; }
+.place-way { display: flex; flex-wrap: wrap; font-size: 1.12rem; font-weight: 600; letter-spacing: -.01em; line-height: 1.4; }
+.place-way span { animation: placeWayIn .45s cubic-bezier(.16, 1, .3, 1) backwards; }
+.place-way span + span::before { color: rgb(var(--tone-rgb) / .42); content: "/"; font-weight: 400; margin: 0 .5em; }
+.place-way span:last-child:not(:first-child) { color: var(--tone-accent); }
+.place-path p > span { display: inline-block; }
+:is(.place-line, .place-address) > span { animation: placeWayIn .45s cubic-bezier(.16, 1, .3, 1) .05s backwards; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+.place-line > span { animation-delay: .1s; }
+.place-address { color: rgb(var(--tone-rgb) / .62); font-size: .76rem; font-weight: 500; line-height: 1.6; overflow: hidden; padding-top: 2px; text-overflow: ellipsis; white-space: nowrap; }
+.place-line { color: rgb(var(--tone-rgb) / .82); font-size: .86rem; line-height: 1.5; padding-top: 7px; }
+@keyframes placeWayIn { from { opacity: 0; transform: translateX(-8px); } }
+
+/* The same pages as a tree, beside the list. Every branch is drawn from its folder down to its
+   own row, and lights up on the way from the root to the page that is pointed at. */
+.site-tree { --row: clamp(19px, calc((100svh - 252px) / 26), 25px); --step: 25px; flex: 0 0 auto; font-size: .82rem; font-weight: 500; list-style: none; margin: 0; padding: 0; width: 300px; }
+.site-tree li { height: var(--row); padding-left: calc(var(--depth) * var(--step)); position: relative; }
+.tree-row { align-items: center; color: rgb(var(--tone-rgb) / .78); display: inline-flex; gap: 10px; height: 100%; max-width: 100%; opacity: 0; text-decoration: none; transform: translateX(-10px); white-space: nowrap; }
+.directory[data-here] .tree-row { opacity: 1; transform: none; }
+.directory .tree-row { transition: color .25s ease, opacity .3s ease, transform .5s cubic-bezier(.16, 1, .3, 1); }
+.directory[data-here] .site-tree:not([data-grown]) .tree-row { transition: opacity .5s ease calc(.3s + var(--i) * .022s), transform .8s cubic-bezier(.16, 1, .3, 1) calc(.28s + var(--i) * .022s); }
+.tree-row::before { background: currentColor; border-radius: 50%; content: ""; flex: none; height: 4px; margin: 0 1.5px; opacity: .7; transition: box-shadow .35s ease, opacity .25s ease, transform .5s cubic-bezier(.16, 1, .3, 1); width: 4px; }
+[data-folder] > .tree-row { color: rgb(var(--tone-rgb)); font-weight: 600; }
+[data-folder] > .tree-row::before { background: none; border: 1.5px solid currentColor; height: 7px; margin: 0; opacity: 1; width: 7px; }
+.tree-row small { color: rgb(var(--tone-rgb) / .56); font-size: .7rem; font-variant-numeric: tabular-nums; font-weight: 500; line-height: 1; }
+.tree-row svg { flex: none; height: .82em; opacity: .8; width: .82em; }
+[data-soon] > .tree-row { color: rgb(var(--tone-rgb) / .62); }
+.site-tree li::before, .site-tree li::after {
+  border: solid color-mix(in srgb, rgb(var(--tone-rgb)) 34%, rgb(var(--ground-rgb)));
+  border-radius: 0 0 0 7px;
+  border-width: 0 0 1px 1px;
+  bottom: calc(var(--row) / 2);
+  clip-path: inset(0 0 100% 0);
+  content: "";
+  height: calc(var(--up) * var(--row) - 6px);
+  left: calc((var(--depth) - 1) * var(--step) + 3px);
+  pointer-events: none;
+  position: absolute;
+  width: calc(var(--step) - 7px);
+}
+.site-tree li:first-child::before, .site-tree li:first-child::after { display: none; }
+.directory[data-here] .site-tree li::before { clip-path: inset(0); transition: clip-path .7s cubic-bezier(.4, 0, .1, 1) calc(.22s + var(--i) * .022s); }
+.site-tree li::after { border-color: var(--tone-accent); border-width: 0 0 1.5px 1.5px; transition: clip-path .28s ease; z-index: 1; }
+.directory .site-tree [data-way]::after { clip-path: inset(0); transition: clip-path .34s cubic-bezier(.4, 0, .2, 1) calc((var(--depth) - 1) * .13s); }
+.site-tree[data-pointed] li:not([data-way], [data-under]) > .tree-row { opacity: .42; }
+.site-tree [data-way] > .tree-row { color: rgb(var(--tone-rgb)); transition-delay: calc(var(--depth) * .1s), 0s, 0s; }
+.site-tree [data-way] > .tree-row::before { opacity: 1; }
+.site-tree [data-at] > .tree-row { color: var(--tone-accent); transform: translateX(5px); }
+.site-tree [data-at] > .tree-row::before { box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone-accent) 24%, transparent); transform: scale(1.15); }
+.site-tree [data-at][data-soon] > .tree-row { color: rgb(var(--tone-rgb)); }
+
+/* Down to the directory, and back up. It is there on every part of the page. */
+.directory-toggle {
+  align-items: center;
+  animation: directoryToggleIn 1.8s cubic-bezier(.16, 1, .3, 1) 1.4s backwards;
+  background: rgb(var(--ground-rgb) / .86);
+  border: 1px solid rgb(var(--tone-rgb) / .26);
+  border-radius: 999px;
+  bottom: calc(clamp(20px, 3.2vw, 45px) + 74px);
+  color: rgb(var(--tone-rgb));
+  cursor: pointer;
+  display: flex;
+  font: 500 .88rem/1 "Montserrat", "Helvetica Neue", Arial, sans-serif;
+  gap: 11px;
+  min-height: 44px;
+  padding: 0 18px 0 16px;
+  position: fixed;
+  right: var(--site-gutter);
+  transition: background-color .3s ease, border-color .3s ease, color .3s ease, opacity .35s ease, visibility 0s;
+  z-index: 5;
+}
+.directory-toggle:is(:hover, :focus-visible) { border-color: var(--tone-accent); color: var(--tone-accent); }
+.gateway-page .directory-toggle:focus-visible { outline: 2px solid var(--tone-accent); outline-offset: 3px; }
+/* Three lines that turn into an arrow, and one word that makes room for the other. */
+.directory-lines { display: block; height: 11px; position: relative; width: 15px; }
+.directory-lines i { background: currentColor; height: 1.5px; left: 0; position: absolute; top: 5px; transition: transform .55s cubic-bezier(.16, 1, .3, 1); width: 100%; }
+.directory-lines i:nth-child(1) { transform: translateY(-5px); }
+.directory-lines i:nth-child(2) { transform: scaleX(.66); transform-origin: 0 50%; }
+.directory-lines i:nth-child(3) { transform: translateY(5px); }
+[data-down] > .directory-lines i:nth-child(1) { transform: translate(-2.25px, -2.9px) rotate(-45deg) scaleX(.46); }
+[data-down] > .directory-lines i:nth-child(2) { transform: translate(7.5px, -5px) rotate(90deg) scaleX(.72); }
+[data-down] > .directory-lines i:nth-child(3) { transform: translate(2.25px, -2.9px) rotate(45deg) scaleX(.46); }
+.directory-words { display: grid; overflow: hidden; }
+.directory-words > span { grid-area: 1 / 1; line-height: 1.4; text-align: left; transition: opacity .3s ease, transform .55s cubic-bezier(.16, 1, .3, 1); }
+.directory-words > span[aria-hidden] { opacity: 0; transform: translateY(100%); }
+.directory-words > span:first-child[aria-hidden] { transform: translateY(-100%); }
+@keyframes directoryToggleIn { from { opacity: 0; transform: translateY(14px); } }
+
+/* Where the list is longer than the screen it goes on under the header, which gets a shade, and
+   the small things in the corners make room. */
+.directory::before { background: linear-gradient(rgb(var(--ground-rgb)) 34%, rgb(var(--ground-rgb) / .82) 62%, transparent); content: ""; height: 112px; left: 0; opacity: 0; position: fixed; right: 0; top: 0; transition: opacity .4s ease; z-index: 1; }
+.gateway-visit-counters, .scene-rail { transition: opacity .35s ease; }
+@media (max-width: 1240px) { .directory-inner { gap: 40px; } .site-tree { width: 270px; } }
+@media (max-width: 1120px) {
+  .directory-inner { align-items: stretch; flex-direction: column; gap: 34px; margin-right: 0; width: 100%; }
+  .directory-pages { flex: none; }
+  .place-path { display: none; }
+  .directory[data-here]::before { opacity: 1; }
+  .gateway-page:has(.directory[data-here]) :is(.gateway-visit-counters, .scene-facts, .scene-rail) { opacity: 0; pointer-events: none; transition: opacity .25s ease, visibility 0s .25s; visibility: hidden; }
+  .site-tree { --row: 28px; border-top: 1px solid rgb(var(--tone-rgb) / .2); padding-top: 26px; width: auto; }
+}
+@media (max-width: 1180px) { .directory-toggle { bottom: calc(clamp(78px, 9vw, 104px) + 74px); } }
+@media (max-width: 720px) {
+  .directory-room { padding: 100px var(--site-gutter) 150px; }
+  .place-list { columns: 2 140px; column-gap: 24px; }
+  .place-list li { font-size: .86rem; }
+  .place-list li > * { padding: 9px 0; }
+  .site-tree { --row: 34px; --step: 23px; font-size: .82rem; }
+  .directory-toggle { bottom: calc(68px + env(safe-area-inset-bottom)); font-size: .76rem; gap: 8px; min-height: 40px; padding: 0 13px 0 12px; }
+}
+@media (max-height: 520px) { .directory-toggle { bottom: calc(18px + env(safe-area-inset-bottom)); } .directory-room { padding-bottom: 90px; } }
+@media (prefers-reduced-motion: reduce) {
+  .directory :is(section, .directory-inner, li > *, h3 a, .tree-row), .directory[data-here] section { transform: none !important; }
+  .directory *, .directory *::before, .directory *::after { transition-delay: 0s !important; transition-duration: .01s !important; }
+  .directory-toggle, .place-path span { animation: none !important; }
+  .directory-lines i, .directory-words > span { transition: none; }
+}

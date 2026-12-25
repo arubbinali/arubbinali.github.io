@@ -1,5 +1,5 @@
 // The camera's end of the scene: glow, film curve, grain.
-import { HalfFloatType, LinearFilter, NodeMaterial, QuadMesh, RenderTarget, RGFormat } from "three/webgpu";
+import { HalfFloatType, LinearFilter, NodeMaterial, QuadMesh, RedFormat, RenderTarget } from "three/webgpu";
 import { Fn, float, max, min, screenUV, texture, uniform, vec2, vec4 } from "three/tsl";
 import { Vector2 } from "three/webgpu";
 
@@ -11,10 +11,10 @@ const pass = (fragment) => {
   return new QuadMesh(material);
 };
 
-// All that is drawn is light and a little accent, so two channels do. Four would mean twice
-// the work for every grain that is added.
+// All that is drawn is light, so one channel does. More would only mean more work for every
+// grain that is added.
 export const target = (width = 1, height = 1) => new RenderTarget(width, height, {
-  format: RGFormat, type: HalfFloatType, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false,
+  format: RedFormat, type: HalfFloatType, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false,
 });
 
 // Glow: halve the picture six times, then add the small ones back up. Wide, soft and
@@ -67,12 +67,6 @@ export class Glow {
     for (let i = this.up.length - 1; i >= 0; i -= 1) { renderer.setRenderTarget(this.up[i].target); this.up[i].quad.render(renderer); }
   }
 }
-
-// The traced picture is kept squeezed, close to how bright the eye will see it in the end.
-// The light can be many times brighter than white, and half of that is still white. So
-// without this, an edge has steps again as soon as the picture is enlarged.
-export const squeeze = (light) => light.div(light.mul(4).add(1));
-export const release = (kept) => { const x = min(kept, 0.2495).toVar(); return x.div(x.mul(4).oneMinus()); };
 
 // Film response: a gentle toe, a long shoulder, never a hard clip.
 export const film = (x, contrast = 1.42, middle = 0.5) => {
