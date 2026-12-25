@@ -21,5 +21,5 @@ export function start(host, look, tell) {
   const paper = canvas.transferControlToOffscreen();
   worker.postMessage(["play", paper, look], [paper]);
   const pass = (what) => (...values) => { if (plain) plain[what](...values); else worker.postMessage([what, ...values]); };
-  return { room: pass("room"), point: pass("point"), leave: pass("leave"), end: () => { plain?.end(); worker.terminate(); } };
+  return { room: pass("room"), point: pass("point"), leave: pass("leave"), settle: pass("settle"), end: () => { plain?.end(); worker.terminate(); } };
 }

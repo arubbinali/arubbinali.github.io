@@ -9,9 +9,10 @@ const LETTERS = {
   a: [590, "428,0,428,83,424,76,414,62,401,49,387,37,372,26,354,17,336,9,316,3,294,-1,271,-4,247,-5,224,-4,202,-2,182,2,162,8,144,14,128,23,113,32,100,43,88,55,78,68,70,83,63,98,59,114,56,130,55,148,56,164,58,179,62,194,67,209,74,222,83,235,94,247,107,258,121,268,138,277,154,283,171,288,191,292,211,295,234,297,258,297,425,297,425,329,424,348,422,365,418,381,413,396,406,409,397,421,387,432,376,442,363,450,348,456,333,462,315,465,296,467,276,468,251,467,226,464,202,459,179,451,157,442,137,432,118,420,101,406,69,459,86,472,104,484,123,494,144,503,165,511,194,520,223,526,252,529,283,530,308,529,331,527,353,523,374,517,393,510,410,502,426,491,441,479,454,466,465,451,475,434,482,416,488,396,493,374,495,351,496,326,496,0 425,158,425,244,260,244,240,244,221,242,203,239,188,236,175,231,164,225,155,217,146,208,138,198,133,187,128,176,126,163,125,150,126,136,129,122,134,110,141,98,150,87,160,78,173,70,187,63,202,58,219,54,238,52,258,51,277,52,296,54,314,58,331,63,347,70,362,79,375,88,388,100,399,112,409,126,418,141"],
   r: [401, "99,0,99,525,167,525,167,424,168,426,178,444,190,460,203,474,218,487,234,498,252,508,272,516,293,522,315,527,338,529,363,530,363,461,355,462,347,462,324,461,303,458,283,453,264,446,247,436,232,425,217,412,206,398,197,384,189,368,182,351,177,332,173,312,171,291,170,268,170,0"],
 };
-const APART = 252, PEN = 35.5, MIDDLE = 262, FOOT = -6, TOP = 743, ROW = 2, CELL = 12;
+const APART = 252, PEN = 35.5, MIDDLE = 262 /* half the height of an o */, FOOT = -6, TOP = 743, ROW = 2, CELL = 12;
 export const WORD = "doaor";
-// How wide the word is, in sizes of the type.
+// How wide the word is, and how far its middle is above the line it stands on, in sizes of the type.
+export const HIGH = MIDDLE / 1000;
 export const WIDE = ([...WORD].reduce((sum, name) => sum + LETTERS[name][0], 0) + (WORD.length - 1) * APART) / 1000;
 
 // A letter, ready to be strewn: its edges, and which stretches of each row are ink.
@@ -53,21 +54,19 @@ function around({ edges, cells }, x, y) {
 }
 
 // Grains all over the word, in no order. Across, it goes from -1 to 1. Its lines are round like a
-// pipe: `face` is how far the surface leans, and to which side. `seat` is the place of a grain while
-// the word is still a line: the letters lie one behind the other on it, without gaps. A few hang
-// in the air instead.
+// pipe: `face` is how far the surface leans, and to which side. A few hang in the air instead.
 export function strew(count, air = 0.09, seed = 11) {
   const random = randomFrom(seed), half = WIDE * 500, forms = {}, places = [];
   let ink = 0, x = -half;
   for (const name of WORD) { const form = (forms[name] ||= open(LETTERS[name])); ink += form.ink; places.push({ form, x, upTo: ink }); x += LETTERS[name][0] + APART; }
-  const spot = new Float32Array(count * 2), face = new Float32Array(count * 2), luck = new Float32Array(count * 4), seat = new Float32Array(count);
+  const spot = new Float32Array(count * 2), face = new Float32Array(count * 2), luck = new Float32Array(count * 4);
   for (let i = 0; i < count; i += 1) {
     for (let k = 0; k < 4; k += 1) luck[i * 4 + k] = random();
     if (random() < air) { spot[i * 2] = 9; continue; }
     const at = random() * ink;
     let n = 0;
     while (n < places.length - 1 && at >= places[n].upTo) n += 1;
-    const { form, x: left, upTo } = places[n], { rows, edges } = form, want = random() * form.ink;
+    const { form, x: left } = places[n], { rows, edges } = form, want = random() * form.ink;
     let low = 0, high = rows.length - 1;
     while (low < high) { const middle = (low + high) >> 1; if (rows[middle].upTo < want) low = middle + 1; else high = middle; }
     const px = rows[low].x + random() * rows[low].wide, py = rows[low].y + (random() - 0.5) * ROW;
@@ -77,8 +76,7 @@ export function strew(count, air = 0.09, seed = 11) {
     near = Math.sqrt(near);
     const lean = near > 1e-4 ? Math.max(0, 1 - near / PEN) / near : 0;
     spot[i * 2] = (left + px) / half; spot[i * 2 + 1] = (py - MIDDLE) / half;
-    seat[i] = ((upTo - random() * form.ink) / ink) * 2 - 1;
     face[i * 2] = nx * lean; face[i * 2 + 1] = ny * lean;
   }
-  return { spot: [2, spot], face: [2, face], luck: [4, luck], seat: [1, seat] };
+  return { spot: [2, spot], face: [2, face], luck: [4, luck] };
 }
