@@ -53,7 +53,7 @@ export default function SceneGuide({ stage, places }) {
     </nav>
     <p className="scene-facts" aria-hidden="true" ref={list} />
     <button type="button" className="directory-toggle" data-down={last || undefined} onClick={() => go(last ? 0 : LENGTH)}
-      aria-label={last ? "Back up to the dust" : "Down to the directory"}>
+      aria-label={last ? "Back up to Home" : "Down to the directory"}>
       <span className="directory-lines" aria-hidden="true"><i /><i /><i /></span>
       <span className="directory-words" aria-hidden="true"><span aria-hidden={last || undefined}>Directory</span><span aria-hidden={!last || undefined}>Back up</span></span>
     </button>

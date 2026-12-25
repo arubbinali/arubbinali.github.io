@@ -7,7 +7,7 @@ export const SPAN = 3; // screens of scrolling for all of it
 export const CLEAR = 1.7; // the screen is white, and the dust is gone behind it
 
 export const CHAPTERS = [
-  { id: "dust", label: "Dust", at: 0, to: 1.6 },
+  { id: "home", label: "Home", at: 0, to: 1.6 },
   { id: "directory", label: "Directory", at: LENGTH, to: Infinity },
 ];
 
