@@ -3,7 +3,7 @@ import { FiAward, FiCode, FiFolder, FiHelpCircle, FiMail } from "react-icons/fi"
 import { useNavigate } from "react-router-dom";
 import { isComingSoon } from "../data/comingSoon.mjs";
 import {
-  GUEST, MAX_TABS, PROFILE, VERSION, completionPool, detectBrowser, detectOS, formatUptime, makeSections,
+  GUEST, MAX_TABS, VERSION, completionPool, detectBrowser, detectOS, formatUptime, makeSections,
   promptFor, runCommand, suggestFor, tabTitleFor,
 } from "../terminal/engine.mjs";
 
@@ -579,8 +579,7 @@ export default function GatewayTerminal({ destinations, onExit, onCloseStart, on
           <p className="mg-line">{VERSION}</p>
           <p className="mg-line">(c) doaor. All rights reserved.</p>
         </> : <p className="mg-line">Last login: {item.stamp.toLocaleString()} on ttys000</p>}
-        <p className="mg-line is-welcome"><strong>{PROFILE.name}</strong>{"\n"}{PROFILE.headline}</p>
-        <p className="mg-line is-muted is-welcome-end">Type a command, or pick one from the bar below.</p>
+        <p className="mg-line is-muted is-welcome is-welcome-end">Type a command, or pick one from the bar below.</p>
       </React.Fragment>;
     }
     if (item.kind === "row") {
