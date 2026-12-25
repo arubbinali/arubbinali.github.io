@@ -1,7 +1,5 @@
-.coming-soon-page { background: #000; color: #f4f5f8; display: grid; font-family: "Montserrat", "Helvetica Neue", Arial, sans-serif; min-height: 100vh; min-height: 100dvh; place-items: center; position: relative; }
-.coming-soon-copy { padding: 110px 20px 80px; text-align: center; }
-.coming-soon-copy h1 { font-size: clamp(3.2rem, 10vw, 7rem); font-weight: 300; letter-spacing: -.06em; line-height: 1; margin: 0; }
-.coming-soon-copy p { color: #b4b7c2; font-size: 1.1rem; margin: 1.2rem 0 2rem; }
-.coming-soon-copy nav { display: flex; flex-wrap: wrap; gap: .7rem; justify-content: center; }
-.coming-soon-copy a { align-items: center; border: 1px solid rgba(255, 255, 255, .22); border-radius: 999px; color: #f4f5f8; display: inline-flex; font-size: .86rem; font-weight: 500; min-height: 44px; padding: 0 1.2rem; text-decoration: none; transition: border-color .25s ease, color .25s ease; }
-.coming-soon-copy a:hover, .coming-soon-copy a:focus-visible { border-color: #00ffee; color: #00ffee; }
+.page.soon { display: flex; flex-direction: column; justify-content: center; padding-bottom: 14svh; }
+.soon .page-head h1 { font-size: clamp(3.6rem, 12vw, 11rem); }
+.page-body.soon-body { align-items: center; display: flex; flex-wrap: wrap; gap: 26px 48px; justify-content: space-between; }
+.soon-body p { align-items: center; display: flex; font-size: clamp(1.2rem, 1.9vw, 1.7rem); font-weight: 500; gap: .6em; letter-spacing: -.025em; }
+.soon-body p svg { height: .85em; width: .85em; }

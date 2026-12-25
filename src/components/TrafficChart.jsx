@@ -91,7 +91,7 @@ export default function TrafficChart({ label, value, points, metric, mode, range
     coords.forEach((p, i) => { if (Math.abs(p.x - target) < Math.abs(coords[closest].x - target)) closest = i; });
     setActive(closest);
   };
-  return <div className={`traffic-chart ${loading ? "is-updating" : ""}`} aria-busy={loading} style={{ "--chart-color": metric === "views" ? "#b7c2ff" : "#79d6e2" }}>
+  return <div className={`traffic-chart ${loading ? "is-updating" : ""}`} aria-busy={loading} style={{ "--chart-color": metric === "views" ? "#f4f5f8" : "var(--accent)" }}>
     <div className="traffic-chart-heading"><div><span className="traffic-key" />{label}<small>{mode === "bars" ? "New per recorded interval" : "Cumulative history"}</small></div><strong><AnimatedNumber value={value} /></strong></div>
     {series.length > 1 ? <>
       <div className="traffic-chart-frame">

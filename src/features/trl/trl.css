@@ -22,7 +22,7 @@ body.trl-is-sorting, body.trl-is-sorting * { cursor: grabbing !important; user-s
 .trl-app button { -webkit-tap-highlight-color: transparent; }
 
 .trl-app {
-  background: #000;
+  background: none;
   color: var(--trl-text);
   display: grid;
   font-family: var(--trl-sans);

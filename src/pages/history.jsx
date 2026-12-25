@@ -1,143 +1,67 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import Lenis from "lenis";
-import { SiteChrome } from "../components/SiteChrome";
-import PrimaryShell from "../components/PrimaryShell";
-import SearchResults from "../components/SearchResults";
-import { LibraryJournal } from "../components/ReaderExperience";
-import { LIGHT_CONTENT, SITE_COMMITS } from "../generated/lightData";
-import { DIRECTORY as LIBRARY } from "./light";
-import { isComingSoon } from "../data/comingSoon.mjs";
-import "../App.css";
+import { FiArrowUpRight, FiSearch } from "react-icons/fi";
+import { PageFoot, PageHead, PageTree, useRise } from "../components/Page";
+import { REPOS } from "../data/repos.mjs";
+import { CHANGES, MONTHS } from "../generated/history";
 import "./history.css";
 
-const DIRECTORY = isComingSoon("light") ? [] : LIBRARY;
+const long = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" });
+const short = new Intl.DateTimeFormat("en", { month: "short", year: "numeric", timeZone: "UTC" });
+const when = (month) => new Date(`${month}-01T00:00:00Z`);
+const TOTAL = MONTHS.reduce((sum, [, many]) => sum + many, 0), MOST = Math.max(1, ...MONTHS.map(([, many]) => many));
+const KINDS = { feat: "New", fix: "Fix", docs: "Docs", deploy: "Published", perf: "Speed", style: "Look", tweak: "Look", tidy: "Clean-up", refactor: "Clean-up", chore: "Clean-up", test: "Test", build: "Build", security: "Security" };
+
+// "fix: the search closes" is a Fix, and says "The search closes".
+const ALL = CHANGES.map(([hash, date, text]) => {
+  const [, kind, rest] = text.match(/^([a-z]+)(?:\([^)]*\))?!?:\s+(.+)$/i) || [], name = KINDS[kind?.toLowerCase()], line = name ? rest : text;
+  return { hash, date, month: date.slice(0, 7), day: Number(date.slice(8, 10)), kind: name || "", text: line[0].toUpperCase() + line.slice(1) };
+});
+
+// Every month since the first change, as a row of bars.
+function Months() {
+  const [at, setAt] = useState(null);
+  const [month, many] = MONTHS[at] || [];
+  return <figure className="months" onPointerLeave={() => setAt(null)}>
+    <div className="months-bars" role="img" aria-label={`Changes in each month, from ${long.format(when(MONTHS[0][0]))} to ${long.format(when(MONTHS.at(-1)[0]))}. The most were ${MOST}.`}>
+      {MONTHS.map(([name, count], i) => <i key={name} style={{ "--high": Math.sqrt(count / MOST), "--i": i }} data-at={i === at || undefined} data-none={!count || undefined} data-year={i === 0 || name.endsWith("-01") ? name.slice(0, 4) : undefined} onPointerEnter={() => setAt(i)} />)}
+    </div>
+    <figcaption>{month ? <><b>{many.toLocaleString("en")}</b> {many === 1 ? "change" : "changes"} in {long.format(when(month))}</> : <><b>{TOTAL.toLocaleString("en")}</b> changes since {long.format(when(MONTHS[0][0]))}</>}</figcaption>
+  </figure>;
+}
 
 export default function History() {
-  const navigate = useNavigate();
-  const [leaving, setLeaving] = useState(false);
-  const [query, setQuery] = useState("");
-  const [searchFocused, setSearchFocused] = useState(false);
-  const [highlightedCommit, setHighlightedCommit] = useState(null);
-  const navigationTimerRef = useRef(null);
-  const searchRef = useRef(null);
-  const pageRef = useRef(null);
-  const contentRef = useRef(null);
-
-  useEffect(() => () => window.clearTimeout(navigationTimerRef.current), []);
-
-  useEffect(() => {
-    if (!pageRef.current || !contentRef.current) return undefined;
-    const smoothScroll = new Lenis({
-      wrapper: pageRef.current,
-      content: contentRef.current,
-      duration: 1.15,
-      easing: (value) => Math.min(1, 1.001 - Math.pow(2, -10 * value)),
-      smoothWheel: true,
-      smoothTouch: false,
-      prevent: (node) => {
-        const prevented = node.closest?.("[data-lenis-prevent]");
-        return Boolean(prevented && prevented !== pageRef.current);
-      },
-    });
-    let frameId;
-    const frame = (time) => { smoothScroll.raf(time);frameId = window.requestAnimationFrame(frame); };
-    frameId = window.requestAnimationFrame(frame);
-    return () => { window.cancelAnimationFrame(frameId);smoothScroll.destroy(); };
-  }, []);
-
-  const goRoute = (path, state = {}) => {
-    if (leaving || path === "/history") return;
-    setLeaving(true);
-    navigationTimerRef.current = window.setTimeout(() => navigate(path, { state: { skipIntro: true, ...state } }), 460);
-  };
-
-  useEffect(() => {
-    const closeSearch = (event) => {
-      if (!searchRef.current?.contains(event.target)) setSearchFocused(false);
-    };
-    document.addEventListener("pointerdown", closeSearch);
-    return () => document.removeEventListener("pointerdown", closeSearch);
-  }, []);
-
-  const normalizedQuery = query.trim().toLocaleLowerCase();
-  const entries = useMemo(() => DIRECTORY.flatMap((section) => section.entries.map((entry) => ({ ...entry, section: section.title }))), []);
-  const searchResults = useMemo(() => {
-    if (!normalizedQuery) return [];
-    const results = [];
-
-    SITE_COMMITS.forEach((commit) => {
-      if (commit.message.toLocaleLowerCase().includes(normalizedQuery) || commit.hash.includes(normalizedQuery)) {
-        results.push({ id: `commit-${commit.hash}`, heading: commit.message, excerpt: `${commit.hash} · ${new Date(commit.date).toLocaleString(undefined, { timeZone: "UTC", timeZoneName: "short" })}`, kind: "commit", hash: commit.hash });
-      }
-    });
-
-    entries.forEach((entry) => {
-      const entryText = `${entry.section} ${entry.title} ${entry.description}`.toLocaleLowerCase();
-      const contentMatches = Object.entries(LIGHT_CONTENT).filter(([path, markdown]) => {
-        const isEntry = entry.id === "signs" ? path.includes("/introduction/signs/") : path.endsWith(`/${entry.id}.md`);
-        return path.startsWith("en/") && isEntry && markdown.toLocaleLowerCase().includes(normalizedQuery);
-      });
-      if (!entryText.includes(normalizedQuery) && !contentMatches.length) return;
-      const [matchedPath, markdown = ""] = contentMatches[0] || [];
-      const matchingLine = markdown.split(/\r?\n/).map((line) => line.replace(/^#+\s*|[*_>`]/g, "").trim()).find((line) => line.toLocaleLowerCase().includes(normalizedQuery));
-      const readerId = entry.id === "signs" && matchedPath ? matchedPath.split("/").pop().replace(".md", "") : null;
-      results.push({ id: `page-${entry.id}-${readerId || "default"}`, heading: `${entry.section} · ${entry.title}`, excerpt: matchingLine || entry.description, kind: "page", entryId: entry.id, readerId });
-    });
-
-    return results.slice(0, 10);
-  }, [entries, normalizedQuery]);
-
-  const openResult = (result) => {
-    setQuery("");
-    setSearchFocused(false);
-    if (result.kind === "commit") {
-      setHighlightedCommit(result.hash);
-      window.setTimeout(() => document.getElementById(`commit-${result.hash}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 40);
-      window.setTimeout(() => setHighlightedCommit(null), 2100);
-      return;
+  const page = useRef(null), [words, setWords] = useState("");
+  const wanted = words.trim().toLowerCase();
+  const groups = useMemo(() => {
+    const by = new Map();
+    for (const one of ALL) {
+      if (wanted && !`${one.text} ${one.kind} ${one.hash}`.toLowerCase().includes(wanted)) continue;
+      if (!by.has(one.month)) by.set(one.month, []);
+      by.get(one.month).push(one);
     }
-    goRoute(`/light/${result.entryId}${result.readerId ? `/${result.readerId}` : ""}`, { highlight: normalizedQuery });
-  };
+    return [...by];
+  }, [wanted]);
+  const tree = useMemo(() => [...new Set(ALL.map((one) => one.month))].map((month) => ({ id: `in-${month}`, name: short.format(when(month)) })), []);
+  useRise(page);
+  useEffect(() => { document.title = "Commit history | doaor"; }, []);
 
-  return (
-    <main className={`history-page primary-shell-host main-content fade-in ${leaving ? "is-leaving" : ""} ${searchFocused ? "is-searching" : ""}`} data-lenis-prevent ref={pageRef}>
-      <SiteChrome
-        sections={DIRECTORY}
-        currentView="history"
-        buttonLabel="Directory"
-        buttonTarget={isComingSoon("light") ? "/" : "/light"}
-        onNavigate={goRoute}
-        showStructure={false}
-        includeReadingModes={!isComingSoon("light")}
-        primary
-      />
-      <PrimaryShell />
-
-      <div className={`light-search-shell history-search-shell ${searchFocused && normalizedQuery ? "has-results" : ""}`} ref={searchRef} onFocus={() => setSearchFocused(true)} onClick={() => { if (document.activeElement?.tagName === "INPUT") setSearchFocused(true); }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setSearchFocused(false); }}>
-        <label className="light-search">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.4"/><path d="m16 16 4 4" fill="none" stroke="currentColor" strokeWidth="1.4"/></svg>
-          <input type="search" value={query} onFocus={() => setSearchFocused(true)} onChange={(event) => { setQuery(event.target.value);setSearchFocused(true); }} onKeyDown={(event) => { if (event.key === "Escape") { setQuery("");setSearchFocused(false);event.currentTarget.blur(); } }} placeholder={isComingSoon("light") ? "Search commits" : "Search the library"} aria-label={isComingSoon("light") ? "Search commits" : "Search the library"} role="combobox" aria-expanded={Boolean(searchFocused && normalizedQuery)} aria-controls="history-search-results" />
-          {query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search">×</button>}
-        </label>
-        <SearchResults open={Boolean(searchFocused && normalizedQuery)} id="history-search-results" role="listbox">
-          <div className="light-search-results-heading"><span>Search results</span><small>{searchResults.length}</small></div>
-          {searchResults.map((result, index) => <button className="light-search-result is-available" key={result.id} type="button" role="option" aria-selected="false" style={{ "--result-index": index }} onClick={() => openResult(result)}><strong>{result.heading}</strong><span>{result.excerpt}</span></button>)}
-          {!searchResults.length && <p className="light-search-empty">No matching passages yet.</p>}
-        </SearchResults>
+  return <main className="page history" id="top" ref={page}>
+    <PageHead title="Commit history">Every published change to this site, dated in UTC. Each one leads to its exact code on GitHub.</PageHead>
+    <div className="page-body">
+      <PageTree name="Months" items={tree} />
+      <div className="page-parts">
+        <div data-rise=""><Months /></div>
+        <label className="history-filter" data-rise=""><FiSearch aria-hidden="true" /><input type="search" value={words} onChange={(event) => setWords(event.target.value)} placeholder="Filter the changes" aria-label="Filter the changes" /><span role="status">{wanted ? `${groups.reduce((sum, [, list]) => sum + list.length, 0)} found` : ""}</span></label>
+        {groups.map(([month, list]) => <section key={month} id={`in-${month}`} className="history-month">
+          <h2>{long.format(when(month))}</h2>
+          <ol>{list.map((one) => <li key={one.hash}><a href={`${REPOS.portfolio.url}/commit/${one.hash}`} target="_blank" rel="noreferrer">
+            <time dateTime={`${one.date}Z`}>{one.day}</time><strong>{one.text}</strong><span>{one.kind}</span><code>{one.hash}</code><FiArrowUpRight aria-hidden="true" />
+          </a></li>)}</ol>
+        </section>)}
+        {!groups.length && <p className="history-none">No change says that.</p>}
+        <p className="history-none">Most of the early changes were published without a word about them. They are in the bars above.</p>
       </div>
-
-      <div className="history-scroll-content" ref={contentRef} data-search-focused={searchFocused}>
-        <div className="history-content search-focus-content">
-          <header className="history-hero">
-            <p>Development record</p>
-            <h1>Commit history</h1>
-            <span>Every published change, dated in UTC and linked directly to its commit on GitHub.</span>
-          </header>
-
-          <LibraryJournal commits={SITE_COMMITS} highlightedHash={highlightedCommit} standalone title="Repository timeline" />
-        </div>
-      </div>
-    </main>
-  );
+    </div>
+    <PageFoot />
+  </main>;
 }
