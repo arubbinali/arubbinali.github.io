@@ -78,7 +78,7 @@ function star({ a, b, g }, time) {
   const ring = sqrt(max(float(1).sub(z.mul(z)), 0.0001)), turn = a.z.mul(TAU);
   const pos = normalize(axis.mul(z).add(e.mul(cos(turn)).add(f.mul(sin(turn))).mul(ring))).toVar();
   const magnitude = pow(b.x, 60);
-  const light = magnitude.mul(5).add(pow(b.y, 9).mul(0.3)).add(0.014).mul(sin(time.mul(b.z.mul(2.4).add(0.7)).add(b.w.mul(40))).mul(0.16).add(1));
+  const light = magnitude.mul(5).add(pow(b.y, 8).mul(0.42)).add(0.016).mul(sin(time.mul(b.z.mul(2.4).add(0.7)).add(b.w.mul(40))).mul(0.16).add(1));
   return { pos, size: magnitude.mul(0.9).add(0.36), light, far: float(1) };
 }
 
@@ -208,8 +208,8 @@ function disc(grain, u, { homes }) {
   // Stars are points. Very few are bright, and only light, not size, sets them apart.
   const spun = vec3(cos(goal).mul(far), sin(goal).mul(far), home.z).toVar();
   const away = length(spun.sub(u.eye)).toVar();
-  const flux = pow(max(c.x, 1e-6), -0.86).mul(0.0042).min(9).mul(home.w.mul(1.4).add(1)).toVar();
-  const wide = log(flux.mul(3).add(1)).mul(0.42).add(0.5).mul(u.dot).mul(u.pixel).mul(away).toVar();
+  const flux = pow(max(c.x, 1e-6), -0.84).mul(0.0052).min(7).mul(home.w.mul(1.4).add(1)).toVar();
+  const wide = log(flux.mul(3).add(1)).mul(0.2).add(0.42).mul(u.dot).mul(u.pixel).mul(away).toVar();
   const shine = flux.mul(clamp(float(48).div(away), 0.6, 2.4)).toVar();
   const spark = sparkle(c, near).toVar();
   return ({ clock }, q) => {

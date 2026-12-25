@@ -43,4 +43,10 @@
 .mg-cta a:hover .mg-cta-icon, .mg-cta a:focus-visible .mg-cta-icon { transform: translateX(3px); }
 .mg-cta a[target="_blank"]:hover .mg-cta-icon, .mg-cta a[target="_blank"]:focus-visible .mg-cta-icon { transform: translate(2px, -2px); }
 @keyframes mgIntroIn { from { filter: blur(6px); opacity: 0; transform: translateY(12px); } to { filter: none; opacity: 1; transform: none; } }
+/* On a phone the three ways in share one row. */
+@media (max-width: 720px) {
+  .mg-cta { gap: .5rem; margin-top: 1.5rem; }
+  .mg-cta a { font-size: .74rem; gap: .38rem; min-height: 40px; padding: 0 .9rem; }
+}
+@media (max-width: 385px) { .mg-cta a { font-size: .7rem; padding: 0 .72rem; } }
 @media (prefers-reduced-motion: reduce) { .mg-cta { animation: none; } }

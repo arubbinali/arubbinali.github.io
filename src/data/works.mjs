@@ -19,11 +19,11 @@ export const CERTIFICATIONS = [
 ];
 
 export const PROJECT_ENTRIES = [
-  { id: "projects.html#school", key: "projects", title: "School Site", summary: "My school's revamped website and its interface improvements." },
-  { id: "projects.html#inheritance", key: "projects", title: "Islamic Inheritance Calculator", summary: "Run the original Python terminal application in the browser." },
-  { id: "projects.html#mathlab", key: "projects", title: "Mathematical & Utility GUI", summary: "The original Tkinter calculator and utility suite." },
-  { id: "projects.html#mysql", key: "projects", title: "SQL Query Executor", summary: "The original MySQL Query Executor and Visualizer prototype." },
-  { id: "projects.html#bonus", key: "projects", title: "Bonus projects", summary: "Khan Academy JavaScript projects and this digital portfolio." },
+  { id: "projects.html#school", key: "projects", title: "School Site", short: "School site", time: "150+ hours · 2.5 months", summary: "My school's revamped website and its interface improvements." },
+  { id: "projects.html#inheritance", key: "projects", title: "Islamic Inheritance Calculator", short: "Inheritance", time: "90+ hours · 29 days", summary: "Run the original Python terminal application in the browser." },
+  { id: "projects.html#mathlab", key: "projects", title: "Mathematical & Utility GUI", short: "MathLab GUI", time: "120+ hours · 2 months", summary: "The original Tkinter calculator and utility suite." },
+  { id: "projects.html#mysql", key: "projects", title: "SQL Query Executor", short: "SQL Executor", time: "100+ hours · 1.5 months", summary: "The original MySQL Query Executor and Visualizer prototype." },
+  { id: "projects.html#bonus", key: "projects", title: "Bonus projects", short: "Bonus", time: "2017 to 2020", summary: "Khan Academy JavaScript projects and this digital portfolio." },
 ];
 
 export const DOC_GROUPS = [
@@ -33,4 +33,11 @@ export const DOC_GROUPS = [
   { id:"mysql-docs", icon:"server", eyebrow:"Python · SQL", title:"MySQL Query Executor & Visualizer", note:"Four modules · 731 source lines", source:REPOS.mysql.url, project:"/works/projects.html#mysql" },
   { id:"pcap-docs", icon:"certification", eyebrow:"Certification notes", title:"PCAP", note:"Associate Python notes · 6,257 source lines", source:"https://github.com/arubbinali/docs/blob/main/Python%20Institute/PCAP/PCAP.py", project:"/works/certifications.html#pcap" },
   { id:"pcep-docs", icon:"certification", eyebrow:"Certification notes", title:"PCEP", note:"Entry-level Python notes · 1,541 source lines", source:"https://github.com/arubbinali/docs/blob/main/Python%20Institute/PCEP/PCEP.py", project:"/works/certifications.html#pcep" },
+];
+
+export const LEARNING_GROUPS = [
+  { title: "Languages", items: [["Python", "https://www.python.org"], ["Tkinter", "https://docs.python.org/3/library/tkinter.html"], ["CustomTkinter", "https://github.com/TomSchimansky/CustomTkinter"], ["SQL", "https://www.mysql.com"], ["HTML", "https://www.w3schools.com/html/"], ["CSS", "https://www.w3schools.com/css/"], ["JavaScript", "https://www.javascript.com"], ["Java", "https://www.java.com"], ["C", "https://en.wikipedia.org/wiki/C_programming_language"], ["C++", "https://en.wikipedia.org/wiki/C%2B%2B"]] },
+  { title: "Websites & platforms", items: [["GitHub", "https://github.com"], ["Python Institute", "https://pythoninstitute.org"], ["Edube", "https://edube.org"], ["Stack Overflow", "https://stackoverflow.com"], ["GeeksforGeeks", "https://www.geeksforgeeks.org"], ["W3Schools", "https://www.w3schools.com"], ["Khan Academy", "https://www.khanacademy.org"], ["LeetCode", "https://leetcode.com"], ["Snakify", "https://snakify.org"], ["freeCodeCamp", "https://www.freecodecamp.org"], ["Discord", "https://discord.com"], ["Reddit", "https://reddit.com"]] },
+  { title: "AI", items: [["ChatGPT", "https://openai.com/chatgpt"], ["Claude", "https://claude.ai"], ["Lovable", "https://www.lovable.dev"], ["Gemini", "https://gemini.google.com"]] },
+  { title: "Editors & IDEs", items: [["Visual Studio Code", "https://code.visualstudio.com"], ["JetBrains", "https://www.jetbrains.com"]] },
 ];

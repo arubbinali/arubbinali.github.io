@@ -123,7 +123,8 @@
 .gateway-thinking-orb { align-items: center; display: inline-flex; flex: none; height: 24px; justify-content: center; width: 24px; }
 .gateway-thinking-orb canvas { flex: none; height: 30px; width: 30px; }
 .gateway-breathing-label {
-  text-shadow: none; /* the letters are cut out of a gradient, a shadow would show through them */
+  text-shadow: 0 0 0 transparent; /* the letters are cut out of a gradient, a shadow would show through them */
+  transition: text-shadow .35s ease, -webkit-text-fill-color .35s ease;
   background-clip: text;
   background-image: linear-gradient(90deg, rgba(247,248,249,.56) 0% 36%, #f7f8f9 50%, rgba(247,248,249,.56) 64% 100%);
   background-position: 100% 0;
@@ -136,9 +137,11 @@
   line-height:1.2;
   white-space:nowrap;
   -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  -webkit-text-fill-color: rgba(0, 255, 238, 0);
 }
-@media (hover: hover) { .gateway-breathing:hover .gateway-breathing-label { color: var(--tone-accent, #00ffee); -webkit-text-fill-color: currentColor; } }
+/* The same slow glow as Stats, Visual and Terminal. */
+.gateway-breathing:focus-visible .gateway-breathing-label { text-shadow: 0 0 8px rgba(0, 255, 238, .7), 0 0 18px rgba(0, 255, 238, .32); -webkit-text-fill-color: #00ffee; }
+@media (hover: hover) { .gateway-breathing:hover .gateway-breathing-label { text-shadow: 0 0 8px rgba(0, 255, 238, .7), 0 0 18px rgba(0, 255, 238, .32); -webkit-text-fill-color: #00ffee; } }
 @keyframes gatewayCountIn {
   from { filter: blur(4px); opacity: .35; transform: translateY(6px); }
   to { filter: none; opacity: 1; transform: none; }
@@ -148,14 +151,14 @@
 @media (max-width: 720px) {
   .gateway-visit-counters { bottom: 24px; }
   .gateway-breathing { gap: 8px; padding-left: 12px; }
-  .gateway-thinking-orb { height: 22px; width: 22px; }
-  .gateway-thinking-orb canvas { height: 27.5px; width: 27.5px; }
-  .gateway-breathing-label { font-size:15px; }
+  .gateway-thinking-orb { height: 20px; width: 20px; }
+  .gateway-thinking-orb canvas { height: 25px; width: 25px; }
+  .gateway-breathing-label { font-size:13px; }
 }
 @media(max-width:400px) {
   .gateway-visit-counters { left:20px; gap:10px; }
   .gateway-breathing { padding-left:10px; gap:6px; }
-  .gateway-breathing-label { font-size:14px; }
+  .gateway-breathing-label { font-size:13px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .gateway-visit-counter strong, .gateway-visit-counter strong span { animation: none !important; }

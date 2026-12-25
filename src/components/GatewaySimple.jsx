@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import LogoLoop from "../@/components/LogoLoop";
 import { Link } from "react-router-dom";
 import { SiCplusplus, SiJavascript, SiLinux, SiPython, SiReact, SiTailwindcss, SiTypescript } from "react-icons/si";
@@ -20,6 +20,11 @@ const TECH_LOGOS = [
 
 const DOCKED = 0.84; // size of the buttons at the bottom of the screen
 const ease = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
+
+// Whether this is a phone's screen, also after it has been turned.
+const phone = window.matchMedia("(max-width: 720px)");
+const watchPhone = (tell) => { phone.addEventListener("change", tell); return () => phone.removeEventListener("change", tell); };
+const useSmall = () => useSyncExternalStore(watchPhone, () => phone.matches);
 
 // The heading with the tech logo loop and the buttons under it. Scrolling takes it apart:
 // the heading goes to the top of the screen and the buttons to the bottom.
@@ -56,7 +61,7 @@ export default function GatewaySimple({ active = true, stage }) {
       // A light goes through the word. Each step draws the letters and their glow again, so
       // it takes no more of them than the eye needs, together with the scene's pictures.
       since += dt;
-      if (since > 0.06 && stage.kind === "live" && !stage.holding && !stage.paused) {
+      if (since > 0.06 && stage.kind === "live" && !stage.holding && !stage.behind) {
         shine = (shine + since / 6) % 1;
         since = 0;
         word.current.style.backgroundPosition = `${(shine * 200).toFixed(1)}% 50%`;
@@ -68,6 +73,7 @@ export default function GatewaySimple({ active = true, stage }) {
     return () => { stop(); size.disconnect(); };
   }, [stage]);
 
+  const small = useSmall();
   return <section
     ref={root}
     className={`mg-index${active ? "" : " is-inactive"}${docked ? " is-docked" : ""}`}
@@ -80,8 +86,8 @@ export default function GatewaySimple({ active = true, stage }) {
           logos={TECH_LOGOS}
           speed={active && !docked ? 100 : 0}
           direction="left"
-          logoHeight={48}
-          gap={56}
+          logoHeight={small ? 32 : 48}
+          gap={small ? 40 : 56}
           hoverSpeed={0}
           scaleOnHover
           ariaLabel="Technology stack"

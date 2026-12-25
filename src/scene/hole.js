@@ -7,7 +7,7 @@
 // carried along (how u changes when the pixel moves a little), which gives the size
 // of the pixel on the disc and keeps the fine gas from shimmering.
 import {
-  Break, Fn, If, Loop, PI, abs, atan, cos, cross, dot, exp, float, fract, int, length, log, max, mix,
+  Break, Fn, If, Loop, PI, abs, atan, cos, cross, dot, exp, float, fract, int, length, log, log2, max, mix,
   normalize, pow, screenUV, sign, sin, smoothstep, sqrt, texture, vec2, vec4,
 } from "three/tsl";
 import { foldSky } from "./noise.js";
@@ -150,12 +150,14 @@ export function traceHole({ gas, sky, u, steps = 16, slices = 3 }) {
         const edge = smoothstep(-0.5, 0.5, r.sub(u.inner).div(max(blur, 0.03))).toVar();
         through.assign(mix(float(1), through, edge));
         If(seen.mul(edge).greaterThan(0.002), () => {
-          const near = flow(out.xy.mul(r), r, 7, 0.61, 0.35);
-          const grain = body.div(seen).mul(1.15).add(near.y.mul(1.25)).add(near.z.mul(1.05)).toVar();
+          const near = flow(out.xy.mul(r), r, 5, 0.61, 0.2);
+          // Long grooves that go nearly all the way round, like in Saturn's rings.
+          const groove = gasMap.sample(vec2(atan(out.y, out.x).div(Math.PI * 2).add(u.clock.mul(-0.004)), log(r).mul(0.62))).level(log2(max(blur.div(r).mul(0.62 * 1024), 2.5))).y.sub(0.5).toVar();
+          const grain = body.div(seen).mul(1.35).add(groove.mul(1.5)).add(near.y.mul(0.8)).add(near.z.mul(0.55)).toVar();
           const hot = pow(u.inner.div(r), u.falloff);
-          const rim = exp(r.sub(u.inner).div(-0.3)).mul(1.5).add(1);
+          const rim = exp(r.sub(u.inner).div(-0.35)).mul(1.1).add(1);
           // Clumps are lit from the hot middle, so the side facing it is brighter.
-          const facing = max(float(1).sub(relief.div(seen).mul(2.6)), 0.1);
+          const facing = max(float(1).sub(relief.div(seen).mul(1.7)), 0.15);
           const glow = clear.mul(seen).mul(hot).mul(rim).mul(facing).mul(exp(grain.mul(2.2).sub(0.55))).mul(beam).mul(u.gain).mul(u.disc).toVar();
           light.addAssign(glow.mul(edge).div(glow.mul(4).mul(edge.oneMinus()).add(1))); // half as bright to the eye, see squeeze()
         });

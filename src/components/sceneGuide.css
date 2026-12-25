@@ -1,6 +1,7 @@
 /* The small type around the living scene: chapter marks, facts and the scroll hint. */
 /* Text over a moving picture keeps a soft edge of the ground colour around it. */
 .gateway-page { --scene-halo: 0 0 3px #000, 0 0 7px #000, 0 0 14px #000, 0 0 22px #000; }
+.gateway-page [data-tone="paper"] { --scene-halo: 0 0 3px #e8e8e8, 0 0 7px #e8e8e8, 0 0 14px #e8e8e8, 0 0 22px #e8e8e8; }
 .scene-facts, .scene-rail button {
   font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
   font-size: .6875rem;
@@ -91,9 +92,9 @@
 @media (max-width: 1180px) { .scene-facts { bottom: clamp(78px, 9vw, 104px); } }
 @media (max-width: 720px) {
   .scene-rail { display: none; }
-  .scene-facts { bottom: calc(72px + env(safe-area-inset-bottom)); font-size: .625rem; left: var(--site-gutter); line-height: 1.6; right: auto; text-align: left; }
+  .scene-facts { bottom: calc(68px + env(safe-area-inset-bottom)); font-size: .59rem; left: var(--site-gutter); line-height: 1.6; right: auto; text-align: left; }
   /* In the corner beside Breathing, and out of the way while the numbers are there. */
-  .scene-hint { box-shadow: 0 0 0 5px rgba(0, 0, 0, .5); font-size: .88rem; gap: 9px; left: auto; min-height: 44px; padding: 0 17px 0 13px; right: var(--site-gutter); bottom: calc(18px + env(safe-area-inset-bottom)); transform: none; }
+  .scene-hint { box-shadow: 0 0 0 5px rgba(0, 0, 0, .5); font-size: .78rem; gap: 8px; left: auto; min-height: 40px; padding: 0 15px 0 12px; right: var(--site-gutter); bottom: calc(18px + env(safe-area-inset-bottom)); transform: none; }
   .scene-hint i { display: none; }
   .scene-hint svg { height: 21px; width: 14px; }
   .scene-hint[data-gone], .gateway-page:has(.is-stats-open) .scene-hint { opacity: 0; pointer-events: none; transform: translateY(12px); transition: opacity .2s ease, transform .4s ease, visibility 0s .4s; visibility: hidden; }

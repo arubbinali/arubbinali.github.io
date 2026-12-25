@@ -25,7 +25,7 @@ export function bakeGalaxy(size) {
     const q0 = p.sub(0.5).mul(REACH * 2).toVar();
     // Nothing in a real galaxy is drawn with a compass.
     const warp = vec2(fbm(p, [5, 5], 4, 0.55, 611), fbm(p, [5, 5], 4, 0.55, 641)).toVar();
-    const q = q0.add(warp.mul(length(q0).mul(0.2).add(0.35))).toVar();
+    const q = q0.add(warp.mul(length(q0).mul(0.13).add(0.3))).toVar();
     const r = max(length(q), 0.05).toVar();
     const lnr = log(max(r, 0.5).div(4)).toVar();
     const turn = atan(q.y, q.x).toVar();
@@ -33,8 +33,8 @@ export function bakeGalaxy(size) {
     const wound = vec2(phase.div(TAU), lnr.mul(0.4)).toVar(); // follows the arms
     const loose = vec2(turn.add(lnr.mul(1.1)).div(TAU), lnr.mul(0.4)).toVar(); // nearly square cells, bigger farther out
     const big = fbm(wound, [5, 4], 4, 0.56, 401).toVar();
-    const cloud = fbm(loose.add(warp.mul(0.02)), [17, 7], 7, 0.64, 431).toVar();
-    const cloud2 = fbm(loose.add(vec2(cloud.mul(0.02), cloud.mul(0.013))), [31, 13], 6, 0.66, 451).toVar();
+    const cloud = fbm(loose.add(warp.mul(0.02)), [17, 7], 7, 0.7, 431).toVar();
+    const cloud2 = fbm(loose.add(vec2(cloud.mul(0.02), cloud.mul(0.013))), [31, 13], 6, 0.74, 451).toVar();
 
     // Two great arms, sharp on the inside and trailing off behind, and two torn ones between.
     const sway = big.mul(0.2).add(cloud.mul(0.11)).toVar();
@@ -47,28 +47,31 @@ export function bakeGalaxy(size) {
     const inArms = smoothstep(2.2, 5, r).toVar();
 
     // Clouds of stars: clumps on clumps.
-    const clumps = exp(cloud.mul(3.4).add(cloud2.mul(3.1))).mul(0.62).toVar();
+    const clumps = exp(cloud.mul(3.9).add(cloud2.mul(4.2))).mul(0.56).toVar();
     const fade = smoothstep(REACH - 1, REACH * 0.5, r.add(big.mul(16)).add(cloud.mul(10))).toVar();
     const disc = exp(r.div(-9.5)).mul(fade).toVar();
-    const lit = disc.mul(mix(float(0.62), arms.mul(3.3).mul(clumps).add(clumps.mul(0.14).add(0.05)), inArms)).toVar();
+    const lit = disc.mul(mix(float(0.62), arms.mul(3.9).mul(clumps).add(clumps.mul(0.1).add(0.05)), inArms)).toVar();
 
     // Dust: a lane along the inside of each arm that frays into threads, feathers sweeping
     // back off it, and thin smoke everywhere.
     const nearEdge = (s, wide) => { const d = min(s, float(1).sub(s)); return exp(d.div(wide).pow(2).negate()); };
     const frayed = ridged(loose.add(vec2(cloud.mul(0.05), cloud2.mul(0.022))), [19, 9], 6, 0.66, 491).toVar();
     const threads = ridged(wound.add(vec2(cloud.mul(0.05), cloud2.mul(0.03))), [9, 15], 5, 0.64, 499).toVar();
-    const wide = cloud2.mul(0.11).add(0.055).clamp(0.018, 0.13);
+    const wide = cloud2.mul(0.1).add(0.042).clamp(0.014, 0.1);
     const lane = nearEdge(s1.add(cloud2.mul(0.05)).fract(), wide).mul(strength.mul(0.7).add(0.3)).mul(frayed.mul(1.5).add(0.45))
       .add(nearEdge(s2.add(cloud2.mul(0.08)).fract(), wide.mul(0.8)).mul(frayed.mul(1.7)).mul(smoothstep(8, 14, r)).mul(0.75)).toVar();
     const behind = smoothstep(0.55, 0, s1).add(smoothstep(0.42, 0, s2).mul(0.5)).toVar();
     const feather = pow(max(frayed.mul(0.6).add(threads.mul(0.55)), 0), 2.1).mul(behind).mul(2.2);
-    const smoke = pow(frayed, 2.4).mul(cloud.mul(1.6).add(0.42).max(0)).mul(1.1);
+    const smoke = pow(frayed, 1.9).mul(cloud.mul(1.6).add(0.42).max(0)).mul(1.5);
     const dust = lane.mul(1.2).add(feather).add(smoke).mul(smoothstep(1.2, 4.2, r)).mul(smoothstep(REACH * 0.86, REACH * 0.28, r)).toVar();
 
-    // Star nurseries, like beads on a string just behind the dust.
-    const beads = smoothstep(0.13, 0.36, fbm(loose, [150, 62], 4, 0.62, 521)).mul(smoothstep(-0.05, 0.22, cloud2));
-    const string = exp(s1.sub(0.12).div(0.1).pow(2).negate()).add(exp(s2.sub(0.12).div(0.08).pow(2).negate()).mul(0.6)).mul(inArms);
-    const knots = beads.mul(string).mul(exp(r.div(-19))).mul(fade).mul(1.7);
+    // Star nurseries, like beads on a string just behind the dust. They are the same size
+    // everywhere, near the middle and far out.
+    const even = p.add(warp.mul(0.012)).toVar();
+    const beads = smoothstep(0.1, 0.42, fbm(even, [230, 230], 3, 0.6, 521)).mul(smoothstep(-0.1, 0.14, cloud2)).mul(0.75)
+      .add(smoothstep(0.2, 0.46, fbm(even, [520, 520], 2, 0.6, 547)).mul(smoothstep(-0.16, 0.1, cloud2)));
+    const string = exp(s1.sub(0.13).div(0.13).pow(2).negate()).add(exp(s2.sub(0.13).div(0.1).pow(2).negate()).mul(0.7)).mul(inArms);
+    const knots = beads.mul(string).mul(exp(r.div(-22))).mul(fade).mul(2.4);
     return vec4(clamp(sqrt(max(lit, 0).mul(0.62)), 0, 1), clamp(dust.mul(0.55), 0, 1), clamp(sqrt(max(knots, 0)), 0, 1), clamp(frayed.sub(0.2).mul(0.95), 0, 1));
   })();
   return bake(size, size, fragment);
@@ -145,7 +148,7 @@ export function traceGalaxy({ map, rough, sky, u, steps = 3 }) {
           const far = dot(off, off).sub(deep.mul(deep).mul(float(1).sub(slope.mul(slope)))); // round on the screen
           faint.addAssign(exp(far.mul(-1.5)).mul(pow(float(dice.x.shiftRight(uint(10))).div(4194303), 13)).mul(weight));
         }
-        const crowd = smoothstep(0.36, 0.74, cloud.y.mul(0.55).add(drift.y.mul(0.45))).mul(18).add(1.2);
+        const crowd = smoothstep(0.36, 0.74, cloud.y.mul(0.55).add(drift.y.mul(0.45))).mul(34).add(1.6);
         const soft = exp(drift.y.sub(0.5).mul(1.5).add(cloud.y.sub(0.5).mul(1.15)).add(wisp.z.sub(0.5).mul(0.5))).mul(0.95);
         lumps.assign(mix(float(1), soft, near).mul(faint.mul(crowd).mul(near).add(1)));
       });
@@ -155,11 +158,12 @@ export function traceGalaxy({ map, rough, sky, u, steps = 3 }) {
       const e = vec3(u.eye.x.mul(c).add(u.eye.y.mul(s)), u.eye.y.mul(c).sub(u.eye.x.mul(s)), u.eye.z).mul(flat).toVar();
       const v = normalize(vec3(dir.x.mul(c).add(dir.y.mul(s)), dir.y.mul(c).sub(dir.x.mul(s)), dir.z).mul(flat)).toVar();
       const miss = dot(e, e).sub(dot(e, v).pow(2)).max(0).toVar(); // squared distance at which it passes the centre
-      const heart = pow(miss.div(0.5).add(1), -1.05).mul(1.55).add(pow(miss.div(9).add(1), -1.6).mul(0.42)).toVar();
+      const heart = pow(miss.div(0.32).add(1), -1.05).mul(2.6).add(pow(miss.div(9).add(1), -1.6).mul(0.42)).toVar();
 
       const pass = exp(veil.mul(steep.mul(0.6).add(0.4)).mul(-3.1)).toVar();
       const edge = smoothstep(REACH, REACH * 0.9, r).mul(steep.min(2.6)).mul(share);
-      const stars = select(below, front.mul(0.42).add(back.mul(0.62).mul(pass)).mul(edge).mul(lumps), 0);
+      const even = select(below, front.mul(0.42).add(back.mul(0.62).mul(pass)).mul(edge), 0).toVar();
+      const stars = pow(even, 1.4).mul(1.75).mul(lumps); // the eye of a big telescope: deep gaps, bright arms
       light.assign(stars.mul(0.62).add(heart.mul(pass.mul(0.6).add(0.4))).mul(u.galaxy).mul(u.core));
       clear.assign(mix(float(1), pass, u.galaxy));
     });
