@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FiArrowRight, FiArrowUpRight, FiX } from "react-icons/fi";
 import { placesOf } from "../data/galaxy.mjs";
-import { glideTo } from "../smoothScroll";
+import { holdScroll } from "../smoothScroll";
 import { LENGTH } from "../scene/timeline.js";
 import "./starMap.css";
 
@@ -29,8 +29,8 @@ export function usePlaces() {
   return useMemo(() => placesOf(games), [games]);
 }
 
-// The same pages as plain links, in groups.
-export function PlaceList({ places }) {
+// The same pages as plain links, in groups, like folders. Pointing at one shows where it is.
+export function PlaceList({ places, at, onAt }) {
   const by = (test) => places.filter(test), child = (parent) => by((place) => place.parent === parent);
   const page = (id) => places.find((place) => place.id === id);
   const groups = [
@@ -41,11 +41,25 @@ export function PlaceList({ places }) {
     ["This site", null, by((place) => ["about", "stats", "history"].includes(place.id))],
     ["Coming soon", null, by((place) => place.soon)],
   ];
-  return <div className="place-list">
-    {groups.filter(([, , list]) => list.length).map(([title, head, list]) => <section key={title}>
-      <h3>{head ? <a href={head.route}>{title}</a> : title}</h3>
-      <ul>{list.map((place) => <li key={place.id}>{place.route ? <a href={place.route}>{place.name}</a> : <span>{place.name}</span>}</li>)}</ul>
+  const watch = (id) => ({ onPointerEnter: () => onAt(id), onFocus: () => onAt(id), "data-at": id === at || undefined });
+  return <div className="place-scroll" data-lenis-prevent><div className="place-list" data-pointed={at ? "" : undefined} onPointerLeave={() => onAt(null)} onBlur={() => onAt(null)}>
+    {groups.filter(([, , list]) => list.length).map(([title, head, list], i) => <section key={title} style={{ "--i": i }}
+      data-here={at && (head?.id === at || list.some((place) => place.id === at)) ? "" : undefined}>
+      <h3>{head ? <a href={head.route} {...watch(head.id)}>{title}</a> : title}</h3>
+      <ul>{list.map((place) => <li key={place.id}>{place.route ? <a href={place.route} {...watch(place.id)}>{place.name}</a> : <span {...watch(place.id)}>{place.name}</span>}</li>)}</ul>
     </section>)}
+  </div></div>;
+}
+
+// Where the page you point at is: the folders down to it, its address and what it is.
+function Path({ places, at }) {
+  const place = places.find((one) => one.id === at), way = [];
+  for (let one = place; one; one = places.find((other) => other.id === one.parent)) way.unshift(one);
+  const open = places.filter((one) => one.route).length;
+  return <div className="place-path" aria-hidden="true">
+    <p className="place-way"><span>doaor</span>{way.map((one) => <span key={one.id}>{one.name}</span>)}</p>
+    <p className="place-line">{place ? place.line : `${open} pages`}</p>
+    <p className="place-address">{place ? (place.route ? `doaor.com${place.route}` : "not open yet") : "doaor.com/"}</p>
   </div>;
 }
 
@@ -72,11 +86,12 @@ function StarCard({ place, places, onGo, onClose }) {
 
 // The galaxy as navigation: a button over each named star, its name, the card that opens
 // when the camera has flown there, and the plain list.
-export default function StarMap({ stage, places, onVisit, flat }) {
+export default function StarMap({ stage, places, onVisit, flat, active }) {
   const [here, setHere] = useState(false); // the galaxy is on the screen
   const [hovered, setHovered] = useState(null);
   const [open, setOpen] = useState(null);
   const [listed, setListed] = useState(false);
+  const [at, setAt] = useState(null); // the page pointed at in the list
   const nodes = useRef(new Map()), toggle = useRef(null), root = useRef(null), wish = useRef(0);
   const pointed = hovered || open;
 
@@ -152,7 +167,7 @@ export default function StarMap({ stage, places, onVisit, flat }) {
       const { scene, p } = stage;
       if (scene?.ready && known !== places) { known = places; scene.stars.set(places); scene.visit(null); names.clear(); }
       const now = !stage.paused && (stage.kind === "flat" || (Boolean(scene?.ready) && p > LENGTH - 0.4));
-      if (now !== on) { on = now; solid = null; setHere(now); if (!now) { setOpen(null); setHovered(null); setListed(false); } }
+      if (now !== on) { on = now; solid = null; setHere(now); if (!now) { setOpen(null); setHovered(null); } }
       if (!on || !scene?.ready) return;
       if (p < LENGTH - 0.14) setOpen(null);
       const W = window.innerWidth, H = scene.height;
@@ -188,6 +203,19 @@ export default function StarMap({ stage, places, onVisit, flat }) {
     return () => { document.removeEventListener("keydown", key); document.removeEventListener("pointerdown", press); };
   }, [open, listed, close]);
 
+  // The list lies over the page, which waits below it.
+  useEffect(() => { if (!active) setListed(false); }, [active]);
+  useEffect(() => {
+    if (!listed) return undefined;
+    document.documentElement.classList.add("is-list-open");
+    holdScroll(true);
+    return () => {
+      document.documentElement.classList.remove("is-list-open");
+      setAt(null);
+      if (!document.documentElement.classList.contains("is-scene-locked")) holdScroll(false);
+    };
+  }, [listed]);
+
   const place = places.find((one) => one.id === open);
   return <div className="star-map" data-here={here || undefined} data-visiting={open ? "" : undefined} ref={root}>
     <ul className="star-field" aria-label="Pages of this site" hidden={flat} inert={listed || undefined}>
@@ -204,9 +232,14 @@ export default function StarMap({ stage, places, onVisit, flat }) {
       </li>)}
     </ul>
     <button type="button" className="star-list-toggle" ref={toggle} aria-expanded={listed} aria-controls="star-list"
-      onClick={() => { setOpen(null); setListed((on) => !on); if (!flat && stage.p < LENGTH - 0.2) glideTo(stage.scrollTop(LENGTH), 0.9); }}>
-      {flat ? (listed ? "Close" : "All pages") : listed ? "Back to the stars" : "Show as a list"}</button>
-    <nav className="star-list" id="star-list" aria-label="Pages of this site, as a list" hidden={!listed}><PlaceList places={places} /></nav>
+      onClick={() => { setOpen(null); setListed((on) => !on); }}>
+      <span className="star-list-lines" aria-hidden="true"><i /><i /><i /></span>
+      <span className="star-list-words"><span aria-hidden={listed || undefined}>Directory</span><span aria-hidden={!listed || undefined}>Close</span></span>
+    </button>
+    <nav className="star-list" id="star-list" aria-label="All pages of this site" data-open={listed || undefined} inert={!listed || undefined}>
+      <PlaceList places={places} at={at} onAt={setAt} />
+      <Path places={places} at={at} />
+    </nav>
     {place && <StarCard place={place} places={places} onGo={go} onClose={() => close()} />}
   </div>;
 }

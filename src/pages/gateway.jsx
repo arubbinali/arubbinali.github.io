@@ -139,7 +139,7 @@ export default function Gateway() {
       </Suspense>}
     </div>
 
-    <StarMap stage={stage} places={places} onVisit={setVisiting} flat={kind === "flat"} />
+    <StarMap stage={stage} places={places} onVisit={setVisiting} flat={kind === "flat"} active={mode === "simple"} />
     <SceneGuide stage={stage} />
     <VisitCounter stage={stage} still={kind === "still"} />
   </main>;
