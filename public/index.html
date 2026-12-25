@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
+    <script>
+      // Light or dark, before anything is seen. src/theme/theme.js goes on from here.
+      (function (root) {
+        var ground = "dark";
+        try { if (localStorage.getItem("doaor-light") === "1") ground = "paper"; } catch (error) { /* Storage may be disabled. */ }
+        root.dataset.ground = root.dataset.wish = root.dataset.print = ground;
+      })(document.documentElement);
+    </script>
+    <style>html { background: #000 } html[data-ground="paper"] { background: #f1f1f1 }</style>
     <script type="text/javascript">
       // Single Page Apps for GitHub Pages
       // https://github.com/rafgraph/spa-github-pages
