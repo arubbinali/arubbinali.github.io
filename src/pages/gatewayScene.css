@@ -120,8 +120,10 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
   .mg-index.is-docked :is(.mg-brand-wrap, .mg-dock-cta) { visibility: hidden; }
 }
 
-/* The terminal is the same window as a negative. Only its colours turn back to what they were. */
-html[data-ground="paper"] :is(.mg-terminal, .mg-term-dock) { filter: invert(1) hue-rotate(180deg) brightness(.945) grayscale(0); }
+/* The terminal is the same window as a negative. Only its colours turn back to what they were.
+   On the other pages all of the page is a negative already, so there only the colours turn. */
+html[data-ground="paper"]:has(.gateway-page) :is(.mg-terminal, .mg-term-dock) { filter: invert(1) hue-rotate(180deg) brightness(.945) grayscale(0); }
+html[data-ground="paper"]:not(:has(.gateway-page)) :is(.mg-terminal, .mg-term-dock) { filter: invert(0) hue-rotate(180deg) brightness(1) grayscale(0); }
 
 .theme-toggle.is-gateway {
   animation: gatewayMenuButtonIn 2.8s cubic-bezier(.16, 1, .3, 1) 1s backwards;
@@ -149,4 +151,5 @@ html[data-inked] .mg-mode-indicator { background: var(--tone-ink) !important; }
 .mg-dock-cta .mg-cta-games, .mg-mode-indicator { transition-duration: .45s; }
 :is(.mg-terminal, .mg-term-dock) { filter: invert(0) hue-rotate(0deg) brightness(1) grayscale(0); }
 html[data-inked] :is(.mg-terminal, .mg-term-dock) { filter: invert(0) hue-rotate(0deg) brightness(1) grayscale(1); }
-html[data-ground="paper"][data-inked] :is(.mg-terminal, .mg-term-dock) { filter: invert(1) hue-rotate(180deg) brightness(.945) grayscale(1); }
+html[data-ground="paper"][data-inked]:has(.gateway-page) :is(.mg-terminal, .mg-term-dock) { filter: invert(1) hue-rotate(180deg) brightness(.945) grayscale(1); }
+html[data-ground="paper"][data-inked]:not(:has(.gateway-page)) :is(.mg-terminal, .mg-term-dock) { filter: invert(0) hue-rotate(180deg) brightness(1) grayscale(1); }
