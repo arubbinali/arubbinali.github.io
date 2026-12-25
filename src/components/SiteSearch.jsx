@@ -1,21 +1,26 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { FiSearch } from "react-icons/fi";
-import { CERTIFICATIONS, DOC_GROUPS, LEARNING_GROUPS, PROJECT_ENTRIES, WORKS_PAGES } from "../data/works.mjs";
+import { CERTIFICATIONS, DOC_GROUPS, LEARNING_GROUPS, WORKS_PAGES } from "../data/works.mjs";
 import { isComingSoon } from "../data/comingSoon.mjs";
+import { placesOf } from "../data/places.mjs";
 import { onSectionLink } from "../smoothScroll";
 
 // Everything there is to find: its name, where it is, and what it says.
 const PLACES = [
   ...WORKS_PAGES.map((page) => ({ href: `/works/${page.id}`, name: page.title, where: "My works", text: page.summary })),
-  ...PROJECT_ENTRIES.map((project) => ({ href: `/works/${project.id}`, name: project.title, where: "My works / Projects", text: project.summary })),
+  ...placesOf().filter((place) => place.parent === "projects").map(({ route, name, line }) => ({ href: route, name, where: "My works / Projects", text: line })),
   ...CERTIFICATIONS.map((one) => ({ href: `/works/certifications.html#${one.id}`, name: one.title, where: "My works / Certifications", text: `${one.issuer} ${one.body}` })),
-  ...DOC_GROUPS.map((group) => ({ href: `/works/docs.html#${group.id}`, name: group.title, where: "My works / Docs", text: group.note })),
+  ...DOC_GROUPS.map((group) => ({ href: `/works/docs.html#${group.id}`, name: /^certification/i.test(group.eyebrow) ? `${group.title} notes` : group.title, where: "My works / Docs", text: group.note })),
   ...LEARNING_GROUPS.flatMap((group) => group.items.map(([name]) => ({ href: "/works/learningsources.html", name, where: `My works / Learning Sources / ${group.title}`, text: "" }))),
   { href: "/about", name: "About this space", where: "This site", text: "Who made it, Discord, GitHub, LinkedIn" },
   { href: "/stats", name: "Stats", where: "This site", text: "Views and visits" },
   { href: "/history", name: "Commit history", where: "This site", text: "Every published change on GitHub" },
+  { href: "/games/", name: "Games", where: "This site", text: "Little games that run in your browser" },
 ];
+// The games have their own list, which is only asked for once somebody searches.
+let games = null;
+const askGames = () => (games ||= fetch("/games/games.json").then((answer) => (answer.ok ? answer.json() : [])).then((list) => list.filter((game) => game.ready).map((game) => ({ href: `/games/${game.id}/`, name: game.name, where: "Games", text: game.line }))).catch(() => { games = null; return []; }));
 const IS_APPLE = /mac|iphone|ipad|ipod/i.test(navigator.userAgentData?.platform || navigator.platform || "");
 
 // An icon in the header that unrolls into a field. Ctrl K opens it from anywhere on the page.
@@ -23,8 +28,12 @@ const IS_APPLE = /mac|iphone|ipad|ipod/i.test(navigator.userAgentData?.platform 
 export default function SiteSearch({ light = false }) {
   const [open, setOpen] = useState(false), [words, setWords] = useState("");
   const all = useRef(null), field = useRef(null), icon = useRef(null);
-  const wanted = words.trim().toLowerCase(), [library, setLibrary] = useState(null);
-  useEffect(() => { if (open && !isComingSoon("light")) import("../light/library").then(setLibrary).catch(() => {}); }, [open]);
+  const wanted = words.trim().toLowerCase(), [library, setLibrary] = useState(null), [play, setPlay] = useState([]);
+  useEffect(() => {
+    if (!open) return;
+    askGames().then(setPlay);
+    if (!isComingSoon("light")) import("../light/library").then(setLibrary).catch(() => {});
+  }, [open]);
   const found = useMemo(() => {
     if (!wanted) return [];
     const passages = library?.findInLibrary(wanted) || [];
@@ -35,9 +44,9 @@ export default function SiteSearch({ light = false }) {
       if (at > 0) return /\W/.test(name[at - 1]) ? 2 : 3;
       return `${where} ${text}`.toLowerCase().includes(wanted) ? 4 : 9;
     };
-    const places = PLACES.map((place) => [rank(place), place]).filter(([at]) => at < 9).sort((a, b) => a[0] - b[0]).map(([, place]) => place);
+    const places = [...PLACES, ...play].map((place) => [rank(place), place]).filter(([at]) => at < 9).sort((a, b) => a[0] - b[0]).map(([, place]) => place);
     return (light ? [...passages, ...places] : [...places, ...passages]).slice(0, 9);
-  }, [wanted, library, light]);
+  }, [wanted, library, light, play]);
 
   // At once, so that the field has the focus within the tap: only then phones show their keyboard.
   const unroll = () => { flushSync(() => setOpen(true)); field.current?.focus({ preventScroll: true }); };

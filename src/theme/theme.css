@@ -2,12 +2,14 @@
    negative. Each point becomes 241, the paper, less what it is on black. That is exactly what the
    ink makes of it, so nothing jumps when the page takes over from the ink, and every letter
    keeps its weight. Doing it twice gives back what was there, and so the pictures do. */
-:root { --accent: #00ffee; --accent-glow: rgb(0 255 238 / .3); --negative: invert(1) brightness(.9009) contrast(1.11); }
+:root { --accent: #00ffee; --accent-glow: rgb(0 255 238 / .3); --danger: #f0a0a0; --negative: invert(1) brightness(.9009) contrast(1.11); }
 html[data-ground="paper"] { background: #f1f1f1; scrollbar-color: rgb(0 0 0 / .32) #f1f1f1; }
-html[data-ground="paper"]:not(:has(.gateway-page)) { --accent: #f1777f; --accent-glow: transparent; background: #000; filter: var(--negative); }
+html[data-ground="paper"]:not(:has(.gateway-page)) { --accent: #f1777f; --accent-glow: transparent; --danger: #45cdcd; background: #000; filter: var(--negative); }
 /* Pictures come out of the ink as negatives, and develop. */
 .as-taken { transition: filter 1.1s ease; }
 html[data-print="paper"]:not(:has(.gateway-page)) .as-taken { filter: var(--negative); }
+/* In full screen a picture has left the page, and is no longer a part of its negative. */
+:is(.as-taken:fullscreen, :fullscreen:not(html) .as-taken) { filter: none !important; transition: none; }
 /* What has colours of its own gets them back with half a turn. While the ink is wet they are gone. */
 .in-colour { transition: filter .45s ease; }
 html[data-inked] .in-colour { filter: grayscale(1); }

@@ -9,18 +9,30 @@ const DEMOS = {
 };
 
 const RELEASES = "https://api.github.com/repos/arubbinali/arubbinali.github.io/releases?per_page=20";
+const KEPT = "doaor-downloads", HALF_A_DAY = 432e5;
 let releaseRequest = null;
-// The buttons only appear once the .exe files are actually published.
-function releaseAssets() {
-  releaseRequest ??= fetch(RELEASES).then((response) => (response.ok ? response.json() : [])).then((releases) => releases.find((release) => release.tag_name === "desktop-apps")?.assets || []).catch(() => []);
-  return releaseRequest;
+// The buttons only appear once the .exe files are actually published. GitHub answers sixty times
+// an hour, so its answer is kept for half a day, and an old one is better than none.
+async function askForReleases() {
+  let kept = null;
+  try { kept = JSON.parse(window.localStorage.getItem(KEPT)); } catch { /* closed, or something else in there */ }
+  if (kept && Date.now() - kept.at < HALF_A_DAY) return kept.files;
+  try {
+    const answer = await fetch(RELEASES);
+    if (!answer.ok) return kept?.files || [];
+    const assets = (await answer.json()).find((release) => release.tag_name === "desktop-apps")?.assets || [];
+    const files = assets.map(({ name, size, browser_download_url: url }) => ({ name, size, url }));
+    try { window.localStorage.setItem(KEPT, JSON.stringify({ at: Date.now(), files })); } catch { /* then it asks again next time */ }
+    return files;
+  } catch { return kept?.files || []; }
 }
+const releaseAssets = () => (releaseRequest ??= askForReleases());
 
 export function DesktopDownload({ file }) {
   const [asset, setAsset] = useState(null);
   useEffect(() => { let live = true; releaseAssets().then((assets) => { if (live) setAsset(assets.find((item) => item.name === file) || null); }); return () => { live = false; }; }, [file]);
   if (!asset) return null;
-  return <a className="pill" href={asset.browser_download_url}><FiDownload aria-hidden="true" />Download for Windows ({Math.round(asset.size / 1048576)} MB)</a>;
+  return <a className="pill" href={asset.url}><FiDownload aria-hidden="true" />Download for Windows ({Math.round(asset.size / 1048576)} MB)</a>;
 }
 
 class DemoBoundary extends Component {
