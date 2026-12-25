@@ -2,8 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { FiSearch } from "react-icons/fi";
 import { CERTIFICATIONS, DOC_GROUPS, LEARNING_GROUPS, WORKS_PAGES } from "../data/works.mjs";
-import { isComingSoon } from "../data/comingSoon.mjs";
-import { placesOf } from "../data/places.mjs";
+import { lockedPlaces, placesOf } from "../data/places.mjs";
+import Lock from "../locks/Lock";
+import { useLocks } from "../locks/locks";
 import { onSectionLink } from "../smoothScroll";
 
 // Everything there is to find: its name, where it is, and what it says.
@@ -17,6 +18,7 @@ const PLACES = [
   { href: "/stats", name: "Stats", where: "This site", text: "Views and visits" },
   { href: "/history", name: "Commit history", where: "This site", text: "Every published change on GitHub" },
   { href: "/games/", name: "Games", where: "This site", text: "Little games that run in your browser" },
+  ...lockedPlaces().map(({ route, name, line }) => ({ href: route, name, where: "This site", text: line, locked: true })),
 ];
 // The games have their own list, which is only asked for once somebody searches.
 let games = null;
@@ -26,14 +28,14 @@ const IS_APPLE = /mac|iphone|ipad|ipod/i.test(navigator.userAgentData?.platform 
 // An icon in the header that unrolls into a field. Ctrl K opens it from anywhere on the page.
 // In Light its texts come first, down to the single passage.
 export default function SiteSearch({ light = false }) {
-  const [open, setOpen] = useState(false), [words, setWords] = useState("");
+  const [open, setOpen] = useState(false), [words, setWords] = useState(""), unlocked = useLocks().open;
   const all = useRef(null), field = useRef(null), icon = useRef(null);
   const wanted = words.trim().toLowerCase(), [library, setLibrary] = useState(null), [play, setPlay] = useState([]);
   useEffect(() => {
     if (!open) return;
     askGames().then(setPlay);
-    if (!isComingSoon("light")) import("../light/library").then(setLibrary).catch(() => {});
-  }, [open]);
+    if (unlocked) import("../light/library").then(setLibrary).catch(() => {});
+  }, [open, unlocked]);
   const found = useMemo(() => {
     if (!wanted) return [];
     const passages = library?.findInLibrary(wanted) || [];
@@ -95,7 +97,7 @@ export default function SiteSearch({ light = false }) {
     </div>
     <span className="site-search-status" role="status">{open && wanted ? `${found.length} found` : ""}</span>
     {open && wanted && <div className="site-search-found" data-lenis-prevent>
-      {found.map((place) => <a key={place.href + place.name} href={place.href} onClick={go}><strong>{place.name}</strong>{place.line && <em>{place.line}</em>}<span>{place.where}</span></a>)}
+      {found.map((place) => <a key={place.href + place.name} href={place.href} onClick={go}><strong>{place.name}{place.locked && <Lock open={unlocked} label={unlocked ? undefined : "locked"} />}</strong>{place.line && <em>{place.line}</em>}<span>{place.where}</span></a>)}
       {!found.length && <p>Nothing on this site matches that.</p>}
     </div>}
   </div>;

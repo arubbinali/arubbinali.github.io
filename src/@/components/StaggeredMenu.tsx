@@ -5,8 +5,8 @@ export interface StaggeredMenuItem {
   label: string;
   ariaLabel: string;
   link: string;
-  /** Listed but not open yet: hovering says so and clicking does nothing. */
-  soon?: boolean;
+  /** A sign behind the name, such as the lock of a page that needs the password. */
+  mark?: React.ReactNode;
 }
 export interface StaggeredMenuSocialItem {
   label: string;
@@ -30,14 +30,6 @@ export interface StaggeredMenuProps {
   onMenuOpen?: () => void;
   onMenuClose?: () => void;
 }
-
-// Touch screens have no hover, so a tap shows "Coming soon" for a moment.
-const peekSoon = (event: React.MouseEvent<HTMLButtonElement>) => {
-  const item = event.currentTarget;
-  window.clearTimeout(Number(item.dataset.peek));
-  item.classList.add('is-peeked');
-  item.dataset.peek = String(window.setTimeout(() => item.classList.remove('is-peeked'), 1600));
-};
 
 export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
   position = 'right',
@@ -582,31 +574,16 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
               {items && items.length ? (
                 items.map((it, idx) => (
                   <li className="sm-panel-itemWrap relative overflow-hidden leading-none" key={it.label + idx}>
-                    {it.soon ? <button
-                      type="button"
-                      className="sm-panel-item is-soon"
-                      aria-label={`${it.label}, coming soon`}
-                      aria-disabled="true"
-                      data-index={idx + 1}
-                      onClick={peekSoon}
-                    >
-                      <span className="sm-soon-front">
-                        <span className="sm-panel-itemLabel">
-                          {it.label}
-                          <svg className="sm-soon-lock" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-                        </span>
-                      </span>
-                      <span className="sm-soon-back" aria-hidden="true">Coming soon</span>
-                    </button> : <a
+                    <a
                       className="sm-panel-item relative text-black font-semibold text-[4rem] cursor-pointer leading-none tracking-[-2px] uppercase transition-[background,color] duration-150 ease-linear inline-block no-underline pr-[1.4em]"
                       href={it.link}
                       aria-label={it.ariaLabel}
                       data-index={idx + 1}
                     >
                       <span className="sm-panel-itemLabel inline-block [transform-origin:50%_100%] will-change-transform">
-                        {it.label}
+                        {it.label}{it.mark}
                       </span>
-                    </a>}
+                    </a>
                   </li>
                 ))
               ) : (

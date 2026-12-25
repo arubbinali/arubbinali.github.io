@@ -6,7 +6,8 @@ import ScrollBar from "./ScrollBar";
 import SiteSearch from "./SiteSearch";
 import SiteSky from "./SiteSky";
 import SiteTabs from "./SiteTabs";
-import { lockedSection } from "../data/comingSoon.mjs";
+import { lockOf } from "../data/locks.mjs";
+import { useLocks } from "../locks/locks";
 import "../pages/gateway.css";
 import "./page.css";
 
@@ -18,9 +19,9 @@ export const isInner = (path) => Boolean(pageOf(path));
 // What all pages but the main one share: the clouds and the header. They lie above the routes, so
 // they stay where they are while one page turns into another.
 export default function SiteFrame() {
-  const path = useLocation().pathname.replace(/\/+$/, "") || "/", page = pageOf(path);
+  const path = useLocation().pathname.replace(/\/+$/, "") || "/", page = pageOf(path), { open } = useLocks();
   if (!page) return null;
-  const light = page[1] === "light" && !lockedSection(path);
+  const light = page[1] === "light" && (open || !lockOf(path));
   return <div className="site-frame">
     <SiteSky lamp={light && page[0] === "/main" ? "strong" : "soft"} />
     <div className="site-frame-shade" aria-hidden="true" />

@@ -32,6 +32,8 @@ export const SITE = [
   { id: "software", label: "Software", route: "/software", pages: [] },
   { id: "stats", label: "Stats", route: "/stats", pages: [] },
   { id: "about", label: "About", route: "/about", pages: [] },
+  { id: "notes", label: "Notes", route: "/notes", pages: [] },
+  { id: "trl", label: "TRL", route: "/trl", pages: [] },
 ];
 
 // Facts the terminal can print about the person behind the site. They repeat

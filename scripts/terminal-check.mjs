@@ -5,20 +5,21 @@ import {
   helpFor, helpTable, makeSections, runCommand, suggestFor, treeLines,
 } from "../src/terminal/engine.mjs";
 
-import { isComingSoon, lockedSection } from "../src/data/comingSoon.mjs";
+import { LOCKED, isLocked, lockOf } from "../src/data/locks.mjs";
 
 const THEMES = ["windows", "mac"];
-const SOON = /is coming soon/;
 const DESCRIPTIONS = {
   light: "Notes, reflection, and reminders worth returning to.",
   works: "Projects, docs, certifications, and learning sources.",
   software: "A desktop workspace designed around returning.",
   stats: "A live record of visits and page activity.",
   about: "A little context behind this space and its maker.",
+  notes: "Notes, with verses in the language you choose.",
+  trl: "A workspace of widgets.",
 };
 const sections = makeSections(Object.entries(DESCRIPTIONS).map(([id, description]) => ({ id, description })));
 const ENV = {
-  site: "doaor.com", sections: 5, react: "19.2.0", os: "Windows", browser: "Chrome 143",
+  site: "doaor.com", sections: 7, react: "19.2.0", os: "Windows", browser: "Chrome 143",
   theme: "windows", resolution: "1440x900", uptime: "42s",
 };
 
@@ -34,7 +35,7 @@ const textOf = (entry) => {
 const isError = (text) => /not recognized|command not found|No such file or directory|cannot find the file/i.test(text);
 
 const run = (theme, raw, patch = {}) => runCommand(
-  { theme, path: null, sections, history: ["help"], ...patch },
+  { theme, path: null, sections, history: ["help"], open: true, ...patch },
   raw,
   { env: ENV },
 );
@@ -71,18 +72,20 @@ for (const theme of THEMES) {
   record(isError(result.entries.map(textOf).join("\n")), `${theme}: help for unknown command`, "");
 }
 
-// 4. tree prints every real route.
-const tree = treeLines(sections).join("\n");
-for (const section of SITE) {
-  record(isComingSoon(section.id) ? !tree.includes(section.route) && /coming soon/.test(tree) : tree.includes(section.route), `tree lists ${section.route}`, "");
-  if (!isComingSoon(section.id)) for (const page of section.pages) record(tree.includes(page.route), `tree lists ${page.route}`, "");
-  record(tree.includes(section.id), `tree names ${section.id}`, "");
+// 4. tree prints every real route, and what is inside a locked one only once it is open.
+for (const open of [true, false]) {
+  const tree = treeLines(sections, open).join("\n");
+  for (const section of SITE) {
+    const shut = !open && isLocked(section.id);
+    record(tree.includes(section.route) && tree.includes(section.id), `tree lists ${section.route}`, "");
+    record(new RegExp(`${section.route}  locked`).test(tree) === shut, `tree marks ${section.id} (${open ? "open" : "locked"})`, "");
+    for (const page of section.pages) record(tree.includes(page.route) !== shut, `tree and ${page.route} (${open ? "open" : "locked"})`, "");
+  }
 }
 
 // 5. cat/type print each section's own description.
 for (const theme of THEMES) {
   for (const [id, description] of Object.entries(DESCRIPTIONS)) {
-    if (isComingSoon(id)) { record(SOON.test(run(theme, `cat ${id}`).entries.map(textOf).join("")), `${theme}: cat ${id} is coming soon`, ""); continue; }
     record(run(theme, `cat ${id}`).entries.map(textOf).join("") === description, `${theme}: cat ${id}`, "");
     record(run(theme, `type ${id}`).entries.map(textOf).join("") === description, `${theme}: type ${id}`, "");
   }
@@ -92,15 +95,20 @@ for (const theme of THEMES) {
 
 // 6. cd + ls + open work inside each section, and the prompt path follows.
 for (const theme of THEMES) {
-  // Locked sections: every way in says so, and none of them navigates.
-  for (const section of SITE.filter((item) => isComingSoon(item.id))) {
-    const ways = [section.id, section.label, `cd ${section.id}`, `open ${section.id}`, `start ${section.id}`, ...section.pages.flatMap((page) => [`open ${page.id}`, `open ${page.route.split("/").pop()}`])];
-    for (const way of ways) {
-      const result = run(theme, way);
-      record(SOON.test(result.entries.map(textOf).join("")) && !result.effect && !result.patch, `${theme}: "${way}" is coming soon`, JSON.stringify(result));
+  // Locked sections: every way in asks for the password first, and knows where to go after it.
+  for (const section of SITE.filter((item) => isLocked(item.id))) {
+    const ways = [[section.id, section.route], [section.label, section.route], [`cd ${section.id}`], [`open ${section.id}`, section.route], [`start ${section.id}`, section.route], ...section.pages.map((page) => [`open ${page.id}`, page.route])];
+    for (const [way, route] of ways) {
+      const { effect, patch, entries } = run(theme, way, { open: false });
+      record(effect?.type === "ask" && effect.id === section.id && effect.route === route && !patch && !entries.length, `${theme}: "${way}" asks for the password`, JSON.stringify(effect));
     }
+    record(run(theme, `cd ${section.id}`, { open: false }).effect?.path === section.id, `${theme}: cd ${section.id} goes in after it`, "");
   }
-  for (const section of SITE.filter((item) => !isComingSoon(item.id))) {
+  record(run(theme, "unlock", { open: false }).effect?.type === "ask", `${theme}: unlock asks`, "");
+  record(!run(theme, "unlock").effect, `${theme}: unlock says when nothing is locked`, "");
+  record(run(theme, "lock").effect?.type === "lock" && !run(theme, "lock", { open: false }).effect, `${theme}: lock`, "");
+  record(run(theme, "lock", { path: "light" }).patch?.path === null, `${theme}: lock leaves a locked place`, "");
+  for (const section of SITE) {
     const moved = run(theme, `cd ${section.id}`);
     record(moved.patch?.path === section.id, `${theme}: cd ${section.id}`, JSON.stringify(moved.patch));
     const listed = run(theme, "ls", { path: section.id }).entries.map(textOf).join(" ");
@@ -112,7 +120,7 @@ for (const theme of THEMES) {
     const home = run(theme, "cd ..", { path: section.id });
     record(home.patch?.path === null, `${theme}: cd .. from ${section.id}`, "");
   }
-  for (const section of SITE.filter((item) => !isComingSoon(item.id))) {
+  for (const section of SITE) {
     const opened = run(theme, `open ${section.id}`);
     record(opened.effect?.route === section.route, `${theme}: open ${section.id}`, "");
   }
@@ -169,10 +177,10 @@ for (const theme of THEMES) {
   for (const cert of PROFILE.certifications) record(text("certs").includes(cert.title), `${theme}: certs lists ${cert.title}`, "");
   for (const [label, value] of [...PROFILE.skills, ...PROFILE.contact]) record(`${text("skills")}\n${text("contact")}`.includes(value), `${theme}: prints ${label}`, "");
   const routes = SITE.flatMap((section) => [section.route, ...section.pages.map((page) => page.route)]);
-  for (const [command, path] of [["help", null], ["ls", null], ["ls", "works"], ["tree", null], ["bio", null], ["projects", null], ["projcts", null]]) {
-    for (const segment of run(theme, command, { path }).entries.flatMap((entry) => entry.segments || [])) {
-      if (segment.run) record(!isError(run(theme, segment.run, { path }).entries.map(textOf).join("\n")), `${theme}: ${command} link "${segment.run}"`, "");
-      if (segment.route) record(routes.includes(segment.route) && !lockedSection(segment.route), `${theme}: ${command} route ${segment.route}`, "");
+  for (const open of [true, false]) for (const [command, path] of [["help", null], ["ls", null], ["ls", "works"], ["tree", null], ["bio", null], ["projects", null], ["projcts", null]]) {
+    for (const segment of run(theme, command, { path, open }).entries.flatMap((entry) => entry.segments || [])) {
+      if (segment.run) record(!isError(run(theme, segment.run, { path, open }).entries.map(textOf).join("\n")), `${theme}: ${command} link "${segment.run}"`, "");
+      if (segment.route) record(routes.includes(segment.route) && (open || !lockOf(segment.route)), `${theme}: ${command} route ${segment.route}`, "");
     }
   }
   record(/Did you mean projects/.test(run(theme, "projcts").entries.map(textOf).join("\n")), `${theme}: suggests projects`, "");
@@ -183,6 +191,10 @@ record(suggestFor("proj") === "ects", "suggestion completes a command", suggestF
 record(suggestFor("open ma") === "thlab", "suggestion completes a project", suggestFor("open ma"));
 record(suggestFor("the", ["theme mac"]) === "me mac", "suggestion prefers history", "");
 record(suggestFor("") === "" && suggestFor("open ") === "", "no suggestion on an empty word", "");
+
+// 14. What is locked, and what is not.
+for (const [address, id] of [["/main", "light"], ["/light", "light"], ["/light/", "light"], ["/light/signs", "light"], ["/software", "software"], ["/software/", "software"], ["/notes", "notes"], ["/trl", "trl"], ["/", null], ["/works/", null], ["/works/projects.html", null], ["/lightning", null], ["/mainly", null], ["/stats", null]]) record(lockOf(address) === id, `lock of ${address}`, String(lockOf(address)));
+record(LOCKED.length === 4, "four locked pages", "");
 
 const failed = results.filter((item) => !item.ok);
 results.forEach((item) => {

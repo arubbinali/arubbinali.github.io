@@ -12,8 +12,9 @@ import { installRoutePrefetch } from "./routePrefetch";
 import { jumpTo, setSmoothScroll } from "./smoothScroll";
 import SiteFrame, { isInner } from "./components/SiteFrame";
 import SiteTerminal from "./components/SiteTerminal";
-import ComingSoon from "./pages/comingSoon";
-import { isComingSoon, lockedSection } from "./data/comingSoon.mjs";
+import LockGate from "./locks/LockGate";
+import { askFor, isOpen, useLocks } from "./locks/locks";
+import { lockName, lockOf } from "./data/locks.mjs";
 
 const Main = lazy(() => import("./pages/main"));
 const Light = lazy(() => import("./pages/light"));
@@ -54,6 +55,13 @@ function SitePageTransition() {
       event.stopPropagation();
       if (transitioning.current) return;
 
+      // A locked page is asked for right here, over the page one is on.
+      if (lockOf(destination.pathname) && !isOpen() && !lockOf(current.pathname)) {
+        const box = anchor.getBoundingClientRect(), pressed = event.detail > 0;
+        askFor(`${destination.pathname}${destination.search}${destination.hash}`, pressed ? { x: event.clientX, y: event.clientY } : { x: box.left + box.width / 2, y: box.top + box.height / 2 });
+        return;
+      }
+
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         navigateRef.current(`${destination.pathname}${destination.search}${destination.hash}`, { state: { skipIntro: true } });
         return;
@@ -85,6 +93,13 @@ function SitePageTransition() {
   return <div className={`site-page-transition ${active ? "is-active" : ""}`} aria-hidden="true" />;
 }
 
+// A page behind the password. Until that is known there is only the lock: src/locks/LockGate.jsx.
+function Locked({ children }) {
+  const id = lockOf(useLocation().pathname), shut = !useLocks().open && id;
+  useEffect(() => { if (shut) document.title = `${lockName(shut)} | doaor`; }, [shut]);
+  return shut ? <main className="page is-locked" id="top" /> : <Suspense fallback={null}>{children}</Suspense>;
+}
+
 function AnimatedRoutes() {
   const location = useLocation();
   return (
@@ -92,17 +107,17 @@ function AnimatedRoutes() {
     <div className="route-stage" key={location.pathname.replace(/^(\/light\/signs)\/.*/, "$1")}>
       <Routes location={location}>
         <Route path="/" element={<Gateway />} />
-        <Route path="/main" element={isComingSoon("light") ? <ComingSoon title="Light" /> : <Suspense fallback={null}><Main /></Suspense>} />
+        <Route path="/main" element={<Locked><Main /></Locked>} />
         <Route path="/resume" element={<Navigate to="/" replace />} />
-        <Route path="/notes" element={<Notes />} />
-        <Route path="/light/*" element={isComingSoon("light") ? <ComingSoon title="Light" /> : <Suspense fallback={null}><Light /></Suspense>} />
+        <Route path="/notes" element={<Locked><Notes /></Locked>} />
+        <Route path="/light/*" element={<Locked><Light /></Locked>} />
         <Route path="/about" element={<About />} />
         <Route path="/history" element={<History />} />
-        <Route path="/software" element={isComingSoon("software") ? <ComingSoon title="Software" /> : <Suspense fallback={null}><SoftwarePage /></Suspense>} />
+        <Route path="/software" element={<Locked><SoftwarePage /></Locked>} />
         <Route path="/stats" element={<Suspense fallback={null}><StatsPage /></Suspense>} />
         <Route path="/works/*" element={<Works />} />
         <Route path="/d/*" element={<Navigate to="/works/" replace />} />
-        <Route path="/trl" element={<Suspense fallback={null}><TRLPage /></Suspense>} />
+        <Route path="/trl" element={<Locked><TRLPage /></Locked>} />
         <Route path="*" element={<Gateway />} />
       </Routes>
     </div>
@@ -113,7 +128,6 @@ function FirstVisitIntro() {
   const location = useLocation();
   const [playing, setPlaying] = useState(() => {
     if (["/", "/software", "/stats", "/about"].includes(location.pathname.replace(/\/+$/, '') || '/')) return false;
-    if (lockedSection(location.pathname)) return false;
     if (location.pathname === "/old" || location.pathname.startsWith("/old/")) return false;
     if (window.sessionStorage.getItem("doaor-intro-seen") === "true") return false;
     window.sessionStorage.setItem("doaor-intro-seen", "true");
@@ -172,6 +186,7 @@ function App() {
       <SitePageTransition />
       <FirstVisitIntro />
       <AnimatedRoutes />
+      <LockGate />
       <SiteTerminal />
     </Router>
   );

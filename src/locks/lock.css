@@ -1,0 +1,5 @@
+.lock { flex: none; height: .86em; overflow: visible; width: .86em; }
+.lock-bow { transform-origin: 16px 11px; transition: transform .6s cubic-bezier(.3, 1.7, .5, 1); }
+:is(a, button):is(:hover, :focus-visible) > .lock .lock-bow, :is(a, button):is(:hover, :focus-visible) :is(span, strong) > .lock .lock-bow { transform: translateY(-1.7px); }
+.lock[data-open] .lock-bow { transform: translateY(-1.6px) rotate(22deg); }
+@media (prefers-reduced-motion: reduce) { .lock-bow { transition: none; } }

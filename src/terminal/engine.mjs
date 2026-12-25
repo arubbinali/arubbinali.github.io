@@ -1,6 +1,6 @@
 // Pure terminal engine: no React, no DOM. The component renders what this
 // returns, and scripts/terminal-check.mjs runs every command in both themes.
-import { isComingSoon, lockedSection } from "../data/comingSoon.mjs";
+import { isLocked, lockName, lockOf } from "../data/locks.mjs";
 import { PROFILE, SITE } from "./site.mjs";
 
 export { PROFILE, SITE };
@@ -63,6 +63,8 @@ export const COMMANDS = [
   { name: "open", aliases: ["start"], group: "site", usage: "open <page> | start <page>", example: "open stats", description: "open a section, page or project" },
   { name: "cat", aliases: ["type"], group: "site", usage: "cat <section> | type <section>", example: "cat works", description: "print a section's one-line description" },
   { name: "tree", aliases: [], group: "site", usage: "tree", example: "tree", description: "print the site map of real routes" },
+  { name: "unlock", aliases: [], group: "site", usage: "unlock", example: "unlock", description: "enter the password for the locked pages" },
+  { name: "lock", aliases: [], group: "site", usage: "lock", example: "lock", description: "lock them again" },
   { name: "history", aliases: [], group: "window", usage: "history", example: "history", description: "list the commands typed in this tab" },
   { name: "clear", aliases: ["cls"], group: "window", usage: "clear | cls", example: "clear", description: "clear the screen (Ctrl+L)" },
   { name: "whoami", aliases: [], group: "system", usage: "whoami", example: "whoami", description: "print the current user" },
@@ -161,13 +163,13 @@ export function helpFor(name) {
   return [`usage:   ${command.usage}`, `example: ${command.example}`, command.description];
 }
 
-export function treeLines(sections = SITE) {
+export function treeLines(sections = SITE, open = false) {
   const lines = ["doaor"];
   sections.forEach((section, sectionIndex) => {
     const last = sectionIndex === sections.length - 1;
-    const soon = isComingSoon(section.id);
-    lines.push(`${`${last ? "└── " : "├── "}${section.id}/`.padEnd(30)}${soon ? "coming soon" : section.route}`);
-    if (soon) return;
+    const shut = !open && isLocked(section.id);
+    lines.push(`${`${last ? "└── " : "├── "}${section.id}/`.padEnd(30)}${section.route}${shut ? "  locked" : ""}`);
+    if (shut) return;
     section.pages.forEach((page, pageIndex) => {
       const branch = `${last ? "    " : "│   "}${pageIndex === section.pages.length - 1 ? "└── " : "├── "}`;
       lines.push(`${`${branch}${page.title}`.padEnd(30)}${page.route}`);
@@ -177,14 +179,11 @@ export function treeLines(sections = SITE) {
 }
 
 // The same tree with every name clickable; routes sit in their own column.
-export function treeEntries(sections = SITE) {
-  return treeLines(sections).map((line) => {
-    const match = line.match(/^([\u2502\u251c\u2514\u2500 ]*)(.*?)(\s{2,})(\/\S*)$/);
-    if (!match) {
-      const soon = line.match(/^(.*?\S)(\s{2,}coming soon)$/);
-      return soon ? { segments: [{ text: soon[1], tone: "soon" }, { text: "  coming soon", tone: "soon" }] } : { text: line };
-    }
-    return { segments: [{ text: match[1] }, { text: match[2], route: match[4] }, { text: `${match[3]}${match[4]}`, tone: "route" }] };
+export function treeEntries(sections = SITE, open = false) {
+  return treeLines(sections, open).map((line) => {
+    const match = line.match(/^([\u2502\u251c\u2514\u2500 ]*)(.*?)(\s{2,})(\/\S*)(\s{2}locked)?$/);
+    if (!match) return { text: line };
+    return { segments: [{ text: match[1] }, { text: match[2], ...(match[5] ? { run: `open ${match[2].replace(/\/$/, "")}` } : { route: match[4] }) }, { text: `${match[3]}${match[4]}${match[5] || ""}`, tone: "route" }] };
   });
 }
 
@@ -262,9 +261,10 @@ export function neofetchInfo(env = {}) {
 const pad2 = (value) => String(value).padStart(2, "0");
 
 // Folders with pages open in place; everything else opens its page.
-const itemLink = (item, section) => ({ text: item.id, run: !section && item.pages && item.pages.length && !isComingSoon(item.id) ? `cd ${item.id}` : `open ${item.id}` });
+const itemLink = (item, section, open) => ({ text: item.id, run: !section && item.pages && item.pages.length && (open || !isLocked(item.id)) ? `cd ${item.id}` : `open ${item.id}` });
+const mark = (item, section, open) => (!section && !open && isLocked(item.id) ? [{ text: "  locked", tone: "soon" }] : []);
 
-function windowsListing(sections, path) {
+function windowsListing(sections, path, open) {
   const section = sections.find((item) => item.id === path);
   const items = section ? section.pages : sections;
   const now = new Date();
@@ -276,21 +276,22 @@ function windowsListing(sections, path) {
     "",
     ` Directory of ${pathFor("windows", path)}`,
     "",
-    ...items.map((item) => ({ segments: [{ text: `${day}  ${clock}    <DIR>          ` }, itemLink(item, section), ...(isComingSoon(item.id) ? [{ text: "  coming soon", tone: "soon" }] : [])] })),
+    ...items.map((item) => ({ segments: [{ text: `${day}  ${clock}    <DIR>          ` }, itemLink(item, section, open), ...mark(item, section, open)] })),
     "",
     `               ${items.length} Dir(s)   0 bytes free`,
   ];
   return rows.map((item) => (typeof item === "string" ? { text: item, tone: "out" } : item));
 }
 
-function macListing(sections, path) {
+function macListing(sections, path, open) {
   const section = sections.find((item) => item.id === path);
   const items = section ? section.pages : sections;
   if (!items.length) return [];
-  return [{ segments: items.flatMap((item, index) => [...(index ? [{ text: "   " }] : []), itemLink(item, section)]), tone: "dir" }];
+  return [{ segments: items.flatMap((item, index) => [...(index ? [{ text: "   " }] : []), itemLink(item, section, open)]), tone: "dir" }];
 }
 
-// Returns { entries, patch, effect }. The caller owns tabs, theme and routing.
+// Returns { entries, patch, effect }. The caller owns tabs, theme, routing and the password:
+// `state.open` says whether the locked pages are open, and the effect "ask" wants them to be.
 export function runCommand(state, raw, options = {}) {
   const theme = state.theme === "mac" ? "mac" : "windows";
   const sections = state.sections && state.sections.length ? state.sections : SITE;
@@ -305,7 +306,8 @@ export function runCommand(state, raw, options = {}) {
     const match = closest(word, words);
     if (match) entries.push({ segments: [{ text: "Did you mean " }, { text: `${before}${match}`, run: `${before}${match}` }, { text: "?" }], tone: "muted" });
   };
-  const comingSoon = (id) => push(`${(sections.find((section) => section.id === id) || { label: id }).label} is coming soon. It isn't open yet.`, "hint");
+  const shut = (route) => !state.open && lockOf(route);
+  const ask = (id, then = {}) => ({ entries, effect: { type: "ask", id, name: lockName(id), ...then }, patch: null });
   const missing = (name, kind) => {
     push(theme === "mac"
       ? `${kind}: ${name}: No such file or directory`
@@ -371,7 +373,7 @@ export function runCommand(state, raw, options = {}) {
   }
 
   if (name === "ls" || name === "dir") {
-    const listing = theme === "mac" ? macListing(sections, path) : windowsListing(sections, path);
+    const listing = theme === "mac" ? macListing(sections, path, state.open) : windowsListing(sections, path, state.open);
     listing.forEach((item) => entries.push(item));
     return { entries, effect: null, patch: null };
   }
@@ -382,7 +384,7 @@ export function runCommand(state, raw, options = {}) {
     }
     if (argument === ".") return { entries, effect: null, patch: null };
     const section = findSection(sections, argument);
-    if (section && isComingSoon(section.id)) { comingSoon(section.id); return { entries, effect: null, patch: null }; }
+    if (section && shut(section.route)) return ask(section.id, { path: section.id });
     if (section) return { entries, effect: null, patch: { path: section.id } };
     missing(argument, "cd");
     return { entries, effect: null, patch: null };
@@ -405,7 +407,7 @@ export function runCommand(state, raw, options = {}) {
     const page = nearby || (!here ? (findPageAny(sections, argument) || {}).page : null);
     const section = findSection(sections, argument);
     const target = nearby || (!here ? section : null) || page || section || findProject(args.join(" "));
-    if (target && lockedSection(target.route)) { comingSoon(lockedSection(target.route)); return { entries, effect: null, patch: null }; }
+    if (target && shut(target.route)) return ask(shut(target.route), { route: target.route });
     if (target) {
       push(`opening ${target.route}…`, "hint");
       return { entries, effect: { type: "navigate", route: target.route }, patch: null };
@@ -424,14 +426,24 @@ export function runCommand(state, raw, options = {}) {
       missing(argument, name);
       return { entries, effect: null, patch: null };
     }
-    if (isComingSoon(section.id)) { comingSoon(section.id); return { entries, effect: null, patch: null }; }
     push(section.description || `${section.label} has no description yet.`, section.description ? "out" : "muted");
     return { entries, effect: null, patch: null };
   }
 
   if (name === "tree") {
-    treeEntries(sections).forEach((item) => entries.push(item));
+    treeEntries(sections, state.open).forEach((item) => entries.push(item));
     return { entries, effect: null, patch: null };
+  }
+
+  if (name === "unlock") {
+    if (!state.open) return ask(null);
+    push("The locked pages are open already. Type lock to lock them again.", "muted");
+    return { entries, effect: null, patch: null };
+  }
+
+  if (name === "lock") {
+    push(state.open ? "Locked. The pages need the password again." : "They are locked already.", state.open ? "hint" : "muted");
+    return { entries, effect: state.open ? { type: "lock" } : null, patch: state.open && isLocked(path) ? { path: null } : null };
   }
 
   if (name === "history") {
@@ -491,7 +503,7 @@ export function runCommand(state, raw, options = {}) {
   }
 
   const bare = findSection(sections, name) || findProject(trimmed);
-  if (bare && lockedSection(bare.route)) { comingSoon(lockedSection(bare.route)); return { entries, effect: null, patch: null }; }
+  if (bare && shut(bare.route)) return ask(shut(bare.route), { route: bare.route });
   if (bare) {
     push(`opening ${bare.route}…`, "hint");
     return { entries, effect: { type: "navigate", route: bare.route }, patch: null };

@@ -722,6 +722,7 @@
 /* The real input stays focusable but invisible: typing renders in the prompt line.
    It sits outside the scrolling output, on the prompt line at the bottom of the
    terminal body, so focusing or typing in it cannot scroll the scrollback. */
+.mg-term-form { display: contents; }
 .mg-term-input {
   background: transparent;
   border: 0;
@@ -779,15 +780,7 @@
 .mg-term-link:focus-visible { color: #f7f8f9; outline: none; text-shadow: 0 0 10px rgba(255, 255, 255, .24); }
 .mg-term-link:focus-visible { border-radius: 2px; outline: 2px solid currentColor; outline-offset: 6px; }
 
-/* Not open yet: on hover the name rolls up and "Soon" takes its place. */
-.mg-term-link.is-soon { color: rgba(244, 246, 248, .38); overflow: hidden; position: relative; }
-.mg-term-link-label { display: inline-block; }
-.is-soon > .mg-term-link-label, .mg-term-link-soon { transition: opacity .25s ease, transform .4s cubic-bezier(.16, 1, .3, 1); }
-.mg-term-link-soon { align-items: center; color: var(--accent); display: flex; inset: 0; justify-content: center; opacity: 0; pointer-events: none; position: absolute; transform: translateY(60%); }
-.mg-term-link.is-soon:hover .mg-term-link-label,
-.mg-term-link.is-soon:focus-visible .mg-term-link-label { opacity: 0; transform: translateY(-90%); }
-.mg-term-link.is-soon:hover .mg-term-link-soon,
-.mg-term-link.is-soon:focus-visible .mg-term-link-soon { opacity: 1; transform: none; }
+.mg-term-link .lock { margin-left: .5em; opacity: .7; vertical-align: -.06em; }
 
 /* Minimised pill: centred under the links row, clear of Stats. */
 .mg-term-pill {
@@ -824,8 +817,6 @@
   .mg-term-tab-indicator,
   .mg-term-swap,
   .mg-term-pill,
-  .is-soon > .mg-term-link-label,
-  .mg-term-link-soon,
   .mg-line.is-fresh,
   .mg-neofetch.is-fresh { animation: none !important; transition: none !important; }
   .mg-terminal.is-minimized { display: none; }

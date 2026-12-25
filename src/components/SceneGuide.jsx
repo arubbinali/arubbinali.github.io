@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CHAPTERS, LENGTH, chapterAt, track } from "../scene/timeline.js";
+import { isOpen } from "../locks/locks";
 import { glideTo } from "../smoothScroll";
 import "./sceneGuide.css";
 
@@ -11,8 +12,8 @@ const number = new Intl.NumberFormat("en-US");
 // The small type in the corner. All of it is true: read from the running scene and the list of
 // pages, or the very formula that part is drawn with.
 function facts(stage, places) {
-  const { scene, p } = stage, soon = places.filter((place) => place.soon).length;
-  if (p > LENGTH - 0.36) return [`${places.length - soon} pages open`, `${soon} still locked`];
+  const { scene, p } = stage, locked = places.filter((place) => place.locked).length;
+  if (p > LENGTH - 0.36) return [`${places.length} pages`, isOpen() ? "all of them open" : `${locked} need the password`];
   if (!scene?.ready) return [];
   return [`${number.format(scene.count)} particles`, p < 0.4 ? "scatter r = √(−2 ln u)" : "orbits ω = √(GM / r³)"];
 }

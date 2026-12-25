@@ -1,5 +1,6 @@
 import { prefetchTraffic } from "./data/traffic";
-import { lockedSection } from "./data/comingSoon.mjs";
+import { lockOf } from "./data/locks.mjs";
+import { isOpen } from "./locks/locks";
 import { whenIdle } from "./idle";
 
 // Lazy routes in App.js. Prefetching the module here means the Suspense
@@ -14,17 +15,18 @@ const CHUNKS = {
 
 const started = new Set();
 
-export function prefetchRoute(pathname) {
+// `anyway`: the password was right, so a locked page may be fetched a moment before it opens.
+export function prefetchRoute(pathname, anyway = false) {
   if (!pathname || typeof pathname !== "string") return;
-  const key = pathname.replace(/\/+$/, "") || "/";
+  const key = pathname.replace(/[?#].*$/, "").replace(/^(\/light)\/.*/, "$1").replace(/\/+$/, "") || "/";
   const load = CHUNKS[key];
-  if (!load || started.has(key) || lockedSection(key)) return;
+  if (!load || started.has(key) || (!anyway && lockOf(key) && !isOpen())) return;
   started.add(key);
   load().catch(() => started.delete(key));
 }
 
 export function prefetchRoutes() {
-  Object.keys(CHUNKS).forEach(prefetchRoute);
+  Object.keys(CHUNKS).forEach((path) => prefetchRoute(path));
 }
 
 // Chunks and traffic data for hovered/focused links, then everything on idle.

@@ -1,7 +1,9 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FiAward, FiCode, FiFolder, FiHelpCircle, FiMail } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
-import { isComingSoon } from "../data/comingSoon.mjs";
+import { isLocked } from "../data/locks.mjs";
+import Lock from "../locks/Lock";
+import { lockAgain, openWith, tryWord, useLocks } from "../locks/locks";
 import {
   GUEST, MAX_TABS, VERSION, completionPool, detectBrowser, detectOS, formatUptime, makeSections,
   promptFor, runCommand, suggestFor, tabTitleFor,
@@ -10,6 +12,7 @@ import {
 const THEME_KEY = "doaor-terminal-theme";
 const HISTORY_KEY = "doaor-terminal-history";
 const HISTORY_LIMIT = 50;
+const TRIES = 3; // for the password, before one has to ask again
 // Shortcuts under the output, so nobody has to know a command to begin.
 const QUICK_COMMANDS = [
   { command: "projects", label: "Projects", Icon: FiFolder },
@@ -76,12 +79,15 @@ function createTab() {
     value: "",
     caret: 0,
     path: null,
+    ask: null, // the page it wants the password for: { name, route, path, tries }
   };
 }
+const askPrompt = ({ name }) => `Password for ${name || "the locked pages"}: `;
 
 export default function GatewayTerminal({ destinations, onExit, onCloseStart, onNavigate, onMinimizedChange, restoreCount = 0, active: isActive = true }) {
   const navigate = useNavigate();
   const sections = useMemo(() => makeSections(destinations), [destinations]);
+  const { open: unlocked } = useLocks();
 
   const [theme, setTheme] = useState(detectTheme);
   const [tabs, setTabs] = useState(() => [createTab()]);
@@ -119,9 +125,9 @@ export default function GatewayTerminal({ destinations, onExit, onCloseStart, on
   const sessionStart = useRef(Date.now());
 
   const active = tabs[activeIndex] || tabs[0];
-  const prompt = promptFor(theme, active.path);
+  const asking = active.ask, prompt = asking ? askPrompt(asking) : promptFor(theme, active.path);
   const atLimit = tabs.length >= MAX_TABS;
-  const suggestion = active.caret === active.value.length ? suggestFor(active.value, active.history, sections, active.path) : "";
+  const suggestion = !asking && active.caret === active.value.length ? suggestFor(active.value, active.history, sections, active.path) : "";
 
   useEffect(() => () => {
     window.clearTimeout(typingTimer.current);
@@ -223,12 +229,26 @@ export default function GatewayTerminal({ destinations, onExit, onCloseStart, on
     setMaximized((value) => !value);
   };
 
+  // The password is neither shown nor remembered anywhere.
+  const answer = (word) => {
+    const { route, path, tries, name } = active.ask, key = tryWord(word), more = tries + 1 < TRIES;
+    const said = nextEntry({ kind: "secret", text: askPrompt(active.ask) });
+    if (!key) {
+      patchActive((tab) => ({ entries: [...tab.entries, said, nextEntry({ text: more ? "That is not it. Try again." : "That is not it either. Type unlock to try again.", tone: "error", fresh: true })], value: "", caret: 0, ask: more ? { ...tab.ask, tries: tries + 1 } : null }));
+      return;
+    }
+    openWith(key);
+    patchActive((tab) => ({ entries: [...tab.entries, said, nextEntry({ text: route ? `Unlocked. Opening ${name}…` : "Unlocked. All pages are open now.", tone: "hint", fresh: true })], value: "", caret: 0, ask: null, path: path || tab.path }));
+    if (route) window.setTimeout(() => goTo(route), 420);
+  };
+
   const run = (raw) => {
     const tab = tabs[activeIndex];
     if (!tab) return;
+    if (tab.ask && typeof raw === "string" && raw === tab.value) { answer(raw); return; }
     const trimmed = String(raw ?? "").trim();
     const result = trimmed
-      ? runCommand({ theme, path: tab.path, sections, history: tab.history }, trimmed, { env: buildEnv() })
+      ? runCommand({ theme, path: tab.path, sections, history: tab.history, open: unlocked }, trimmed, { env: buildEnv() })
       : { entries: [], effect: null, patch: null };
     const echo = nextEntry({ kind: "command", input: raw, path: tab.path });
     const fresh = result.entries
@@ -239,12 +259,13 @@ export default function GatewayTerminal({ destinations, onExit, onCloseStart, on
     if (trimmed) saveHistory(history);
 
     setTabs((current) => current.map((item, index) => (index === activeIndex
-      ? { ...item, entries, history, historyIndex: -1, value: "", caret: 0, path: result.patch && "path" in result.patch ? result.patch.path : item.path }
+      ? { ...item, entries, history, historyIndex: -1, value: "", caret: 0, ask: result.effect?.type === "ask" ? { ...result.effect, tries: 0 } : null, path: result.patch && "path" in result.patch ? result.patch.path : item.path }
       : item)));
 
     if (!result.effect) return;
     if (result.effect.type === "navigate") goTo(result.effect.route);
     if (result.effect.type === "exit") requestClose();
+    if (result.effect.type === "lock") lockAgain();
     if (result.effect.type === "theme") applyTheme(result.effect.value);
   };
 
@@ -469,8 +490,8 @@ export default function GatewayTerminal({ destinations, onExit, onCloseStart, on
       const selection = window.getSelection();
       if (!selection || !selection.toString()) {
         event.preventDefault();
-        appendEntries(activeIndex, [{ text: `${promptFor(theme, active.path)}${active.value}^C`, tone: "muted" }]);
-        patchActive({ value: "", caret: 0 });
+        appendEntries(activeIndex, [{ text: `${prompt}${asking ? "" : active.value}^C`, tone: "muted" }]);
+        patchActive({ value: "", caret: 0, ask: null });
       }
       return;
     }
@@ -502,14 +523,16 @@ export default function GatewayTerminal({ destinations, onExit, onCloseStart, on
     }
     if (event.key === "Escape") {
       event.preventDefault();
-      patchActive({ value: "", caret: 0 });
+      if (asking) { event.stopPropagation(); appendEntries(activeIndex, [{ text: `${prompt}cancelled`, tone: "muted" }]); }
+      patchActive({ value: "", caret: 0, ask: null });
       return;
     }
     if (event.key === "Tab") {
       event.preventDefault();
-      complete();
+      if (!asking) complete();
       return;
     }
+    if (asking && (event.key === "ArrowUp" || event.key === "ArrowDown")) { event.preventDefault(); return; }
     if (event.key === "ArrowLeft" || event.key === "ArrowRight" || event.key === "Home" || event.key === "End") {
       event.preventDefault();
       if (suggestion && (event.key === "ArrowRight" || event.key === "End")) {
@@ -590,6 +613,7 @@ export default function GatewayTerminal({ destinations, onExit, onCloseStart, on
     if (item.segments) {
       return <p key={item.id} className={`mg-line is-${item.tone || "out"}${item.fresh ? " is-fresh" : ""}`}>{item.segments.map(renderSegment)}</p>;
     }
+    if (item.kind === "secret") return <p key={item.id} className="mg-line is-cmd">{item.text}</p>;
     if (item.kind === "command") {
       return <p key={item.id} className="mg-line is-cmd">
         <span className="mg-term-prompt">{promptFor(theme, item.path)}</span>{item.input}
@@ -721,45 +745,48 @@ useEffect(() => {
             <div className="mg-term-line is-prompt" aria-hidden="true">
               <span className="mg-term-prompt">{prompt}</span>
               <span className="mg-term-typed">
-                {active.value.slice(0, active.caret)}
+                {asking ? "•".repeat(active.caret) : active.value.slice(0, active.caret)}
                 <span className={`mg-caret${typing ? " is-typing" : ""}${windowFocused ? "" : " is-inactive"}`} />
-                {active.value.slice(active.caret)}
+                {asking ? "•".repeat(active.value.length - active.caret) : active.value.slice(active.caret)}
                 {suggestion && <span className="mg-term-ghost">{suggestion}</span>}
               </span>
             </div>
           </div>
           {/* The real input stays outside the scrolling output, at the prompt
               line, so the browser never scrolls the scrollback to reach it. */}
-          <input
-            ref={inputRef}
-            className="mg-term-input"
-            type="text"
-            value={active.value}
-            onChange={(event) => {
-              const value = event.target.value;
-              const caret = event.target.selectionStart ?? value.length;
-              lastTabPrefix.current = "";
-              patchActive({ value, caret });
-              markTyping();
-              pinToBottom();
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "PageUp" || event.key === "PageDown") {
-                event.preventDefault();
-                scrollRef.current?.scrollBy({ top: (event.key === "PageUp" ? -0.85 : 0.85) * scrollRef.current.clientHeight, behavior: "smooth" });
-                return;
-              }
-              onInputKeyDown(event);
-              // Only keys that edit or recall a command return to the prompt.
-              const edits = (event.key.length === 1 && !event.ctrlKey && !event.metaKey) || ["Enter", "Backspace", "Delete", "Tab", "ArrowUp", "ArrowDown"].includes(event.key);
-              if (edits) pinToBottom();
-            }}
-            aria-label="Terminal input"
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="off"
-            spellCheck={false}
-          />
+          <form className="mg-term-form" onSubmit={(event) => event.preventDefault()}>
+            <input
+              ref={inputRef}
+              className="mg-term-input"
+              type={asking ? "password" : "text"}
+              {...(asking && { "data-1p-ignore": "", "data-lpignore": "true", "data-bwignore": "" })}
+              value={active.value}
+              onChange={(event) => {
+                const value = event.target.value;
+                const caret = event.target.selectionStart ?? value.length;
+                lastTabPrefix.current = "";
+                patchActive({ value, caret });
+                markTyping();
+                pinToBottom();
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "PageUp" || event.key === "PageDown") {
+                  event.preventDefault();
+                  scrollRef.current?.scrollBy({ top: (event.key === "PageUp" ? -0.85 : 0.85) * scrollRef.current.clientHeight, behavior: "smooth" });
+                  return;
+                }
+                onInputKeyDown(event);
+                // Only keys that edit or recall a command return to the prompt.
+                const edits = (event.key.length === 1 && !event.ctrlKey && !event.metaKey) || ["Enter", "Backspace", "Delete", "Tab", "ArrowUp", "ArrowDown"].includes(event.key);
+                if (edits) pinToBottom();
+              }}
+              aria-label={asking ? prompt : "Terminal input"}
+              autoComplete={asking ? "one-time-code" : "off"}
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+            />
+          </form>
         </div>
 
         <div className="mg-term-quick" role="group" aria-label="Quick commands" data-lenis-prevent>
@@ -771,9 +798,8 @@ useEffect(() => {
       <div className="mg-term-dock">
         <nav className="mg-term-links" aria-label="Sections">
           {sections.map((section) => (
-            <button key={section.id} type="button" className={`mg-term-link${isComingSoon(section.id) ? " is-soon" : ""}`} aria-label={isComingSoon(section.id) ? `${section.label}, coming soon` : undefined} onClick={() => runSection(section.id)}>
-              <span className="mg-term-link-label">{section.label}</span>
-              {isComingSoon(section.id) && <span className="mg-term-link-soon" aria-hidden="true">Soon</span>}
+            <button key={section.id} type="button" className="mg-term-link" onClick={() => runSection(section.id)}>
+              {section.label}{isLocked(section.id) && <Lock open={unlocked} label={unlocked ? undefined : "locked"} />}
             </button>
           ))}
         </nav>

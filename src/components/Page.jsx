@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { FiArrowRight, FiArrowUpRight } from "react-icons/fi";
 import { useLocation } from "react-router-dom";
-import { isComingSoon } from "../data/comingSoon.mjs";
+import { LOCKED, lockName, lockRoute } from "../data/locks.mjs";
+import Lock from "../locks/Lock";
+import { useLocks } from "../locks/locks";
 import { WORKS_PAGES } from "../data/works.mjs";
 import { onSectionLink, scrollToSection } from "../smoothScroll";
 import "./page.css";
@@ -99,12 +101,14 @@ export function Pill({ href, children, ...rest }) {
 
 const FOOT = [
   ["My works", WORKS_PAGES.map((page) => [page.title, `/works/${page.id}`])],
-  ["This site", [["Home", "/"], ...(isComingSoon("light") ? [] : [["Light", "/main"]]), ["About", "/about"], ["Stats", "/stats"], ["Commit history", "/history"]]],
+  ["This site", [["Home", "/"], ["About", "/about"], ["Stats", "/stats"], ["Commit history", "/history"]]],
+  ["Behind the lock", LOCKED.map((id) => [lockName(id), lockRoute(id), true])],
   ["Elsewhere", [["GitHub", "https://github.com/arubbinali"], ["LinkedIn", "https://www.linkedin.com/in/arubbinali"], ["Discord", "https://discord.gg/MhAPygZpQQ"]]],
 ];
 export function PageFoot() {
+  const { open } = useLocks();
   return <footer className="page-foot">
-    {FOOT.map(([title, links]) => <div key={title}><h2>{title}</h2><ul>{links.map(([name, href]) => <li key={href}><a href={href} {...(/^https?:/.test(href) && { target: "_blank", rel: "noreferrer" })}>{name}</a></li>)}</ul></div>)}
+    {FOOT.map(([title, links]) => <div key={title}><h2>{title}</h2><ul>{links.map(([name, href, locked]) => <li key={href}><a href={href} {...(/^https?:/.test(href) && { target: "_blank", rel: "noreferrer" })}>{name}{locked && <Lock open={open} label={open ? undefined : "locked"} />}</a></li>)}</ul></div>)}
     <div className="page-foot-end"><a className="pill" data-up="" href="#top" onClick={toTop}>Back to top</a><span>© {new Date().getFullYear()} Arub bin Ali</span></div>
   </footer>;
 }

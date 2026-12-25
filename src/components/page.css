@@ -85,10 +85,11 @@ html:has(.site-frame)::-webkit-scrollbar { display: none; }
 [data-rise="up"] { opacity: 1; transform: none; transition: opacity .9s ease calc(var(--i, 0) * .07s), transform 1.2s var(--ease-out) calc(var(--i, 0) * .07s); }
 
 /* The end of a page. */
-.page-foot { border-top: 1px solid var(--rule); display: grid; font-size: .92rem; font-weight: 500; gap: 40px clamp(28px, 5vw, 90px); grid-template-columns: repeat(3, auto) minmax(0, 1fr); margin-top: clamp(110px, 15vw, 210px); padding: 44px 0 calc(56px + env(safe-area-inset-bottom)); }
+.page-foot { border-top: 1px solid var(--rule); display: grid; font-size: .92rem; font-weight: 500; gap: 40px clamp(28px, 5vw, 90px); grid-template-columns: repeat(4, auto) minmax(0, 1fr); margin-top: clamp(110px, 15vw, 210px); padding: 44px 0 calc(56px + env(safe-area-inset-bottom)); }
 .page-foot h2 { font-size: 1.02rem; font-weight: 600; letter-spacing: -.01em; margin-bottom: 6px; }
 .page-foot li a { color: var(--ink-soft); display: block; padding: 6px 0; text-decoration: none; transition: color .2s ease, transform .5s var(--ease-out); }
 .page-foot li a:is(:hover, :focus-visible) { color: var(--accent); transform: translateX(6px); }
+.page-foot .lock, .site-search-found .lock { margin-left: .55em; opacity: .7; vertical-align: -.06em; }
 .page-foot-end { align-items: flex-end; color: var(--ink-dim); display: flex; flex-direction: column; justify-content: space-between; text-align: right; }
 
 /* The pages of My works, in the header. The line glides from one to the other. */
