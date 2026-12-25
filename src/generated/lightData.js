@@ -51,6 +51,51 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
+    "hash": "ea4c705",
+    "date": "2026-12-25T12:17:52+05:00",
+    "message": "feat: a finer black hole and galaxy, every page on the map, and a better phone version"
+  },
+  {
+    "hash": "cffbf93",
+    "date": "2026-12-25T11:57:27+05:00",
+    "message": "docs: the scene moves on behind the terminal"
+  },
+  {
+    "hash": "116fb1c",
+    "date": "2026-12-25T11:42:53+05:00",
+    "message": "feat: the flash to white is back before the galaxy, and the scene moves on behind the terminal"
+  },
+  {
+    "hash": "96b4ac9",
+    "date": "2026-12-25T11:39:39+05:00",
+    "message": "fix: Breathing glows as slowly as Stats, Visual and Terminal"
+  },
+  {
+    "hash": "c058212",
+    "date": "2026-12-25T11:39:38+05:00",
+    "message": "feat: every page is on the galaxy's map, locked ones with a lock, with lines along the arms and a real card for each"
+  },
+  {
+    "hash": "61ccaa9",
+    "date": "2026-12-25T11:39:37+05:00",
+    "message": "feat: phones get a sharper scene, and smaller words and buttons over it"
+  },
+  {
+    "hash": "e65353a",
+    "date": "2026-12-25T11:08:40+05:00",
+    "message": "feat: a galaxy of fine stars, clusters and dust threads"
+  },
+  {
+    "hash": "091a9a1",
+    "date": "2026-12-25T11:08:40+05:00",
+    "message": "feat: the camera steps back, so the whole black hole is seen, and its gas glows"
+  },
+  {
+    "hash": "351beb6",
+    "date": "2026-12-25T10:16:36+05:00",
+    "message": "deploy: new main page, dust to black hole to galaxy"
+  },
+  {
     "hash": "1f20af9",
     "date": "2026-12-25T10:12:18+05:00",
     "message": "feat: new main page, a living 3D scene from dust to galaxy"
@@ -64,50 +109,5 @@ export const SITE_COMMITS = [
     "hash": "8ea29fb",
     "date": "2026-12-25T08:50:10+05:00",
     "message": "docs: the scene's notes follow the new shot, and small phones on their side have room"
-  },
-  {
-    "hash": "f3ca1ac",
-    "date": "2026-12-25T08:45:45+05:00",
-    "message": "feat: the directory is always there, opens and closes like a curtain and shows where a page is"
-  },
-  {
-    "hash": "40c2015",
-    "date": "2026-12-25T08:45:45+05:00",
-    "message": "feat: a scroll button you can see, on a ground of its own"
-  },
-  {
-    "hash": "e0b7468",
-    "date": "2026-12-25T08:40:04+05:00",
-    "message": "fix: on phones the open stats stay in their own row and lie on nothing"
-  },
-  {
-    "hash": "c957aeb",
-    "date": "2026-12-25T08:37:14+05:00",
-    "message": "feat: the dust is spun silk now, with its own quality ladder up to a million grains at full sharpness"
-  },
-  {
-    "hash": "7b64fbe",
-    "date": "2026-12-25T08:29:47+05:00",
-    "message": "feat: the collapse chapter is gone, the black hole's disc opens straight into the galaxy"
-  },
-  {
-    "hash": "419a701",
-    "date": "2026-12-25T06:46:41+05:00",
-    "message": "fix: a graphics card that goes away while the scene is tried out no longer ends in the still picture"
-  },
-  {
-    "hash": "b5745a4",
-    "date": "2026-12-25T06:40:43+05:00",
-    "message": "fix: the collapse glows more the smaller it gets, and has no more spikes"
-  },
-  {
-    "hash": "ab8c23e",
-    "date": "2026-12-25T06:35:12+05:00",
-    "message": "feat: the burst begins as a fine spray, and the edge of the paper is made of ink specks"
-  },
-  {
-    "hash": "fb966a5",
-    "date": "2026-12-25T06:24:39+05:00",
-    "message": "fix: names of stars can be pressed, named stars go before quiet ones, names find a free place more often"
   }
 ];
