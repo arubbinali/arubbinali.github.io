@@ -21,7 +21,7 @@ export default function About() {
     <div className="page-body about-body">
       <div data-rise="">
         <p className="about-line">I&apos;m currently studying engineering and use this site for da&apos;wah, showcasing some of my work, and sharing ideas actually worth reading.</p>
-        <div className="pills"><Pill main href="/works/">Explore my works</Pill><Pill href="/works/certifications.html">Certifications</Pill></div>
+        <div className="pills"><Pill href="/works/">Explore my works</Pill><Pill href="/works/certifications.html">Certifications</Pill></div>
       </div>
       <nav className="about-links" aria-label="Social links" data-rise="" style={{ "--i": 1 }}>{LINKS.map(([name, line, href, Icon]) => <a key={name} href={href} {...(href.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })}>
         <Icon aria-hidden="true" /><strong>{name}</strong><span>{line}</span><FiArrowUpRight aria-hidden="true" />

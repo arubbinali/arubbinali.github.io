@@ -64,7 +64,7 @@ export default function ProjectDemo({ id, clip }) {
       <div className={id === "mathlab" ? "as-taken" : "in-colour"}><DemoBoundary><Suspense fallback={<p className="stage-wait" role="status">Opening…</p>}><Demo /></Suspense></DemoBoundary></div>
     </> : <>
       <DemoClip name={id} label={clip} />
-      <div className="stage-start"><button type="button" className="pill is-main" onClick={() => turn(true)}><FiPlay aria-hidden="true" />{label}</button><span>{hint}</span></div>
+      <div className="stage-start"><button type="button" className="pill" onClick={() => turn(true)}><FiPlay aria-hidden="true" />{label}</button><span>{hint}</span></div>
     </>}
   </div>;
 }

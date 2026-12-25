@@ -92,9 +92,9 @@ function toTop(event) {
 }
 
 // A button that leads somewhere: out of the site it points up, otherwise along.
-export function Pill({ href, main, children, ...rest }) {
+export function Pill({ href, children, ...rest }) {
   const out = /^(https?:|\/old\/)/.test(href);
-  return <a className={`pill${main ? " is-main" : ""}`} href={href} {...(out && { target: "_blank", rel: "noreferrer" })} {...rest}>{children}{out ? <FiArrowUpRight aria-hidden="true" /> : <FiArrowRight aria-hidden="true" />}</a>;
+  return <a className="pill" href={href} {...(out && { target: "_blank", rel: "noreferrer" })} {...rest}>{children}{out ? <FiArrowUpRight aria-hidden="true" /> : <FiArrowRight aria-hidden="true" />}</a>;
 }
 
 const FOOT = [

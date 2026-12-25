@@ -13,6 +13,6 @@ export default function Main() {
     <h1 lang="ar" dir="rtl">{words.map((word, i) => <React.Fragment key={i}><span style={{ "--i": i }}>{word}</span>{i < words.length - 1 && " "}</React.Fragment>)}</h1>
     <p className="verse-english">{VERSE.english}</p>
     <p className="verse-where">{VERSE.where}</p>
-    <nav className="pills" aria-label="Into the library"><Pill main href="/light">Read in the light</Pill><Pill href="/light/signs">The signs in the horizons</Pill></nav>
+    <nav className="pills" aria-label="Into the library"><Pill href="/light">Read in the light</Pill><Pill href="/light/signs">The signs in the horizons</Pill></nav>
   </main>;
 }

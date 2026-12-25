@@ -39,22 +39,28 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
 .mg-dock-logos { opacity: calc(1 - 2.4 * var(--dock, 0)); width: min(100%, 760px); }
 .mg-index[data-moving] :is(.mg-brand-wrap, .mg-dock-cta) { will-change: transform; } /* on the way they are only scaled, not drawn again */
 .mg-index.is-docked .mg-dock-logos { visibility: hidden; }
-:where(.mg-index.is-docked) .mg-cta a:where(:not(.mg-cta-primary)) { background: rgba(0, 0, 0, .55); }
 
 /* What is on the page is light on black or, over paper, ink. Both follow data-tone, which the
    scene sets on each part of the page as the ground behind it turns. The scene has no colour of
    its own, so neither has the wordmark. */
-.gateway-page, .gateway-page [data-tone="dark"] { --ground-rgb: 5 6 7; --tone-accent: #00ffee; --tone-ink: #f7f8f9; --tone-pane: #08090a; --tone-rgb: 245 247 249; }
+.gateway-page, .gateway-page [data-tone="dark"] { --ground-rgb: 5 6 7; --key: #f4f5f8; --key-glow: rgb(0 255 238 / .24); --key-ink: #050607; --key-lit: #00ffee; --key-lit-ink: #050607; --tone-accent: #00ffee; --tone-ink: #f7f8f9; --tone-rgb: 245 247 249; }
 .mg-brand { --mg-brand-1: #b7b8bc; --mg-brand-2: #dedfe2; --mg-brand-3: #fff; --mg-brand-4: #aaabb0; transition: --mg-brand-1 .35s ease, --mg-brand-2 .35s ease, --mg-brand-3 .35s ease, --mg-brand-4 .35s ease, text-shadow .5s ease; }
 
 /* On paper every colour is the negative of what it is on black: 241, the paper, less that. So
    the ink ends on exactly what the page looks like after it. Only the teal is too pale to
    read there, and deepens. Dark letters come out thinner than light ones, which a hairline
    around them makes up for. */
-.gateway-page [data-tone="paper"] { --ground-rgb: 236 235 234; --primary-accent: #007a72; --tone-accent: #007a72; --tone-ink: #060708; --tone-pane: #e9e8e7; --tone-rgb: 4 6 8; -webkit-text-stroke: var(--paper-stroke, .18px); }
+.gateway-page [data-tone="paper"] { --ground-rgb: 236 235 234; --key: #030407; --key-glow: transparent; --key-ink: #ecebea; --key-lit: #007a72; --key-lit-ink: #fff; --primary-accent: #007a72; --tone-accent: #007a72; --tone-ink: #060708; --tone-rgb: 4 6 8; -webkit-text-stroke: var(--paper-stroke, .18px); }
 @media (max-resolution: 1.4dppx) { .gateway-page { --paper-stroke: .28px; } }
 .gateway-page .mg-brand { -webkit-text-stroke: 0; }
-.mg-mode button, .gateway-stats-toggle, .mg-cta a { transition-duration: .35s; }
+/* One kind of button, as on every page of the site: filled, without a border. */
+.gateway-page :is(.mg-cta a, .scene-hint, .directory-toggle) { background: var(--key); border: 0; color: var(--key-ink); -webkit-text-stroke: 0; }
+.gateway-page :is(.mg-cta a, .scene-hint, .directory-toggle):is(:hover, :focus-visible) { background: var(--key-lit); color: var(--key-lit-ink); }
+.gateway-page :is(.mg-cta a, .directory-toggle) { box-shadow: 0 0 22px transparent; }
+.gateway-page :is(.mg-cta a, .directory-toggle):is(:hover, :focus-visible) { box-shadow: 0 0 22px var(--key-glow); }
+.gateway-page .mg-cta .mg-cta-games { background: #ff9a3c; color: #050607; }
+.gateway-page .mg-cta .mg-cta-games:is(:hover, :focus-visible) { background: #ffb469; box-shadow: 0 0 22px rgb(255 154 60 / .3); }
+.mg-mode button, .gateway-stats-toggle { transition-duration: .35s; }
 /* Only the letters fade, not the soft edge around them, which would be blurred anew for
    every picture. And what cannot be seen does not fade at all. */
 .gateway-page[data-flipping] :is(.mg-mode button, .gateway-stats-toggle, .scene-facts) { transition-property: color; }
@@ -91,10 +97,6 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
 .mg-brand-wrap::before { transition: opacity .3s ease; }
 .mg-index.is-docked .mg-brand-wrap::before { animation: none; opacity: 0; }
 [data-tone="paper"] .mg-logos { color: rgba(0, 0, 0, .784); }
-.mg-dock-cta[data-tone="paper"] .mg-cta-primary:not(.mg-cta-games) { background: #030407; border-color: #030407; color: #ecebea; -webkit-text-stroke: 0; }
-.mg-dock-cta[data-tone="paper"] a:not(.mg-cta-primary) { border-color: rgba(0, 0, 0, .19); color: #030303; }
-.is-docked .mg-dock-cta[data-tone="paper"] a:not(.mg-cta-primary) { background: rgba(241, 241, 241, .55); }
-.mg-dock-cta[data-tone="paper"] a:not(.mg-cta-games):is(:hover, :focus-visible) { background: #007a72; border-color: #007a72; box-shadow: none; color: #fff; }
 .gateway-visit-counters[data-tone="paper"], .gateway-visit-counters[data-tone="paper"] .gateway-stats-toggle { color: var(--tone-ink); }
 .gateway-visit-counters[data-tone="paper"] .gateway-visit-counter > span { color: rgb(var(--tone-rgb) / .84); }
 .gateway-visit-counters[data-tone="paper"] :is(.gateway-stats-toggle, .gateway-visit-counter):is(:hover, :focus-visible), .gateway-visit-counters[data-tone="paper"] .gateway-visit-counter:is(:hover, :focus-visible) :is(span, strong) { color: var(--tone-accent); text-shadow: none; }
@@ -142,9 +144,8 @@ html[data-ground="paper"] :is(.mg-terminal, .mg-term-dock) { filter: invert(1) h
 
 /* While the ink is wet the colours are washed out: under it they would come out as something
    else. They are back when it is dry. */
-html[data-inked] :is(.gateway-page, .gateway-page [data-tone]) { --primary-accent: rgb(var(--tone-rgb)); --tone-accent: rgb(var(--tone-rgb)); }
-html[data-inked] .mg-dock-cta .mg-cta-games { background: #f4f5f8; border-color: #f4f5f8; }
-html[data-inked] .mg-dock-cta[data-tone="paper"] .mg-cta-games { background: #030407; border-color: #030407; color: #ecebea; }
+html[data-inked] :is(.gateway-page, .gateway-page [data-tone]) { --key-glow: transparent; --key-lit: var(--key); --key-lit-ink: var(--key-ink); --primary-accent: rgb(var(--tone-rgb)); --tone-accent: rgb(var(--tone-rgb)); }
+html[data-inked] .gateway-page .mg-cta .mg-cta-games { background: var(--key); box-shadow: 0 0 22px transparent; color: var(--key-ink); }
 html[data-inked] .mg-brand { text-shadow: 0 0 10px transparent, 0 0 30px transparent; }
 html[data-inked] .gateway-page .primary-menu.primary-menu { --sm-accent: rgb(var(--tone-rgb)) !important; }
 html[data-inked] .mg-mode-indicator { background: var(--tone-ink) !important; }

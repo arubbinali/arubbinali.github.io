@@ -29,7 +29,7 @@ const PROJECTS = [
       <p>The complete main page is right here, so it can be explored directly and compared with the school's website as it appeared on that date.</p></>,
     facts: [["Made with", "HTML, CSS, JavaScript"], ["Time", TIME.school], ["Source", "3,270 lines"]],
     lists: [["What is new", ["Dark mode", "Interactive navigation, buttons, and footer", "Modern widget shadows and visual system", "Smoother transitions and fluid animations", "Color variants and enhanced typography"]]],
-    links: <><Pill main href={SCHOOL}>See the website</Pill><Pill href="https://web.archive.org/web/20241116012342/https://pisjes.edu.sa/">The original on that day</Pill><Pill href="/works/docs.html#school-docs">Docs</Pill></>,
+    links: <><Pill href={SCHOOL}>See the website</Pill><Pill href="https://web.archive.org/web/20241116012342/https://pisjes.edu.sa/">The original on that day</Pill><Pill href="/works/docs.html#school-docs">Docs</Pill></>,
   },
   {
     id: "inheritance", title: "Islamic Inheritance Calculator", line: "Python, November 2021, Grade 9",
@@ -89,7 +89,7 @@ function SchoolSite() {
   }, [live]);
   return <div className="stage is-site" ref={frame} data-live={live || undefined}>
     <iframe className="as-taken" src={SCHOOL} title="The school's website, as I made it" loading="lazy" tabIndex={live ? 0 : -1} />
-    {!live && <div className="stage-start"><button type="button" className="pill is-main" onClick={() => setLive(true)}><FiPlay aria-hidden="true" />Explore it here</button><span>The whole page, with everything working.</span></div>}
+    {!live && <div className="stage-start"><button type="button" className="pill" onClick={() => setLive(true)}><FiPlay aria-hidden="true" />Explore it here</button><span>The whole page, with everything working.</span></div>}
   </div>;
 }
 

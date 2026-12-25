@@ -36,7 +36,7 @@ export default function Certifications() {
             <h2>{one.title}</h2>
             <p className="certificate-line">{one.issuer.replace(" · ", ", ")}<br />{one.date}</p>
             <p>{one.body}</p>
-            <div className="pills"><Pill main href={one.href}>View credential</Pill>{one.docs !== false && one.id !== "ibm" && <Pill href={`/works/docs.html#${one.id}-docs`}>My notes</Pill>}</div>
+            <div className="pills"><Pill href={one.href}>View credential</Pill>{one.docs !== false && one.id !== "ibm" && <Pill href={`/works/docs.html#${one.id}-docs`}>My notes</Pill>}</div>
           </div>
         </article>;
       })}</div>

@@ -63,15 +63,13 @@ html:has(.site-frame)::-webkit-scrollbar { display: none; }
 .page-tree [data-at] > a::before { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 24%, transparent); }
 @keyframes treeLineIn { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
 
-/* Buttons, as on the main page. */
+/* Buttons, as on the main page: one kind only, filled, without a border. */
 .pills { display: flex; flex-wrap: wrap; gap: 10px; }
-.pill { align-items: center; background: rgb(0 0 0 / .42); border: 1px solid rgb(244 245 248 / .28); border-radius: 999px; color: var(--ink); cursor: pointer; display: inline-flex; font: 500 .9rem/1 var(--page-font); gap: .65em; letter-spacing: -.01em; min-height: 44px; padding: 0 1.25rem; text-decoration: none; transition: background-color .3s ease, border-color .3s ease, color .3s ease; white-space: nowrap; }
+.pill { align-items: center; background: var(--ink); border: 0; border-radius: 999px; color: #050607; cursor: pointer; display: inline-flex; font: 600 .9rem/1 var(--page-font); gap: .65em; letter-spacing: -.01em; min-height: 44px; padding: 0 1.25rem; text-decoration: none; transition: background-color .3s ease; white-space: nowrap; }
 .pill svg { flex: none; height: 1.08em; transition: transform .5s var(--ease-out); width: 1.08em; }
-.pill:is(:hover, :focus-visible) { border-color: var(--accent); color: var(--accent); }
+.pill:is(:hover, :focus-visible) { background: var(--accent); }
 .pill:hover svg { transform: translateX(3px); }
 .pill:is(a[target], [data-up]):hover svg { transform: translate(2px, -2px); }
-.pill.is-main { background: var(--ink); border-color: var(--ink); color: #050607; font-weight: 600; }
-.pill.is-main:is(:hover, :focus-visible) { background: var(--accent); border-color: var(--accent); color: #050607; }
 .pill.pill:focus-visible { border-radius: 999px; }
 
 /* One of a few, as words with a line under the one that is chosen. */

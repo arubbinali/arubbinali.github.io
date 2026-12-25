@@ -9,7 +9,7 @@ export default function ComingSoon({ title }) {
     <PageHead title={title} />
     <div className="page-body soon-body">
       <p><FiLock aria-hidden="true" />Coming soon.</p>
-      <nav className="pills" aria-label="Pages that are open"><Pill main href="/works/projects.html">View my works</Pill><Pill href="/">Home</Pill></nav>
+      <nav className="pills" aria-label="Pages that are open"><Pill href="/works/projects.html">View my works</Pill><Pill href="/">Home</Pill></nav>
     </div>
   </main>;
 }

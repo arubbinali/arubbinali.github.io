@@ -4,10 +4,11 @@
 .software-page :is(h1, h2, h3) { font-family: var(--page-font) !important; font-weight: 500 !important; letter-spacing: -.055em !important; }
 .software-page h3 { font-weight: 600 !important; letter-spacing: -.03em !important; }
 .software-page .software-hero h1 span { color: var(--ink-dim); }
-.software-page :is(.software-hero-actions, .software-closing-actions) > :is(button, a) { background: rgb(0 0 0 / .42); border: 1px solid rgb(244 245 248 / .28); border-radius: 999px; color: var(--ink); font: 500 .92rem/1 var(--page-font); min-height: 46px; padding: 0 1.3rem; }
-.software-page :is(.software-hero-actions, .software-closing-actions) > button { background: var(--ink); border-color: var(--ink); color: #050607; font-weight: 600; }
-.software-page :is(.software-hero-actions, .software-closing-actions) > a:hover { border-color: var(--accent); color: var(--accent); }
-.software-page :is(.software-hero-actions, .software-closing-actions) > button:hover { background: var(--accent); border-color: var(--accent); color: #050607; }
+.software-page :is(.software-hero-actions, .software-closing-actions) > :is(button, a) { background: var(--ink); border: 0; border-radius: 999px; color: #050607; font: 600 .92rem/1 var(--page-font); min-height: 46px; padding: 0 1.3rem; transform: none; transition: background-color .3s ease; }
+.software-page :is(.software-hero-actions, .software-closing-actions) > :is(button, a):is(:hover, :focus-visible) { background: var(--accent); color: #050607; }
+.software-page .software-view-tabs button { background: rgb(244 245 248 / .1); border: 0; color: var(--ink); transform: none; transition: background-color .3s ease, color .3s ease; }
+.software-page .software-view-tabs button:hover { background: rgb(244 245 248 / .2); }
+.software-page .software-view-tabs button[aria-selected="true"] { background: var(--ink); color: #050607; }
 
 /* The one accent of the site, which light mode turns around with the page, and greys without a tint. */
 .software-page.software-page { --accent: inherit; --green: var(--accent); --muted: var(--ink-soft); --primary-accent: var(--accent); }
