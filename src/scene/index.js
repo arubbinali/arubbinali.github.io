@@ -39,7 +39,7 @@ function sceneUniforms() {
     eye: v3(), right: v3(), up: v3(), ahead: v3(), eyeWas: v3(), rightWas: v3(), upWas: v3(), aheadWas: v3(),
     fast: n(), slow: n(), time: n(), clock: n(), wind: n(), fastWas: n(), slowWas: n(), timeWas: n(), clockWas: n(), windWas: n(),
     inner: n(3), outer: n(30), gain: n(4), falloff: n(3), mass: n(), tear: n(), disc: n(1), ring: n(), sky: n(), thickness: n(0.1),
-    unwind: n(), turn: n(), heart: n(), galaxy: n(), core: n(0.3), carry: n(5),
+    unwind: n(), turn: n(), heart: n(), galaxy: n(), core: n(0.3), carry: n(5), bloom: n(0.06),
     screen: v2(), pixel: n(0.001), trace: n(0.001), shift: v2(), plane: v2(), dot: n(1), fine: n(0.55), focus: n(50), aperture: n(0), widest: n(30), longest: n(90),
     share: n(1), hush: n(0.06), gap: n(0), grain: n(1), frame: n(), exposure: n(1), crisp: n(0), grid: v2(), base: n(1), few: n(1), rings: n(120), hair: n(0.05), bar: n(90), room: n(110),
   };
@@ -80,7 +80,7 @@ export class LivingScene {
     renderer.autoClear = false;
     const make = new Builder(renderer);
     const { big } = options;
-    const baked = [bakeRough(512), bakeRough(512, 2, 0.4), bakeFlow(big ? 2048 : 1024, this.webgpu || big ? 8 : 4), bakeSky(big ? 2048 : 1024), bakeGalaxy(big ? 2048 : 1024)];
+    const baked = [bakeRough(512), bakeRough(512, 2, 0.4), bakeFlow(big ? 2048 : 1024, this.webgpu || big ? 8 : 4), bakeSky(big ? 2048 : 1024), bakeGalaxy(big ? 3072 : 1536)];
     for (const one of baked) await make.drawing(one.quad, one.quad.camera, one.target);
     const [rough, silk, gas, sky, galaxy] = baked.map((one) => one.texture);
     const maps = { rough, gas, sky, galaxy };
@@ -153,7 +153,7 @@ export class LivingScene {
       // Calmer along the top and the bottom, where the page has its words.
       const y = screenCoordinate.y;
       const calm = float(1).sub(max(smoothstep(u.bar, u.bar.mul(0.3), y), smoothstep(u.bar, u.bar.mul(0.3), u.screen.y.sub(y))).mul(0.62));
-      const seen = pow(film(raw.x.add(halo.x.mul(0.06)).mul(u.exposure).mul(vignette).mul(calm)), 1 / 2.2).toVar();
+      const seen = pow(film(raw.x.add(halo.x.mul(u.bloom)).mul(u.exposure).mul(vignette).mul(calm)), 1 / 2.2).toVar();
       const pixel = screenCoordinate.xy;
       const shown = seen.mul(this.quiet.at(screenUV.mul(u.screen), u.dot.mul(46)).oneMinus()).toVar();
       // Grain like silver in film: strongest in the greys, gone in pure black.
@@ -353,7 +353,7 @@ export class LivingScene {
     u.clock.value = this.clock; u.clockWas.value = this.clock;
     const windWas = shotAt(back(p, last.p), aspect).wind;
     u.wind.value = shot.wind; u.windWas.value = windWas;
-    for (const key of ["inner", "outer", "falloff", "mass", "tear", "ring", "sky", "galaxy", "unwind", "disc", "heart"]) u[key].value = shot[key];
+    for (const key of ["inner", "outer", "falloff", "mass", "tear", "ring", "sky", "galaxy", "unwind", "disc", "heart", "bloom"]) u[key].value = shot[key];
     u.gain.value = shot.gain * (0.93 + 0.14 * breath);
     u.core.value = 1.25 * (0.92 + 0.16 * breath);
     u.turn.value = t * 0.0022 + 0.4;
