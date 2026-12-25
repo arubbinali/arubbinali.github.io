@@ -147,10 +147,12 @@ li[data-state="chosen"] .star-name { color: var(--tone-accent); opacity: 1; }
 .place-list a:is(:hover, :focus-visible) { color: var(--tone-accent); }
 .place-list li > span { color: rgba(244, 246, 248, .52); }
 /* While the list is open the rest steps aside. */
-.gateway-page[data-visiting="list"] :is(.gateway-visit-counters, .scene-facts, .scene-rail, .mg-dock-cta, .mg-brand-wrap) { opacity: 0; pointer-events: none; transition: opacity .25s ease; visibility: hidden; }
+.gateway-visit-counters, .scene-rail { transition: opacity .35s ease; }
+.star-field[inert] { opacity: 0; }
+.gateway-page[data-visiting="list"] :is(.gateway-visit-counters, .scene-facts, .scene-rail, .mg-dock-cta, .mg-brand-wrap) { opacity: 0; pointer-events: none; transition: opacity .25s ease, visibility 0s .25s; visibility: hidden; }
 
 /* A visit is about the one star and its card. */
-.gateway-page[data-visiting="star"] :is(.scene-facts, .scene-rail) { opacity: 0; pointer-events: none; transition: opacity .3s ease; visibility: hidden; }
+.gateway-page[data-visiting="star"] :is(.scene-facts, .scene-rail, .star-list-toggle) { opacity: 0; pointer-events: none; transition: opacity .25s ease, visibility 0s .25s; visibility: hidden; }
 
 @media (max-width: 1180px) { .star-list-toggle { bottom: calc(clamp(78px, 9vw, 104px) + 62px); } .star-card { right: var(--site-gutter); } }
 @media (max-width: 720px) {
@@ -159,6 +161,6 @@ li[data-state="chosen"] .star-name { color: var(--tone-accent); opacity: 1; }
   .star-card h2 { font-size: 1.24rem; }
   .star-list .place-list { mask-image: linear-gradient(transparent 76px, #000 100px, #000 calc(100% - 196px), transparent calc(100% - 160px)); padding: 108px var(--site-gutter) 200px; }
   /* The card takes the bottom of the screen. */
-  .gateway-page[data-visiting="star"] :is(.gateway-visit-counters, .star-list-toggle) { opacity: 0; pointer-events: none; transition: opacity .25s ease; visibility: hidden; }
+  .gateway-page[data-visiting="star"] .gateway-visit-counters { opacity: 0; pointer-events: none; transition: opacity .25s ease, visibility 0s .25s; visibility: hidden; }
 }
 @keyframes starSheetIn { from { opacity: 0; transform: translateY(26px); } }

@@ -89,7 +89,7 @@ export default function StarMap({ stage, places, onVisit, flat }) {
   useEffect(() => { stage.scene?.visit(open); }, [stage, open, here]);
 
   useEffect(() => {
-    let on = false, wait = 0, known = null, solid = null;
+    let on = false, wait = 0, known = null, solid = null, guest = null;
     const names = new Map(); // id → { w, h, side }
     const measure = () => { names.clear(); solid = null; };
     document.fonts?.ready.then(measure);
@@ -98,9 +98,10 @@ export default function StarMap({ stage, places, onVisit, flat }) {
     // Names never lie on top of each other. The most important ones choose first.
     const arrange = (stars, W, H) => {
       const chosen = stars.index.get(stars.pointed);
-      // The chapter marks and the small type were there first, except during a visit.
-      if (!solid) solid = [".scene-rail", ".scene-facts", ".star-list-toggle"].map((part) => document.querySelector(part)?.getBoundingClientRect()).filter((box) => box?.width).map((box) => ({ x: box.left, y: box.top, w: box.width, h: box.height }));
-      const taken = stage.scene.guest.id ? [] : [...solid];
+      // The chapter marks and the small type were there first. During a visit it is the card.
+      if (guest !== stage.scene.guest.id) { guest = stage.scene.guest.id; solid = null; }
+      if (!solid?.length) solid = (guest ? [".star-card"] : [".scene-rail", ".scene-facts", ".star-list-toggle"]).map((part) => document.querySelector(part)?.getBoundingClientRect()).filter((box) => box?.width).map((box) => ({ x: box.left, y: box.top, w: box.width, h: box.height }));
+      const taken = [...solid];
       const rank = (star) => (star === chosen ? 3 : chosen?.links.includes(star.id) ? 2 : star.main ? 1 : 0);
       for (const star of [...stars.places].sort((a, b) => rank(b) - rank(a))) {
         const node = nodes.current.get(star.id);

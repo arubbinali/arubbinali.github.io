@@ -54,6 +54,7 @@ export class Stage {
     this.top = null; // of the page, as far as it is scrolled
     this.way = 0;
     this.kept = null;
+    this.stale = false; // a still has to be drawn again, because the words over it have moved
   }
 
   become(kind) { if (kind !== this.kind) { this.keep(400); this.kind = kind; this.way = 0; this.onKind(kind); } }
@@ -94,7 +95,8 @@ export class Stage {
   // for some quiet there. `look` says which elements have the words, if not the marked one,
   // and `solid` that they bring their own ground.
   tint(root, parts) {
-    const marks = parts.map((part) => ({ look: part.mark, ...part, tone: "", at: null, ground: 0 }));
+    const marks = parts.map((part) => ({ look: part.mark, ...part, tone: "", at: null, spot: { x: 0, y: 0, w: 0, h: 0 }, here: 0, ground: 0 }));
+    const places = () => marks.map(({ at }) => at && [at.x, at.y, at.w].map(Math.round)).join(";");
     let fresh = 0; // seconds until the words are looked for again, because they can move
     const measure = () => {
       const { width, height } = this.scene;
@@ -114,21 +116,29 @@ export class Stage {
     };
     const forget = () => { fresh = 0; };
     window.addEventListener("resize", forget);
-    const nowhere = { x: 0, y: 0, w: 0, h: 0 };
     let left = 0, marked = false;
     const stop = this.watch((_, dt) => {
-      const { scene } = this, shot = !this.paused && scene?.shot, flipping = shot && shot.flood > 0;
+      const { scene } = this, shot = !this.paused && scene?.shot, flipping = shot && shot.flood > 0 && shot.window < 1;
       left = flipping ? 0.5 : left - dt;
       if (left > 0 !== marked) { marked = left > 0; root.toggleAttribute("data-flipping", marked); }
       // At first the words are in the middle, with their own shade behind them.
       const calm = shot ? 0.62 * ease(0.8, 1.2, this.p) : 0;
       fresh -= dt;
-      if (calm && fresh <= 0) { measure(); fresh = 0.5; }
+      if (calm && fresh <= 0) {
+        const was = places();
+        measure();
+        fresh = 0.5;
+        if (was !== places()) this.stale = true;
+      }
+      // The quiet moves along with the words, and comes and goes as softly as they do.
+      const soon = this.kind === "still" ? 1 : 1 - Math.exp(-dt * 9);
       marks.forEach((m, i) => {
-        const { at } = m, here = flipping && at ? this.groundAt(at.away) : null, tone = here?.onPaper ? "paper" : "dark";
-        const firm = here ? here.firm : 0;
-        m.ground += ((here?.onPaper ? 1 : 0) - m.ground) * (1 - Math.exp(-dt * 14));
-        if (scene?.ready) scene.keepQuiet(i, at || nowhere, (m.ground * 5 - 2.5) * firm, at && !m.solid ? Math.max(calm, 0.85 * firm) : 0);
+        const { at, spot } = m, ground = flipping && at ? this.groundAt(at.away) : null, tone = ground?.onPaper ? "paper" : "dark";
+        const firm = ground ? ground.firm : 0;
+        if (at) for (const side in spot) spot[side] += (at[side] - spot[side]) * (m.here < 0.05 ? 1 : soon);
+        m.here += ((at ? 1 : 0) - m.here) * soon;
+        m.ground += ((ground?.onPaper ? 1 : 0) - m.ground) * (1 - Math.exp(-dt * 14));
+        if (scene?.ready) scene.keepQuiet(i, spot, (m.ground * 5 - 2.5) * firm, m.solid ? 0 : m.here * Math.max(calm, 0.85 * firm));
         if (tone === m.tone) return;
         const node = root.querySelector(m.mark);
         if (node) { node.dataset.tone = tone; m.tone = tone; }
@@ -186,7 +196,7 @@ export class Stage {
       const want = { p: STOPS[Math.round(partAt(this.scrolled()))], visit: guest.id, point: stars.pointed };
       const other = shown && (want.p !== shown.p || want.visit !== shown.visit);
       if (other && !fading) { fading = now + 340; host.dataset.fading = ""; }
-      const turn = !shown || (other && now >= fading), again = !other && want.point !== shown?.point;
+      const turn = !shown || (other && now >= fading), again = !other && (want.point !== shown?.point || this.stale);
       if (turn || resized || (again && this.holding)) {
         if (turn) { shown = want; fading = 0; delete host.dataset.fading; }
         shown.point = want.point;
@@ -195,6 +205,7 @@ export class Stage {
         this.p = shown.p;
         tell(dt);
         scene.draw();
+        this.stale = false;
       } else if (!this.holding && !other) {
         scene.goal = shown.p;
         scene.breathing = true;

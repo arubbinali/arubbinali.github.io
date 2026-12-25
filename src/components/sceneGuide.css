@@ -18,7 +18,7 @@
   right: var(--site-gutter);
   text-align: right;
   text-shadow: var(--scene-halo);
-  transition: color .35s ease, text-shadow .35s ease;
+  transition: color .35s ease, opacity .35s ease, text-shadow .35s ease;
   white-space: pre;
   z-index: 2;
 }
