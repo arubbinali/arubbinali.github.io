@@ -42,7 +42,7 @@ function SitePageTransition() {
     const handleInternalLink = (event) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = event.target.closest?.("a[href]");
-      if (!anchor || anchor.hasAttribute("download") || (anchor.target && anchor.target !== "_self")) return;
+      if (!anchor || anchor.closest(".mg-term") || anchor.hasAttribute("download") || (anchor.target && anchor.target !== "_self")) return;
 
       const destination = new URL(anchor.href, window.location.href);
       if (destination.origin !== window.location.origin) return;

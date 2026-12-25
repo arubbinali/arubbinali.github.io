@@ -1,207 +1,198 @@
-// Runs every documented command in both themes and fails on any error output.
+// Tries every command of the terminal in both window styles, follows everything one can click on
+// in its output, and fails on anything that does not work.
 // Usage: npm run terminal:check  (node scripts/terminal-check.mjs)
-import {
-  COMMANDS, MAX_TABS, PROFILE, SITE, UNAME_ALL, VERSION, commandNames, closest, completionPool, findPage,
-  helpFor, helpTable, makeSections, runCommand, suggestFor, treeLines,
-} from "../src/terminal/engine.mjs";
-
+import { readFileSync } from "node:fs";
 import { LOCKED, isLocked, lockOf } from "../src/data/locks.mjs";
+import { PLACES, findPlaces, gamePlaces } from "../src/data/find.mjs";
+import { CERTIFICATIONS, DOC_GROUPS, LEARNING_GROUPS, PROJECT_ENTRIES } from "../src/data/works.mjs";
+import { calc, isSum, shown } from "../src/terminal/calc.mjs";
+import {
+  CITIES, COMMANDS, GROUPS, MAX_TABS, PROFILE, UNAME_ALL, VERSION, closest, commandNames, detectBrowser, detectOS, everything, findCommand,
+  linesOf, mapOf, pageAt, promptFor, runLine, seek, welcome,
+} from "../src/terminal/engine.mjs";
+import { ghostFor, lit, suggestFor } from "../src/terminal/suggest.mjs";
 
-const THEMES = ["windows", "mac"];
-const DESCRIPTIONS = {
-  light: "Notes, reflection, and reminders worth returning to.",
-  works: "Projects, docs, certifications, and learning sources.",
-  software: "A desktop workspace designed around returning.",
-  stats: "A live record of visits and page activity.",
-  about: "A little context behind this space and its maker.",
-  notes: "Notes, with verses in the language you choose.",
-  trl: "A workspace of widgets.",
-};
-const sections = makeSections(Object.entries(DESCRIPTIONS).map(([id, description]) => ({ id, description })));
-const ENV = {
-  site: "doaor.com", sections: 7, react: "19.2.0", os: "Windows", browser: "Chrome 143",
-  theme: "windows", resolution: "1440x900", uptime: "42s",
-};
+const games = JSON.parse(readFileSync(new URL("../public/games/games.json", import.meta.url), "utf8"));
+const map = mapOf(games), pages = everything(map), ROUTES = new Set([map, ...pages].map((node) => node.route));
+const NOW = new Date(2026, 11, 25, 21, 30);
+const CHANGES = [["edf1c1f", "2026-12-25T07:19", "deploy: something new"], ["cffbf93", "2026-12-24T06:57", "docs: a word about it"], ["116fb1c", "2026-12-23T06:42", "feat: more"]];
+const ENV = { site: "doaor.com", built: "React 19", system: "Windows", browser: "Chrome 143", screen: "1440 x 900", uptime: "42s" };
+const places = [...PLACES, ...gamePlaces(games)];
 
 const results = [];
-const record = (ok, label, detail = "") => results.push({ ok, label, detail });
+const record = (ok, label, detail = "") => results.push({ ok: Boolean(ok), label, detail });
+const base = { map, path: "", history: ["help"], picks: [], open: true, here: "/works/", light: false, changes: CHANGES, total: 790, find: (words) => findPlaces(words, places), read: () => ({ length: "900 words", begins: "In the beginning." }) };
+const run = (theme, line, patch = {}) => runLine({ ...base, theme, ...patch }, line, { env: ENV, now: NOW, random: () => 0.5 });
+const textOf = (out) => out.entries.flatMap(linesOf).join("\n");
+const isError = (out) => out.entries.some((entry) => entry.tone === "error");
+const effect = (out, type) => out.effects.find((one) => one.type === type);
+const partsOf = (entry) => [entry, ...(entry.segments || []), ...(entry.groups || []).flatMap((group) => group.rows), ...(entry.link ? [entry.link] : [])];
 
-const textOf = (entry) => {
-  if (!entry) return "";
-  if (entry.kind === "neofetch") return [...entry.art, ...entry.info].join("\n");
-  if (entry.segments) return entry.segments.map((segment) => segment.text).join("");
-  return entry.text ?? "";
-};
-const isError = (text) => /not recognized|command not found|No such file or directory|cannot find the file/i.test(text);
+// Everything in an output that can be clicked: a line that runs, or a page that is there.
+function follow(theme, label, out, patch = {}) {
+  for (const part of out.entries.flatMap(partsOf)) {
+    if (part.run) record(!isError(run(theme, part.run, { history: ["ls"], ...patch, ...out.patch })), `${theme}: ${label} → "${part.run}"`, textOf(run(theme, part.run, patch)));
+    if (part.route) record(ROUTES.has(part.route) || places.some((one) => one.href === part.route), `${theme}: ${label} → page ${part.route}`);
+    if (part.href) record(/^(https:\/\/|mailto:|\/)/.test(part.href), `${theme}: ${label} → ${part.href}`);
+  }
+}
 
-const run = (theme, raw, patch = {}) => runCommand(
-  { theme, path: null, sections, history: ["help"], open: true, ...patch },
-  raw,
-  { env: ENV },
-);
-
-// 1. Every command and alias, in both themes, using its documented example.
-for (const theme of THEMES) {
+for (const theme of ["windows", "mac"]) {
+  // 1. Every command and every other name for it, with its own example, and whatever that shows.
   for (const command of COMMANDS) {
-    for (const name of [command.name, ...command.aliases]) {
-      const example = command.example.replace(/^[^\s]+/, name);
-      const result = run(theme, example);
-      const text = result.entries.map(textOf).join("\n");
-      record(!isError(text), `${theme}: ${example}`, text);
+    for (const name of [command.name, ...(command.also || [])]) {
+      const line = (command.example || command.name).replace(/^\S+/, name), out = run(theme, line);
+      record(!isError(out), `${theme}: ${line}`, textOf(out));
+      record(out.entries.length || out.effects.length, `${theme}: ${line} does something`);
+      follow(theme, line, out);
     }
+    const help = textOf(run(theme, `help ${command.name}`));
+    record(help.includes(command.line) && /Usage/.test(help) && /Example/.test(help), `${theme}: help ${command.name}`, help);
+    record(GROUPS.some(([id]) => id === command.group), `${command.name} is in a group`);
+    if (command.needs) record(!isError(run(theme, command.name)) && /Like this/.test(textOf(run(theme, command.name))), `${theme}: ${command.name} alone says how it works`);
   }
-}
+  const help = textOf(run(theme, "help"));
+  for (const { name, line } of COMMANDS) record(help.includes(name) && help.includes(line), `${theme}: help has ${name}`);
+  record(isError(run(theme, "help nope")), `${theme}: help for something unknown`);
+  record(textOf(run(theme, "ver")) === VERSION && textOf(run(theme, "uname -a")) === UNAME_ALL && textOf(run(theme, "uname")) === "doaor", `${theme}: ver and uname`);
 
-// 2. Both themes answer ver, uname -a and version identically in value.
-for (const theme of THEMES) {
-  record(run(theme, "ver").entries.map(textOf).join("") === VERSION, `${theme}: ver`, "");
-  record(run(theme, "version").entries.map(textOf).join("") === VERSION, `${theme}: version`, "");
-  record(run(theme, "uname -a").entries.map(textOf).join("") === UNAME_ALL, `${theme}: uname -a`, "");
-  record(run(theme, "uname").entries.map(textOf).join("") === "doaor", `${theme}: uname`, "");
-}
-
-// 3. Help covers everything and every entry has usage + example.
-const table = helpTable().join("\n");
-for (const name of commandNames()) {
-  record(table.includes(name), `help lists ${name}`, "");
-  const lines = helpFor(name);
-  record(Boolean(lines && lines[0].startsWith("usage:") && lines[1].startsWith("example:")), `help ${name}`, String(lines));
-}
-for (const theme of THEMES) {
-  const result = run(theme, "help nope");
-  record(isError(result.entries.map(textOf).join("\n")), `${theme}: help for unknown command`, "");
-}
-
-// 4. tree prints every real route, and what is inside a locked one only once it is open.
-for (const open of [true, false]) {
-  const tree = treeLines(sections, open).join("\n");
-  for (const section of SITE) {
-    const shut = !open && isLocked(section.id);
-    record(tree.includes(section.route) && tree.includes(section.id), `tree lists ${section.route}`, "");
-    record(new RegExp(`${section.route}  locked`).test(tree) === shut, `tree marks ${section.id} (${open ? "open" : "locked"})`, "");
-    for (const page of section.pages) record(tree.includes(page.route) !== shut, `tree and ${page.route} (${open ? "open" : "locked"})`, "");
-  }
-}
-
-// 5. cat/type print each section's own description.
-for (const theme of THEMES) {
-  for (const [id, description] of Object.entries(DESCRIPTIONS)) {
-    record(run(theme, `cat ${id}`).entries.map(textOf).join("") === description, `${theme}: cat ${id}`, "");
-    record(run(theme, `type ${id}`).entries.map(textOf).join("") === description, `${theme}: type ${id}`, "");
-  }
-  record(isError(run(theme, "cat nowhere").entries.map(textOf).join("\n")), `${theme}: cat unknown`, "");
-  record(isError(run(theme, "type nowhere").entries.map(textOf).join("\n")), `${theme}: type unknown`, "");
-}
-
-// 6. cd + ls + open work inside each section, and the prompt path follows.
-for (const theme of THEMES) {
-  // Locked sections: every way in asks for the password first, and knows where to go after it.
-  for (const section of SITE.filter((item) => isLocked(item.id))) {
-    const ways = [[section.id, section.route], [section.label, section.route], [`cd ${section.id}`], [`open ${section.id}`, section.route], [`start ${section.id}`, section.route], ...section.pages.map((page) => [`open ${page.id}`, page.route])];
-    for (const [way, route] of ways) {
-      const { effect, patch, entries } = run(theme, way, { open: false });
-      record(effect?.type === "ask" && effect.id === section.id && effect.route === route && !patch && !entries.length, `${theme}: "${way}" asks for the password`, JSON.stringify(effect));
+  // 2. Every page: it opens by its path, its address, its name and from the folder it is in.
+  for (const node of pages) {
+    for (const way of [node.path, node.route, `https://doaor.com${node.route}`]) {
+      const out = run(theme, `open ${way}`, { here: "/nowhere" });
+      record(effect(out, "open")?.route === node.route, `${theme}: open ${way}`, JSON.stringify(out.effects));
     }
-    record(run(theme, `cd ${section.id}`, { open: false }).effect?.path === section.id, `${theme}: cd ${section.id} goes in after it`, "");
+    record(effect(run(theme, `open ${node.id}`, { path: node.parent.path, here: "/nowhere" }), "open")?.route === node.route, `${theme}: open ${node.id} in ${node.parent.path || "~"}`);
+    record(seek(map, node.parent.path, node.name)?.id === node.id, `${node.name} is known by its name`, seek(map, node.parent.path, node.name)?.path);
+    const about = run(theme, `cat ${node.path}`);
+    record(textOf(about).includes(node.name) && textOf(about).includes(node.route), `${theme}: cat ${node.path}`, textOf(about));
+    follow(theme, `cat ${node.path}`, about);
+    record(textOf(run(theme, "ls", { path: node.parent.path })).includes(node.id), `${theme}: ls shows ${node.path}`);
+    record(textOf(run(theme, "tree")).includes(node.route), `${theme}: tree shows ${node.route}`);
+    if (node.children.length) {
+      const inside = run(theme, `cd ${node.path}`);
+      record(inside.patch.path === node.path, `${theme}: cd ${node.path}`);
+      record(inside.patch.picks.length === node.children.length, `${theme}: cd ${node.path} lists it`);
+      record(run(theme, "cd ..", { path: node.path }).patch.path === node.parent.path, `${theme}: cd .. from ${node.path}`);
+      record(run(theme, "cd ~", { path: node.path }).patch.path === "" && run(theme, "cd", { path: node.path }).patch.path === "", `${theme}: cd ~ from ${node.path}`);
+      record(promptFor(theme, node.path).includes(node.id), `${theme}: the prompt says ${node.id}`);
+    } else record(!isError(run(theme, `cd ${node.path}`)) && !("path" in run(theme, `cd ${node.path}`).patch), `${theme}: ${node.path} is no folder`);
   }
-  record(run(theme, "unlock", { open: false }).effect?.type === "ask", `${theme}: unlock asks`, "");
-  record(!run(theme, "unlock").effect, `${theme}: unlock says when nothing is locked`, "");
-  record(run(theme, "lock").effect?.type === "lock" && !run(theme, "lock", { open: false }).effect, `${theme}: lock`, "");
-  record(run(theme, "lock", { path: "light" }).patch?.path === null, `${theme}: lock leaves a locked place`, "");
-  for (const section of SITE) {
-    const moved = run(theme, `cd ${section.id}`);
-    record(moved.patch?.path === section.id, `${theme}: cd ${section.id}`, JSON.stringify(moved.patch));
-    const listed = run(theme, "ls", { path: section.id }).entries.map(textOf).join(" ");
-    for (const page of section.pages) record(listed.includes(page.id), `${theme}: ls inside ${section.id} shows ${page.id}`, "");
-    for (const page of section.pages) {
-      const opened = run(theme, `open ${page.id}`, { path: section.id });
-      record(opened.effect?.route === page.route, `${theme}: open ${page.id} in ${section.id}`, JSON.stringify(opened.effect));
+  record(pages.length > 30 && new Set(pages.map((node) => node.path)).size === pages.length, "every path is there once");
+
+  // 3. What is locked asks for the password, does what was wanted after it, and hides what is inside.
+  const shut = { open: false, here: "/" };
+  for (const node of pages.filter((one) => one.locked)) {
+    for (const line of [`open ${node.path}`, node.path, `start ${node.path}`, ...(!node.parent.path ? [node.name, `open ${node.name}`] : seek(map, "", node.id) === node ? [`open ${node.id}`] : [])]) {
+      const out = run(theme, line, shut), asked = effect(out, "ask");
+      record(asked?.id === lockOf(node.route) && asked.then === line && out.effects.length === 1, `${theme}: "${line}" asks for the password`, JSON.stringify(out.effects));
+      if (asked) record(effect(run(theme, asked.then, { here: "/" }), "open")?.route === node.route, `${theme}: "${line}" opens after it`);
     }
-    const home = run(theme, "cd ..", { path: section.id });
-    record(home.patch?.path === null, `${theme}: cd .. from ${section.id}`, "");
+    if (node.parent.path) record(!textOf(run(theme, "tree", shut)).includes(node.route), `${theme}: tree hides ${node.route}`);
+    else record(new RegExp(`${node.route}  locked`).test(textOf(run(theme, "tree", shut))) && !/locked/.test(textOf(run(theme, "tree"))), `${theme}: tree marks ${node.route}`);
   }
-  for (const section of SITE) {
-    const opened = run(theme, `open ${section.id}`);
-    record(opened.effect?.route === section.route, `${theme}: open ${section.id}`, "");
+  for (const line of ["cd light", "ls light", "tree light", "cat signs"]) record(effect(run(theme, line, shut), "ask")?.then === line, `${theme}: ${line} asks for the password`);
+  record(effect(run(theme, "unlock", shut), "ask") && !effect(run(theme, "unlock"), "ask"), `${theme}: unlock`);
+  record(effect(run(theme, "lock"), "lock") && !effect(run(theme, "lock", shut), "lock"), `${theme}: lock`);
+  record(run(theme, "lock", { path: "light" }).patch.path === "", `${theme}: lock leaves a locked folder`);
+  for (const line of ["help", "ls", "tree", "projects", "certs", "docs", "games", "bio", "contact", "find light", "find notes"]) {
+    const out = run(theme, line, shut);
+    record(!isError(out), `${theme}: ${line} while locked`);
+    follow(theme, `${line} (locked)`, out, shut);
+    for (const part of out.entries.flatMap(partsOf)) if (part.route && lockOf(part.route)) record(out.entries.some((entry) => entry.locked || entry.segments?.some((one) => /locked/.test(one.text))), `${theme}: ${line} says that ${part.route} is locked`);
+  }
+
+  // 4. A number answers the last list.
+  for (const line of ["projects", "certs", "docs", "games", "ls", "find python", "history"]) {
+    const out = run(theme, line), { picks } = out.patch;
+    record(picks?.length === out.entries.filter((entry) => entry.n).length, `${theme}: ${line} can be answered with a number`);
+    picks.forEach((pick, i) => record(JSON.stringify(run(theme, String(i + 1), { picks })) === JSON.stringify({ ...run(theme, pick, { picks }), ran: String(i + 1) }), `${theme}: ${i + 1} after ${line}`));
+    record(isError(run(theme, String(picks.length + 1), { picks })), `${theme}: too high a number after ${line}`);
+  }
+  const hello = welcome({ ...base, theme });
+  hello.picks.forEach((pick) => record(effect(run(theme, pick), "open"), `${theme}: from the start to ${pick}`));
+
+  // 5. The facts.
+  const says = (line) => textOf(run(theme, line));
+  for (const one of PROFILE.projects) record(says("projects").includes(one.title) && says("projects").includes(one.stack), `${theme}: projects has ${one.id}`);
+  record(PROJECT_ENTRIES.length === run(theme, "projects").patch.picks.length, `${theme}: all projects`);
+  for (const one of CERTIFICATIONS) record(says("certs").includes(one.title) && says("certs").includes(one.date), `${theme}: certs has ${one.id}`);
+  for (const one of DOC_GROUPS) record(says("docs").includes(one.note), `${theme}: docs has ${one.id}`);
+  for (const [name] of LEARNING_GROUPS.flatMap((group) => group.items)) record(says("sources").includes(name), `${theme}: sources has ${name}`);
+  for (const [label, text] of PROFILE.skills) record(says("skills").includes(text), `${theme}: skills has ${label}`);
+  for (const [label, text] of PROFILE.contact) record(says("contact").includes(text), `${theme}: contact has ${label}`);
+  // Neither the name nor the headline is said anywhere.
+  for (const line of [...commandNames().map((name) => name), ...pages.map((node) => `cat ${node.path}`)]) {
+    const text = says(line);
+    record(!text.includes(PROFILE.name) && !text.includes(PROFILE.headline) && !/monash|university/i.test(text), `${theme}: ${line} says no name`, text);
+  }
+
+  // 6. Lines with more than one command, and what goes through a pipe.
+  record(says("echo a; echo b") === "a\nb" && says("echo a && echo b") === "a\nb", `${theme}: one after the other`);
+  record(!says("nope && echo b").endsWith("b") && says("nope; echo b").endsWith("b"), `${theme}: && stops where something failed`);
+  record(says('echo "a && b | c"') === "a && b | c" && says("echo it's fine") === "it's fine", `${theme}: quotes`);
+  record(says("cd works && pwd").includes("works"), `${theme}: cd counts for what comes after it`);
+  record(says("ls | count") === "8" && says("projects | head 2 | count") === "2" && says("projects | tail 1").includes("Type a number"), `${theme}: head, tail and count`);
+  record(says("help | find page").split("\n").every((line) => /page/.test(line)) && /No line/.test(says("ls | find zzz")), `${theme}: a pipe finds lines`);
+  record(says("ls | sort").split("\n")[0].includes("about"), `${theme}: a pipe sorts`, says("ls | sort"));
+  record(effect(run(theme, "ls | copy"), "copy")?.text.includes("works"), `${theme}: a pipe copies`);
+  record(isError(run(theme, "ls | frobnicate")), `${theme}: an unknown pipe`);
+  record(run(theme, "!!", { history: ["ver"] }).ran === "ver" && run(theme, "!pro", { history: ["ver", "projects"] }).ran === "projects" && isError(run(theme, "!!", { history: [] })), `${theme}: !! and !word`);
+
+  // 7. The window.
+  record(effect(run(theme, "theme mac"), "theme")?.value === "mac" && effect(run(theme, "clear"), "clear") && effect(run(theme, "exit"), "exit") && effect(run(theme, "mode visual"), "exit"), `${theme}: theme, clear, exit`);
+  record(effect(run(theme, "mode light"), "light")?.value === true && !effect(run(theme, "mode light", { light: true }), "light") && effect(run(theme, "theme dark", { light: true }), "light")?.value === false, `${theme}: mode light and dark`);
+  record(effect(run(theme, "size larger"), "size")?.by === 1 && effect(run(theme, "size smaller"), "size")?.by === -1 && effect(run(theme, "size reset"), "size")?.by === 0, `${theme}: size`);
+  record(effect(run(theme, "find"), "finder") && effect(run(theme, "map"), "map") && effect(run(theme, "copy all"), "copy")?.all && effect(run(theme, "visits all"), "visits")?.range === "all", `${theme}: find, map, copy, visits`);
+  record(effect(run(theme, "back"), "step")?.by === -1 && effect(run(theme, "forward"), "step")?.by === 1 && effect(run(theme, "home"), "open")?.route === "/" && effect(run(theme, "home", { here: "/" }), "exit"), `${theme}: back, forward and home`);
+
+  // 8. Mistakes.
+  record(isError(run(theme, "frobnicate")) && isError(run(theme, "open nowhere")) && isError(run(theme, "cat nowhere")) && isError(run(theme, "cal smarch")) && isError(run(theme, "time atlantis")), `${theme}: what is not there`);
+  for (const [typo, right] of [["projcts", "projects"], ["opne mathlab", "open mathlab"], ["open sttas", "open stats"], ["hlep", "help"]]) record(says(typo).includes(`Did you mean ${right}?`), `${theme}: ${typo}`, says(typo));
+  for (const text of ["", "   ", ";", "&&", "|", "| find a", '"', "'", "((((", "a".repeat(5000), "<b>x</b>", "../../../..", "open ../..", "cd /", "0", "000", "-", "=", "!", "!!!", "\\", "C:\\", "ls ls ls", "echo", "٣", "日本"]) {
+    let fine = true;
+    try { run(theme, text); suggestFor({ ...base, theme }, text); lit(text); } catch (error) { fine = error.message; }
+    record(fine === true, `${theme}: survives ${JSON.stringify(text.slice(0, 20))}`, String(fine));
   }
 }
 
-// 7. history is numbered, in order, per tab.
-const historyRun = runCommand(
-  { theme: "windows", path: null, sections, history: ["tree", "ls", "help"] },
-  "history",
-  { env: ENV },
-);
-const historyText = historyRun.entries.map(textOf);
-record(/^\s+1 {2}help$/.test(historyText[0]), "history numbering 1", historyText[0]);
-record(/^\s+3 {2}tree$/.test(historyText[2]), "history numbering 3", historyText[2]);
-
-// 8. Effects: theme, clear, exit, navigation.
-for (const theme of THEMES) {
-  record(run(theme, "theme mac").effect?.type === "theme", `${theme}: theme switch effect`, "");
-  record(run(theme, "clear").effect?.type === "clear", `${theme}: clear effect`, "");
-  record(run(theme, "exit").effect?.type === "exit", `${theme}: exit effect`, "");
-  record(run(theme, "mode visual").effect?.type === "exit", `${theme}: mode visual effect`, "");
-}
-
-// 9. Unknown commands use the theme's own message.
-const unknownWindows = run("windows", "frobnicate").entries.map(textOf).join("\n");
-const unknownMac = run("mac", "frobnicate").entries.map(textOf).join("\n");
-record(/is not recognized/.test(unknownWindows), "windows unknown message", unknownWindows);
-record(/zsh: command not found/.test(unknownMac), "mac unknown message", unknownMac);
-
-// 10. Neofetch carries the art and real environment values.
-const fetch = run("mac", "neofetch").entries.find((entry) => entry.kind === "neofetch");
-record(Boolean(fetch && fetch.art.length === 5), "neofetch art is five rows", "");
-record(Boolean(fetch && fetch.info.some((line) => line.includes("Site:"))), "neofetch info", "");
-record(Boolean(fetch && fetch.info.some((line) => line.includes("guest@doaor"))), "neofetch user@host", "");
-
-// 11. Tab completion knows commands, aliases, sections and their pages.
-const pool = completionPool(sections, "works");
-for (const name of [...commandNames(), "works", ...(findPage(sections[1], "projects.html") ? ["projects.html"] : [])]) {
-  record(pool.includes(name), `completion includes ${name}`, "");
-}
-record(MAX_TABS === 4, "tab limit is four", "");
-
-// 12. Every section in the site map is reachable from the destinations list.
-record(sections.length === SITE.length, "section count matches the site map", "");
-
-// 13. Portfolio commands print every fact, and every clickable part works.
-for (const theme of THEMES) {
-  const text = (command) => run(theme, command).entries.map(textOf).join("\n");
-  for (const project of PROFILE.projects) {
-    record(text("projects").includes(project.title), `${theme}: projects lists ${project.id}`, "");
-    record(run(theme, `open ${project.id}`).effect?.route === project.route, `${theme}: open ${project.id}`, "");
-    record(run(theme, `open ${project.title}`).effect?.route === project.route, `${theme}: open ${project.title}`, "");
+// 9. While somebody types: every suggestion is a line that works, and says what it does.
+const state = { ...base, theme: "windows", history: [] };
+for (const line of ["p", "pro", "c", "l", "o", "s", "g", "w", "ma", "open ", "open m", "open works/", "open works/docs/p", "cd ", "cd w", "cat s", "ls ", "play ", "theme ", "mode ", "help ", "help c", "time ", "time to", "cal ", "visits ", "echo a && pro", "size "]) {
+  const all = suggestFor(state, line);
+  record(all.length, `something is suggested for "${line}"`);
+  record(all.length <= 6 && new Set(all.map((one) => one.insert)).size === all.length, `no more than six for "${line}", each once`);
+  for (const one of all) {
+    record(one.insert.toLowerCase().startsWith(line.slice(0, line.search(/\S+$/) < 0 ? line.length : line.search(/\S+$/))), `"${line}" stays in "${one.insert}"`);
+    if (!one.more) record(!isError(run("windows", one.insert)), `"${line}" → "${one.insert}"`, textOf(run("windows", one.insert)));
+    if (one.kind === "command") record(one.line, `"${one.label}" says what it does`);
   }
-  for (const cert of PROFILE.certifications) record(text("certs").includes(cert.title), `${theme}: certs lists ${cert.title}`, "");
-  for (const [label, value] of [...PROFILE.skills, ...PROFILE.contact]) record(`${text("skills")}\n${text("contact")}`.includes(value), `${theme}: prints ${label}`, "");
-  const routes = SITE.flatMap((section) => [section.route, ...section.pages.map((page) => page.route)]);
-  for (const open of [true, false]) for (const [command, path] of [["help", null], ["ls", null], ["ls", "works"], ["tree", null], ["bio", null], ["projects", null], ["projcts", null]]) {
-    for (const segment of run(theme, command, { path, open }).entries.flatMap((entry) => entry.segments || [])) {
-      if (segment.run) record(!isError(run(theme, segment.run, { path, open }).entries.map(textOf).join("\n")), `${theme}: ${command} link "${segment.run}"`, "");
-      if (segment.route) record(routes.includes(segment.route) && (open || !lockOf(segment.route)), `${theme}: ${command} route ${segment.route}`, "");
-    }
-  }
-  record(/Did you mean projects/.test(run(theme, "projcts").entries.map(textOf).join("\n")), `${theme}: suggests projects`, "");
-  record(/Did you mean open stats/.test(run(theme, "open sttas").entries.map(textOf).join("\n")), `${theme}: suggests open stats`, "");
 }
-record(closest("frobnicate", commandNames()) === null, "no wild suggestions", "");
-record(suggestFor("proj") === "ects", "suggestion completes a command", suggestFor("proj"));
-record(suggestFor("open ma") === "thlab", "suggestion completes a project", suggestFor("open ma"));
-record(suggestFor("the", ["theme mac"]) === "me mac", "suggestion prefers history", "");
-record(suggestFor("") === "" && suggestFor("open ") === "", "no suggestion on an empty word", "");
+for (const { name } of COMMANDS) record(suggestFor(state, name)[0]?.label === name || findCommand(name).also?.includes(suggestFor(state, name)[0]?.label), `"${name}" comes first for itself`, suggestFor(state, name)[0]?.label);
+record(!suggestFor({ ...state, open: false }, "open sig").length && suggestFor(state, "open sig")[0]?.insert === "open signs", "what is locked is not suggested before it is open");
+record(suggestFor(state, "ls | f")[0]?.insert === "ls | find ", "a pipe is suggested");
+record(ghostFor(state, "proj") === "ects" && ghostFor(state, "open ma") === "thlab" && ghostFor({ ...state, history: ["theme mac"] }, "the") === "me mac" && ghostFor(state, "") === "" && ghostFor(state, "projects") === "", "the grey rest of the line");
+record(lit("ls | find a && nope").filter((one) => one.kind === "command").map((one) => one.text).join() === "ls,find", "commands light up", JSON.stringify(lit("ls | find a && nope")));
+record(lit("  echo  hi ; ls").map((one) => one.text).join("") === "  echo  hi ; ls", "no letter gets lost");
+record(closest("frobnicate", commandNames()) === null && closest("projcts", commandNames()) === "projects", "no wild guesses");
 
-// 14. What is locked, and what is not.
-for (const [address, id] of [["/main", "light"], ["/light", "light"], ["/light/", "light"], ["/light/signs", "light"], ["/software", "software"], ["/software/", "software"], ["/notes", "notes"], ["/trl", "trl"], ["/", null], ["/works/", null], ["/works/projects.html", null], ["/lightning", null], ["/mainly", null], ["/stats", null]]) record(lockOf(address) === id, `lock of ${address}`, String(lockOf(address)));
-record(LOCKED.length === 4, "four locked pages", "");
+// 10. Sums.
+for (const [sum, value] of [["2+2", "4"], ["2 * (3 + 4)", "14"], ["2(3+4)", "14"], ["-2^2", "-4"], ["2^3^2", "512"], ["10 % 4", "2"], ["0.1 + 0.2", "0.3"], ["sqrt(16) / 2", "2"], ["max(1, 5, 3)", "5"], ["6 ÷ 2 × 3", "9"], ["1e3 + 1", "1001"], [".5 + .5", "1"]]) {
+  record(shown(calc(sum)) === value, `${sum} = ${value}`, shown(calc(sum)));
+  record(isSum(sum) && textOf(run("windows", sum)).endsWith(`= ${value}`), `${sum} works without calc`, textOf(run("windows", sum)));
+}
+for (const text of ["5", "mathlab", "2 apples", "1 +", "constructor(1)", "window.close()", "e", "alert(1)"]) record(!isSum(text), `${text} is no sum`);
+
+// 11. Odds and ends.
+record(MAX_TABS === 4 && LOCKED.length === 4 && LOCKED.every(isLocked), "four tabs, four locked pages");
+for (const [address, id] of [["/main", "light"], ["/light", "light"], ["/light/signs", "light"], ["/software/", "software"], ["/notes", "notes"], ["/trl", "trl"], ["/", null], ["/works/projects.html", null], ["/lightning", null], ["/stats", null]]) record(lockOf(address) === id, `the lock of ${address}`, String(lockOf(address)));
+record(pageAt(map, "https://doaor.com/works/projects.html")?.path === "works/projects" && pageAt(map, "/nowhere") === null, "a page by its address");
+for (const [line, route] of [["go to projects", "/works/projects.html"], ["open the docs", "/works/docs.html"], ["go to the stats", "/stats"]]) record(run("windows", line).effects[0]?.route === route, line, run("windows", line).effects);
+record(!isError(run("windows", "time in tokyo")) && suggestFor(state, "time in tok")[0]?.insert === "time in tokyo" && suggestFor(state, "go to sta")[0]?.insert === "go to stats", "small words do not matter", [suggestFor(state, "time in tok")[0], suggestFor(state, "go to sta")[0]]);
+for (const city of CITIES) record(!isError(run("windows", `time ${city}`)), `time ${city}`);
+record(detectBrowser("Mozilla/5.0 Chrome/143.0 Safari/537.36 Edg/143.0") === "Edge 143" && detectBrowser("Version/18.1 Safari/605") === "Safari 18" && detectOS("Win32", "Windows NT 10") === "Windows", "browser and system");
 
 const failed = results.filter((item) => !item.ok);
-results.forEach((item) => {
-  if (!item.ok) console.log(`FAIL  ${item.label}${item.detail ? `\n      ${String(item.detail).replace(/\n/g, "\n      ")}` : ""}`);
-});
-console.log(`\n${results.length - failed.length}/${results.length} checks passed (${COMMANDS.length} commands × 2 themes).`);
-if (failed.length) {
-  console.log(`${failed.length} failed.`);
-  process.exit(1);
-}
+failed.forEach((item) => console.log(`FAIL  ${item.label}${item.detail ? `\n      ${String(item.detail).slice(0, 400).replace(/\n/g, "\n      ")}` : ""}`));
+console.log(`\n${results.length - failed.length}/${results.length} checks passed (${COMMANDS.length} commands, ${pages.length} pages, 2 window styles).`);
+if (failed.length) process.exit(1);

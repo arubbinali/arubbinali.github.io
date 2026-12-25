@@ -28,7 +28,6 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
 .mg-index { height: 100svh; inset: 0 0 auto; min-height: 0; overflow: visible; pointer-events: none; position: fixed; }
 .mg-index-inner > * { pointer-events: auto; }
 .mg-index.is-docked { z-index: 2; } /* above the directory, or it takes the clicks */
-.mg-term { height: 100dvh; position: fixed; }
 .gateway-visit-counters { position: fixed; }
 
 /* From the middle of the screen to its edges. The number is given to these three only and
@@ -122,8 +121,8 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
 
 /* The terminal is the same window as a negative. Only its colours turn back to what they were.
    On the other pages all of the page is a negative already, so there only the colours turn. */
-html[data-ground="paper"]:has(.gateway-page) :is(.mg-terminal, .mg-term-dock) { filter: invert(1) hue-rotate(180deg) brightness(.945) grayscale(0); }
-html[data-ground="paper"]:not(:has(.gateway-page)) :is(.mg-terminal, .mg-term-dock) { filter: invert(0) hue-rotate(180deg) brightness(1) grayscale(0); }
+html[data-ground="paper"]:has(.gateway-page) :is(.mg-terminal, .mg-term-dock, .tm-finder) { filter: invert(1) hue-rotate(180deg) brightness(.945) grayscale(0); }
+html[data-ground="paper"]:not(:has(.gateway-page)) :is(.mg-terminal, .mg-term-dock, .tm-finder) { filter: invert(0) hue-rotate(180deg) brightness(1) grayscale(0); }
 
 .theme-toggle.is-gateway {
   animation: gatewayMenuButtonIn 2.8s cubic-bezier(.16, 1, .3, 1) 1s backwards;
@@ -149,7 +148,7 @@ html[data-inked] .mg-brand { text-shadow: 0 0 10px transparent, 0 0 30px transpa
 html[data-inked] .gateway-page .primary-menu.primary-menu { --sm-accent: rgb(var(--tone-rgb)) !important; }
 html[data-inked] .mg-mode-indicator { background: var(--tone-ink) !important; }
 .mg-dock-cta .mg-cta-games, .mg-mode-indicator { transition-duration: .45s; }
-:is(.mg-terminal, .mg-term-dock) { filter: invert(0) hue-rotate(0deg) brightness(1) grayscale(0); }
-html[data-inked] :is(.mg-terminal, .mg-term-dock) { filter: invert(0) hue-rotate(0deg) brightness(1) grayscale(1); }
-html[data-ground="paper"][data-inked]:has(.gateway-page) :is(.mg-terminal, .mg-term-dock) { filter: invert(1) hue-rotate(180deg) brightness(.945) grayscale(1); }
-html[data-ground="paper"][data-inked]:not(:has(.gateway-page)) :is(.mg-terminal, .mg-term-dock) { filter: invert(0) hue-rotate(180deg) brightness(1) grayscale(1); }
+:is(.mg-terminal, .mg-term-dock, .tm-finder) { filter: invert(0) hue-rotate(0deg) brightness(1) grayscale(0); }
+html[data-inked] :is(.mg-terminal, .mg-term-dock, .tm-finder) { filter: invert(0) hue-rotate(0deg) brightness(1) grayscale(1); }
+html[data-ground="paper"][data-inked]:has(.gateway-page) :is(.mg-terminal, .mg-term-dock, .tm-finder) { filter: invert(1) hue-rotate(180deg) brightness(.945) grayscale(1); }
+html[data-ground="paper"][data-inked]:not(:has(.gateway-page)) :is(.mg-terminal, .mg-term-dock, .tm-finder) { filter: invert(0) hue-rotate(180deg) brightness(1) grayscale(1); }

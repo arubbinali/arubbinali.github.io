@@ -1,8 +1,9 @@
 import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { GATEWAY_DESTINATIONS } from "../pages/gateway";
+import { onlyThese } from "../onlyThese";
+import { holdScroll } from "../smoothScroll";
 import { loadTerminal, onOpenTerminal } from "../terminal/openTerminal";
+import { Over } from "./Veil";
 
 const GatewayTerminal = lazy(loadTerminal);
 
@@ -16,7 +17,7 @@ export default function SiteTerminal() {
   const [minimized, setMinimized] = useState(false);
   const [restoreCount, setRestoreCount] = useState(0);
   const [closing, setClosing] = useState(false);
-  const closeTimer = useRef(null);
+  const closeTimer = useRef(null), root = useRef(null);
   const openRef = useRef(false);
   openRef.current = open;
 
@@ -59,15 +60,17 @@ export default function SiteTerminal() {
     return () => { off(); window.removeEventListener("keydown", onKeyDown); };
   }, []);
 
+  // While it is open only the window and the switch for light and dark can be reached.
   const covering = open && !minimized;
   useEffect(() => {
     if (!covering) return undefined;
-    const root = document.getElementById("root");
+    const back = onlyThese(root.current, document.querySelector(".theme-toggle"));
     document.documentElement.classList.add("has-site-terminal");
-    if (root) root.inert = true;
+    holdScroll(true, "terminal");
     return () => {
+      back();
       document.documentElement.classList.remove("has-site-terminal");
-      if (root) root.inert = false;
+      holdScroll(false, "terminal");
     };
   }, [covering]);
 
@@ -79,7 +82,8 @@ export default function SiteTerminal() {
   }, [open]);
 
   if (!open) return null;
-  return createPortal(<div
+  return <Over><div
+    ref={root}
     className={`site-terminal${minimized ? " is-minimised" : ""}${closing ? " is-closing" : ""}`}
     role="dialog"
     aria-modal={covering}
@@ -87,17 +91,15 @@ export default function SiteTerminal() {
     data-lenis-prevent
     onAnimationEnd={(event) => { if (event.animationName === "siteTerminalOut") finishClose(); }}
     onPointerDown={(event) => { if (covering && (event.target === event.currentTarget || event.target.classList.contains("mg-term"))) close(); }}
-    onKeyDown={(event) => { if (event.key === "Escape" && !event.target.value) close(); }}
+    onKeyDown={(event) => { if (event.key === "Escape" && !event.defaultPrevented) close(); }}
   >
     <Suspense fallback={null}>
       <GatewayTerminal
-        destinations={GATEWAY_DESTINATIONS}
-        onCloseStart={close}
         onExit={close}
-        onNavigate={(route) => { close(); navigate(route, { state: { skipIntro: true } }); }}
+        onNavigate={(route) => { close(); if (typeof route === "number") navigate(route); else navigate(route, { state: { skipIntro: true } }); }}
         onMinimizedChange={setMinimized}
         restoreCount={restoreCount}
       />
     </Suspense>
-  </div>, document.body);
+  </div></Over>;
 }

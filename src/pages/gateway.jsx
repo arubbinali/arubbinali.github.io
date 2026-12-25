@@ -20,23 +20,15 @@ import "./gatewayScene.css";
 const loadTerminal = () => import("../components/GatewayTerminal");
 const GatewayTerminal = lazy(loadTerminal);
 
-// Routes taken from src/App.js. Light is the /main directory page.
-export const GATEWAY_DESTINATIONS = [
-  { id: "light", number: "01", label: "Light", route: "/main", description: "Notes, reflection, and reminders worth returning to." },
-  { id: "works", number: "02", label: "My Works", route: "/works/", description: "Projects, docs, certifications, and learning sources." },
-  { id: "software", number: "03", label: "Software", route: "/software", description: "A desktop workspace designed around returning." },
-  { id: "stats", number: "04", label: "Stats", route: "/stats", description: "A live record of visits and page activity." },
-  { id: "about", number: "05", label: "About", route: "/about", description: "A little context behind this space and its maker." },
-];
-
 export default function Gateway() {
   useEffect(() => { document.title = "doaor"; }, []);
   // Visual is always the mode on load; the toggle only changes it for the
   // current session.
   const [mode, setMode] = useState("simple");
-  // The terminal mounts the first time it is requested and then stays mounted,
-  // so switching back and forth keeps its tabs and only cross-fades.
+  // The terminal mounts the first time it is requested. Once it has been closed a new one takes
+  // its place, out of sight, so it always opens fresh and at once.
   const [terminalMounted, setTerminalMounted] = useState(false);
+  const [visit, setVisit] = useState(0);
   const visualRef = useRef(null);
   const terminalRef = useRef(null);
   const [indicator, setIndicator] = useState({ left: 0, width: 0 });
@@ -64,6 +56,13 @@ export default function Gateway() {
     if (busy) change.current = window.setTimeout(() => setMode(next), 430); else setMode(next);
   }, [stage]);
   useEffect(() => () => window.clearTimeout(change.current), []);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (mode === "developer") { opened.current = true; return undefined; }
+    if (!opened.current) return undefined;
+    const later = window.setTimeout(() => { opened.current = false; setVisit((now) => now + 1); }, 700);
+    return () => window.clearTimeout(later);
+  }, [mode]);
 
   // The chunk is fetched while the pointer rests on the toggle, or once the scene is up,
   // so the first switch already has the terminal ready.
@@ -101,8 +100,8 @@ export default function Gateway() {
   useEffect(() => {
     const locked = mode === "developer";
     document.documentElement.classList.toggle("is-scene-locked", locked);
-    holdScroll(locked);
-    return () => { document.documentElement.classList.remove("is-scene-locked"); holdScroll(false); };
+    holdScroll(locked, "terminal");
+    return () => { document.documentElement.classList.remove("is-scene-locked"); holdScroll(false, "terminal"); };
   }, [mode]);
 
   // The page always opens on Home, also after a reload, and when you come back to it.
@@ -153,7 +152,7 @@ export default function Gateway() {
     <div className="mg-mode-stage">
       <GatewaySimple active={mode === "simple"} stage={stage} />
       {terminalMounted && <Suspense fallback={null}>
-        <GatewayTerminal destinations={GATEWAY_DESTINATIONS} onExit={() => chooseMode("simple")} active={mode === "developer"} />
+        <GatewayTerminal key={visit} onExit={() => chooseMode("simple")} active={mode === "developer"} />
       </Suspense>}
     </div>
 
