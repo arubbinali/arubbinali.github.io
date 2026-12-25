@@ -141,7 +141,7 @@ export class LivingScene {
     await make.drawing(this.finalQuad, this.finalQuad.camera);
 
     await make.done();
-    for (const one of baked) { one.draw(renderer); await breathe(); }
+    for (const one of baked) await one.draw(renderer, Math.ceil(one.target.height / 160), async () => { await this.finished(); await breathe(); });
     this.ready = true;
     return this;
   }

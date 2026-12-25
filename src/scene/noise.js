@@ -83,10 +83,21 @@ class Baked {
 
   get texture() { return this.target.texture; }
 
-  draw(renderer) {
-    renderer.setRenderTarget(this.target);
-    this.quad.render(renderer);
-    renderer.setRenderTarget(null);
+  // Strip by strip, each once the one before is `finished`: something else is moving on the screen
+  // meanwhile, and gets its turn in between.
+  async draw(renderer, strips, finished) {
+    const { width, height, scissor } = this.target;
+    renderer.setScissorTest(strips > 1);
+    for (let i = 0, from = 0; i < strips; i += 1) {
+      const to = Math.round(((i + 1) * height) / strips);
+      scissor.set(0, from, width, to - from);
+      renderer.setRenderTarget(this.target);
+      this.quad.render(renderer);
+      renderer.setRenderTarget(null);
+      from = to;
+      await finished();
+    }
+    renderer.setScissorTest(false);
     this.quad.material.dispose();
   }
 }

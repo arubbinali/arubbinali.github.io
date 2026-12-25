@@ -53,6 +53,7 @@ export class Stage {
     this.kept = null;
     this.stale = false; // a still has to be drawn again, because the words over it have moved
     this.retone = () => {};
+    this.first = null; // a promise: what gets the graphics card before the scene does
   }
 
   become(kind) { if (kind !== this.kind) { this.keep(400); this.kind = kind; this.way = 0; this.onKind(kind); } }
@@ -352,7 +353,7 @@ export class Stage {
     window.addEventListener("pointerdown", touch, { passive: true });
     frame = window.requestAnimationFrame(loop);
     code().catch(() => {}); // on its way while the page settles
-    if (making) start(); else buildFirst(new Promise((done) => { idle(() => start().then(done)); }));
+    if (making) start(); else buildFirst(new Promise((done) => { idle(() => Promise.resolve(this.first).then(start).then(done)); }));
 
     return () => {
       gone = true;

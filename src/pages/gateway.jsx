@@ -3,6 +3,7 @@ import PrimaryMenu from "../components/PrimaryMenu";
 import VisitCounter from "../components/VisitCounter";
 import GatewaySimple from "../components/GatewaySimple";
 import LivingScene from "../components/LivingScene";
+import WordOfDust, { dustFlies } from "../components/WordOfDust";
 import SceneGuide from "../components/SceneGuide";
 import Directory, { usePlaces } from "../components/Directory";
 import ThemeToggle from "../theme/ThemeToggle";
@@ -11,6 +12,7 @@ import { LENGTH } from "../scene/timeline.js";
 import { SPANS, Stage } from "../scene/stage.js";
 import { holdScroll, jumpTo } from "../smoothScroll";
 import { whenIdle } from "../idle";
+import { homeIsIn, homeWaits } from "../intro/playing";
 import "./gateway.css";
 import "./gatewayRedesign.css";
 import "./gatewayScene.css";
@@ -44,6 +46,10 @@ export default function Gateway() {
   const places = usePlaces();
   const [asked, setAsked] = useState("simple"); // what the toggle shows, which may be a moment ahead
   const change = useRef(0);
+  // The word is dust at first. When somebody has just arrived, the rest of the page waits for it.
+  const [word, setWord] = useState(() => (dustFlies() ? "dust" : undefined));
+  const [waits] = useState(() => word === "dust" && homeWaits());
+  const wordStands = useCallback(() => { homeIsIn(); setWord("stands"); }, []);
 
   const preloadTerminal = useCallback(() => {
     loadTerminal().catch(() => {});
@@ -126,9 +132,11 @@ export default function Gateway() {
     { mark: ".mg-dock-logos" }, { mark: ".scene-hint", own: true }, { mark: ".directory", look: ".directory[data-here] .directory-inner", own: true }, { mark: ".directory-toggle", own: true },
   ]), [stage]);
 
-  return <main className="gateway-page" data-mode={mode} data-scene={kind} ref={page} style={{ "--span": SPANS[kind] }}>
+  return <main className="gateway-page" data-mode={mode} data-scene={kind} data-word={word} data-rest={waits ? (word === "dust" ? "wait" : "come") : undefined}
+    ref={page} style={{ "--span": SPANS[kind] }}>
     {/* One background for both modes: mounted here, never remounted on a switch. */}
     <LivingScene stage={stage} behind={mode === "developer"} />
+    {word && <WordOfDust stage={stage} waited={waits} away={asked === "developer"} onStand={wordStands} />}
 
     <div className="mg-mode" role="group" aria-label="Main page mode">
       <span className="mg-mode-indicator" aria-hidden="true"

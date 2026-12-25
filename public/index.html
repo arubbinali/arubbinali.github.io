@@ -24,6 +24,12 @@
         }
       }(window.location))
     </script>
+    <script>
+      // The main page is drawn with WebGPU. A browser's first step with that stops everything on the
+      // screen for half a second, so it is taken here, while there is nothing to be seen yet.
+      // src/scene/card.js goes on from here.
+      if (window.location.pathname === "/" && navigator.gpu) window.doaorCard = navigator.gpu.requestAdapter().then(function (card) { return card && card.requestDevice(); }).then(function (device) { if (device) device.destroy(); }).catch(function () {});
+    </script>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;600&display=swap" rel="stylesheet">
     <meta charset="utf-8" />
     <link rel="icon" href="%PUBLIC_URL%/logo.png" />
