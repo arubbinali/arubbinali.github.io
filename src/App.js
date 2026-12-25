@@ -2,24 +2,27 @@
 import { BrowserRouter as Router, Navigate, Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import Lenis from "lenis";
-import Main from "./pages/main";
 import Gateway from "./pages/gateway";
 import Notes from "./pages/notes";
-import Light from "./pages/light";
 import About from "./pages/about";
 import History from "./pages/history";
 import Works from "./pages/works";
 import IntroAnimation from "./components/intro";
 import { installRoutePrefetch } from "./routePrefetch";
-import { setSmoothScroll } from "./smoothScroll";
+import { jumpTo, setSmoothScroll } from "./smoothScroll";
+import SiteFrame, { isInner } from "./components/SiteFrame";
 import SiteTerminal from "./components/SiteTerminal";
 import ComingSoon from "./pages/comingSoon";
 import { isComingSoon, lockedSection } from "./data/comingSoon.mjs";
 
+const Main = lazy(() => import("./pages/main"));
+const Light = lazy(() => import("./pages/light"));
 const TRLPage = lazy(() => import("./pages/trl"));
 const SoftwarePage = lazy(() => import("./pages/software"));
 const StatsPage = lazy(() => import("./pages/stats"));
 
+// From one page to the next. Between two pages under the same clouds only the text fades out and in;
+// from and to the main page all of it does.
 function SitePageTransition() {
   const navigate = useNavigate();
   const navigateRef = useRef(navigate);
@@ -57,15 +60,18 @@ function SitePageTransition() {
       }
 
       transitioning.current = true;
-      setActive(true);
+      const inner = isInner(current.pathname) && isInner(destination.pathname), root = document.documentElement;
+      if (inner) root.dataset.leaving = ""; else setActive(true);
       navigationTimer.current = window.setTimeout(() => {
+        if (inner && !destination.hash) jumpTo(0);
         navigateRef.current(`${destination.pathname}${destination.search}${destination.hash}`, { state: { skipIntro: true } });
         // The route-stage animation below carries the incoming fade + 8px rise.
         revealTimer.current = window.setTimeout(() => {
+          delete root.dataset.leaving;
           setActive(false);
           transitioning.current = false;
         }, 40);
-      }, 180);
+      }, inner ? 230 : 180);
     };
 
     document.addEventListener("click", handleInternalLink, true);
@@ -82,13 +88,14 @@ function SitePageTransition() {
 function AnimatedRoutes() {
   const location = useLocation();
   return (
-    <div className="route-stage" key={location.pathname}>
+    // From one reading of a text to another only the text changes, not the page around it.
+    <div className="route-stage" key={location.pathname.replace(/^(\/light\/signs)\/.*/, "$1")}>
       <Routes location={location}>
         <Route path="/" element={<Gateway />} />
-        <Route path="/main" element={isComingSoon("light") ? <ComingSoon title="Light" /> : <Main />} />
+        <Route path="/main" element={isComingSoon("light") ? <ComingSoon title="Light" /> : <Suspense fallback={null}><Main /></Suspense>} />
         <Route path="/resume" element={<Navigate to="/" replace />} />
         <Route path="/notes" element={<Notes />} />
-        <Route path="/light/*" element={isComingSoon("light") ? <ComingSoon title="Light" /> : <Light />} />
+        <Route path="/light/*" element={isComingSoon("light") ? <ComingSoon title="Light" /> : <Suspense fallback={null}><Light /></Suspense>} />
         <Route path="/about" element={<About />} />
         <Route path="/history" element={<History />} />
         <Route path="/software" element={isComingSoon("software") ? <ComingSoon title="Software" /> : <Suspense fallback={null}><SoftwarePage /></Suspense>} />
@@ -161,6 +168,7 @@ function App() {
 
   return (
     <Router>
+      <SiteFrame />
       <SitePageTransition />
       <FirstVisitIntro />
       <AnimatedRoutes />

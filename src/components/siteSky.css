@@ -1,0 +1,23 @@
+/* The clouds behind every page but the main one, which draws them itself. The picture is kept 2.55
+   times too bright, so that it stays smooth in the dark: at an opacity of .39 it is what the main
+   page shows. */
+.site-sky { background: #000; inset: 0; overflow: hidden; pointer-events: none; position: fixed; z-index: -1; }
+.site-sky-drift { inset: 0; position: absolute; will-change: transform; }
+.site-sky img { animation: siteSkyIn 1.5s ease backwards, siteSkySway 64s ease-in-out infinite alternate; display: block; height: 112%; left: -6%; max-width: none; object-fit: cover; opacity: var(--sky, .36); position: absolute; top: -6%; width: 112%; }
+/* The light under the pointer. Dodging makes bright what is there, and leaves black black. */
+.site-sky-lamp { background: radial-gradient(closest-side, #8a8a8a, #6b6b6b 26%, #363636 56%, #111 80%, #000); height: 84vmin; left: 50%; margin: -42vmin 0 0 -42vmin; mix-blend-mode: color-dodge; opacity: 0; position: absolute; top: 50%; transition: opacity 1.6s ease; width: 84vmin; }
+.site-sky-lamp[data-on] { opacity: 1; }
+.site-sky-lamp[data-strength="strong"] { background: radial-gradient(closest-side, #bdbdbd, #a2a2a2 22%, #626262 50%, #222 78%, #000); animation: lampBreathes 9s ease-in-out infinite alternate; height: 118vmin; margin: -59vmin 0 0 -59vmin; opacity: 1; width: 118vmin; }
+@keyframes lampBreathes { from { opacity: .68; } to { opacity: 1; } }
+/* The grain of the film, and a little shade along the edges. */
+.site-sky::before { background: url("../assets/sky/grain.png"); background-size: 160px; content: ""; inset: 0; position: absolute; z-index: 1; }
+.site-sky::after { background: radial-gradient(115% 100% at 50% 46%, transparent 55%, rgba(0, 0, 0, .5)), linear-gradient(rgba(0, 0, 0, .55), transparent 17%); content: ""; inset: 0; position: absolute; z-index: 2; }
+@media (min-resolution: 1.5dppx) { .site-sky::before { background-size: 80px; } }
+@keyframes siteSkyIn { from { opacity: 0; } }
+@keyframes siteSkySway { from { transform: translate3d(-1%, -.7%, 0) scale(1.012); } to { transform: translate3d(1%, .8%, 0) scale(1.03); } }
+/* Farther down there is more to read, and less to look at. */
+@supports (animation-timeline: scroll()) {
+  .site-sky-drift { animation: siteSkyBack linear both; animation-range: 0 85vh; animation-timeline: scroll(root); }
+  @keyframes siteSkyBack { to { opacity: var(--sky-rest, .5); } }
+}
+@media (prefers-reduced-motion: reduce) { .site-sky img { animation: none; } }

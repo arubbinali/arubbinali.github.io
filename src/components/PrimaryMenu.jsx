@@ -2,6 +2,7 @@ import React from "react";
 import StaggeredMenu from "../@/components/StaggeredMenu";
 import { isComingSoon } from "../data/comingSoon.mjs";
 import { loadTerminal, openTerminal } from "../terminal/openTerminal";
+import ThemeToggle from "../theme/ThemeToggle";
 import "./primaryMenu.css";
 import "./siteHeader.css";
 
@@ -23,6 +24,7 @@ const preload = () => { loadTerminal().catch(() => {}); };
 export default function PrimaryMenu({ current = "", terminal = true }) {
   return <>
   {terminal && <button type="button" className="site-terminal-trigger" onPointerEnter={preload} onFocus={preload} onClick={openTerminal}>Terminal</button>}
+  {terminal && <ThemeToggle className="is-site" />}
   <StaggeredMenu
     position="right"
     items={PRIMARY_MENU_ITEMS.map((item) => item.label.toLowerCase() === current.toLowerCase() ? { ...item, ariaLabel: `${item.ariaLabel} (current page)` } : item)}

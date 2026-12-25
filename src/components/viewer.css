@@ -1,0 +1,11 @@
+/* Something large over the page. */
+html.has-viewer { overflow: hidden; }
+.viewer { align-items: center; animation: viewerIn .3s ease; background: rgb(0 0 0 / .86); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); display: flex; font-family: var(--page-font); inset: 0; justify-content: center; padding: max(20px, env(safe-area-inset-top)) clamp(12px, 3vw, 48px) max(20px, env(safe-area-inset-bottom)); position: fixed; z-index: 96; }
+.viewer figure { animation: viewerUp .7s var(--ease-out); margin: 0; max-width: 100%; pointer-events: none; }
+.viewer figure > * { pointer-events: auto; }
+.viewer :is(img, video) { background: #0b0b0c; border-radius: 12px; display: block; height: auto; margin: 0 auto; max-height: calc(100svh - 128px); max-width: 100%; width: auto; }
+.viewer video { aspect-ratio: 16 / 9; width: min(1280px, calc((100svh - 128px) * 1.7778)); }
+.viewer figcaption { align-items: center; color: var(--ink); display: flex; font-size: 1rem; font-weight: 600; gap: 20px; justify-content: space-between; padding-top: 14px; }
+@keyframes viewerIn { from { opacity: 0; } }
+@keyframes viewerUp { from { opacity: 0; transform: translateY(22px) scale(.985); } }
+@media (prefers-reduced-motion: reduce) { .viewer, .viewer figure { animation: none; } }
