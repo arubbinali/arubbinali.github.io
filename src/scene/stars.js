@@ -6,7 +6,7 @@ import {
 } from "three/webgpu";
 import { Fn, abs, attribute, exp, float, length, max, mix, positionGeometry, pow, smoothstep, varying, vec2, vec4 } from "three/tsl";
 import { armAngle } from "./galaxy.js";
-import { BURST, ease } from "./timeline.js";
+import { LENGTH, ease } from "./timeline.js";
 
 const MOST = 64, LINKS = 20, PIECES = 26;
 const ARMS = [0.15, 1.15, 0.68, 1.68].map((x) => x * Math.PI); // just behind the inner edge of each arm
@@ -111,10 +111,10 @@ export class Stars {
     }
   }
 
-  // Where every star is in the world. They are thrown out of the burst like all the others.
+  // Where every star is in the world. They come out of the middle like all the others.
   // The galaxy keeps turning, so none is so far out that it would drift behind the buttons.
   place(p, turn, tall) {
-    const w = ease(BURST + 0.25, 6.05, p);
+    const w = ease(3.3, LENGTH - 0.3, p);
     for (const star of this.places) {
       const [j1, j2, j3] = star.jitter;
       const wide = star.far ? 20 : 8.2 + star.step * 1.75, narrow = star.far ? 16 : 6.4 + star.step * 1.3;
@@ -129,7 +129,7 @@ export class Stars {
 
   // Puts them on the screen as the camera sees them now.
   draw(u, p, dt, time) {
-    const shown = ease(5.35, 6.2, p);
+    const shown = ease(LENGTH - 0.7, LENGTH - 0.12, p);
     this.dots.visible = shown > 0.001 && this.places.length > 0;
     this.lines.visible = this.dots.visible && this.links.length > 0;
     if (!this.dots.visible) return;

@@ -8,14 +8,13 @@ import {
 import { Builder, breathe } from "./build.js";
 import { bakeFlow, bakeRough, bakeSky, pcg2 } from "./noise.js";
 import { bakeGalaxy, traceGalaxy } from "./galaxy.js";
-import { THREADS, aizawaPaths } from "./threads.js";
 import { traceHole } from "./hole.js";
 import { Lens } from "./lens.js";
 import { Stars } from "./stars.js";
 import { FULL, Particles } from "./particles.js";
 import { Glow, film, release, target } from "./post.js";
-import { paperAt, quietSpots } from "./paper.js";
-import { BURST, ease, fronts, shotAt } from "./timeline.js";
+import { quietSpots } from "./quiet.js";
+import { LENGTH, SWAP, ease, shotAt } from "./timeline.js";
 
 const DEG = Math.PI / 180;
 
@@ -31,18 +30,18 @@ class Follow {
   }
 }
 
-// How many threads the attractor has: as many as the grains can draw without gaps.
-const threadsFor = (count) => Math.min(THREADS, Math.max(24, Math.round(count / 3400)));
+// How many rings of grains the disc has.
+const ringsFor = (count) => Math.min(256, Math.max(24, Math.round(count / 3400)));
 
 function sceneUniforms() {
   const v3 = () => uniform(new Vector3()), v2 = () => uniform(new Vector2()), n = (x = 0) => uniform(x);
   return {
     eye: v3(), right: v3(), up: v3(), ahead: v3(), eyeWas: v3(), rightWas: v3(), upWas: v3(), aheadWas: v3(),
     fast: n(), slow: n(), time: n(), clock: n(), wind: n(), fastWas: n(), slowWas: n(), timeWas: n(), clockWas: n(), windWas: n(),
-    inner: n(3), outer: n(30), gain: n(4), falloff: n(3), mass: n(), tear: n(), disc: n(1), ring: n(), sky: n(), lift: n(), thickness: n(0.1),
-    unwind: n(), turn: n(), flash: n(), galaxy: n(), core: n(0.3), paper: n(-4), dark: n(-6),
+    inner: n(3), outer: n(30), gain: n(4), falloff: n(3), mass: n(), tear: n(), disc: n(1), ring: n(), sky: n(), thickness: n(0.1),
+    unwind: n(), turn: n(), heart: n(), galaxy: n(), core: n(0.3), carry: n(5),
     screen: v2(), pixel: n(0.001), trace: n(0.001), shift: v2(), plane: v2(), dot: n(1), focus: n(50), aperture: n(0), widest: n(30), longest: n(90),
-    share: n(1), hush: n(0.06), gap: n(0), grain: n(1), frame: n(), exposure: n(1), crisp: n(0), grid: v2(), threads: n(120), reach: n(0.0003), strands: n(700), bar: n(90), room: n(110),
+    share: n(1), hush: n(0.06), gap: n(0), grain: n(1), frame: n(), exposure: n(1), crisp: n(0), grid: v2(), rings: n(120), bar: n(90), room: n(110),
   };
 }
 
@@ -105,20 +104,18 @@ export class LivingScene {
     this.galaxyQuad = new QuadMesh(disc);
     await make.drawing(this.galaxyQuad, this.galaxyQuad.camera, this.traced.galaxy);
 
-    const paths = aizawaPaths(threadsFor(options.count));
-    await breathe();
-    this.particles = new Particles({ count: options.count, u, lens: this.lens, maps: { ...maps, rough: roughMap, paths, behind: this.behind } });
+    this.particles = new Particles({ count: options.count, u, lens: this.lens, maps: { ...maps, rough: roughMap, behind: this.behind } });
     for (const { program } of this.particles.parts) await make.computing(program);
     await make.computing(this.particles.settle);
 
-    // The ground under the particles: the traced picture, and the flash of the burst.
+    // The ground under the particles: the traced picture, and the light in the middle.
     const ground = new NodeMaterial();
     ground.depthTest = ground.depthWrite = false;
     ground.vertexNode = vec4(positionGeometry.xy, 0.5, 1);
     // A place on the screen, measured in the world around the middle.
     const around = () => vec2(screenUV.x.mul(2).sub(1), float(1).sub(screenUV.y.mul(2))).sub(u.shift).mul(u.plane).toVar();
     ground.fragmentNode = Fn(() => {
-      const heart = exp(length(around()).div(min(u.plane.y, u.plane.x.mul(1.3))).mul(-9)).mul(u.flash);
+      const heart = exp(length(around()).div(min(u.plane.y, u.plane.x.mul(1.3))).mul(-9)).mul(u.heart).mul(this.behind.sample(screenUV).level(0).y); // not in the hole's shadow
       const at = (away) => this.behind.sample(screenUV.add(away.mul(u.grid))).level(0).x.toVar();
       const kept = at(vec2(0));
       // Where it is smaller than the rest it gets enlarged here, and that makes its streaks soft
@@ -131,7 +128,7 @@ export class LivingScene {
         const sharp = smooth.add(kept.sub(a.add(b).add(c).add(d).mul(0.25)).mul(u.crisp));
         kept.assign(clamp(sharp, min(kept, min(min(a, b), min(c, d))), max(kept, max(max(a, b), max(c, d)))));
       });
-      return vec4(release(kept).add(heart.mul(14)), 0, 0, 0);
+      return vec4(release(kept).add(heart.mul(3)), 0, 0, 0);
     })();
     this.ground = new Mesh(new PlaneGeometry(2, 2), ground);
     this.ground.frustumCulled = false;
@@ -156,23 +153,15 @@ export class LivingScene {
       const y = screenCoordinate.y;
       const calm = float(1).sub(max(smoothstep(u.bar, u.bar.mul(0.3), y), smoothstep(u.bar, u.bar.mul(0.3), u.screen.y.sub(y))).mul(0.62));
       const seen = pow(film(raw.x.add(halo.x.mul(0.06)).mul(u.exposure).mul(vignette).mul(calm)), 1 / 2.2).toVar();
-      const pixel = screenCoordinate.xy, place = screenUV.mul(u.screen);
-      const at = place.div(u.dot), slanted = vec2(at.x.mul(0.0041).add(at.y.mul(0.0027)), at.y.mul(0.0041).sub(at.x.mul(0.0027)));
-      const ragged = max(roughMap.sample(slanted).level(0).x.sub(0.5).mul(2.4).add(1), 0.45);
-      const word = this.quiet.at(place, u.dot.mul(46), ragged).toVar(), paper = float(0).toVar();
-      seen.mulAssign(word.y.oneMinus());
-      If(u.paper.greaterThan(-3.99).and(u.dark.lessThan(97.9)), () => { paper.assign(paperAt(around(), at, u, roughMap, word.x)); });
-      // The negative: the same light, printed dark on paper.
-      const fibre = roughMap.sample(pixel.mul(0.0061)).level(0).x.sub(0.5).mul(0.02).add(roughMap.sample(pixel.mul(0.031)).level(0).y.sub(0.5).mul(0.018));
-      const print = float(0.945).add(fibre).sub(dot(ndc, ndc).mul(0.018)).mul(float(1).sub(pow(seen, 1.12).mul(0.985)));
-      const shown = mix(seen, print, paper).toVar();
+      const pixel = screenCoordinate.xy;
+      const shown = seen.mul(this.quiet.at(screenUV.mul(u.screen), u.dot.mul(46)).oneMinus()).toVar();
       // Grain like silver in film: strongest in the greys, gone in pure black.
       const h = vec2(pcg2(uvec2(pixel).add(uvec2(uint(u.frame).mul(uint(157)), uint(u.frame).mul(uint(269)))))).mul(1 / 4294967296).toVar();
       const speck = h.x.add(h.y).sub(1).toVar();
       const body = shown.mul(shown.oneMinus()).mul(4).mul(0.055).add(0.006);
       shown.addAssign(speck.mul(body).mul(u.grain));
       // The one colour there is.
-      const accent = pow(film(raw.y.add(halo.y.mul(0.05))), 1 / 2.2).mul(paper.oneMinus()).toVar();
+      const accent = pow(film(raw.y.add(halo.y.mul(0.05))), 1 / 2.2).toVar();
       return vec4(vec3(1).sub(vec3(shown).oneMinus().mul(vec3(1).sub(vec3(0.03, 1, 0.94).mul(accent)))), 1);
     })();
     this.finalQuad = new QuadMesh(final);
@@ -211,20 +200,19 @@ export class LivingScene {
     this.spin(true);
   }
 
-  // How many threads there are, in the attractor and in the burst. Each grain belongs to
-  // one and would jump to another, so that only changes where there are no threads to see.
+  // How many rings the disc has. Each grain belongs to one and would jump to another, so that
+  // only changes where there is no disc to see.
   spin(anew) {
-    const { threads, reach, strands } = this.u, { count } = this, p = this.camera.value;
-    if (anew && !(p > 0.1 && p < 5.75)) { threads.value = threadsFor(count); strands.value = Math.min(1100, Math.max(140, Math.round(count / 640))); }
-    this.spun = threads.value === threadsFor(count);
-    reach.value = (0.8 * threads.value) / (count * 0.725);
+    const { rings } = this.u, wanted = ringsFor(this.count), p = this.camera.value;
+    if (anew && !(p > 0.1 && p < LENGTH - 0.05)) rings.value = wanted;
+    this.spun = rings.value === wanted;
   }
 
   // Keeps it quiet behind a word on the page. Its place is in CSS pixels from the middle of
-  // the screen. `lean` is above 0 for paper and below for black, `calm` goes from 0 to 1.
-  keepQuiet(i, { x, y, w, h }, lean, calm) {
+  // the screen, `calm` goes from 0 to 1.
+  keepQuiet(i, { x, y, w, h }, calm) {
     const { x: across, y: down } = this.u.screen.value, k = down / this.height;
-    this.quiet.set(i, across / 2 + x * k, down / 2 + y * k, w * k, h * k, lean, calm);
+    this.quiet.set(i, across / 2 + x * k, down / 2 + y * k, w * k, h * k, calm);
   }
 
   // How long one picture at p takes, in milliseconds.
@@ -322,12 +310,12 @@ export class LivingScene {
 
   state(last, dt) {
     const { u, guest } = this, p = this.camera.value, aspect = this.width / this.height;
-    if (!this.spun && (p < 0.1 || p > 5.75)) this.spin(true);
+    if (!this.spun && (p < 0.1 || p > LENGTH - 0.05)) this.spin(true);
     const near = Math.max(0, guest.near.value);
     const shot = this.frame(p, near, guest.at.map((f) => f.value));
     this.shot = shot;
-    // Both show the same empty sky at the moment of the burst, so the change cannot be seen.
-    this.tracing = p > BURST ? this.traced.galaxy : this.traced.hole;
+    // Both show the same empty sky at this moment, so the change cannot be seen.
+    this.tracing = p > SWAP ? this.traced.galaxy : this.traced.hole;
     this.behind.value = this.tracing.texture;
     u.grid.value.set(1 / this.tracing.width, 1 / this.tracing.height);
     u.crisp.value = Math.min(0.9, 2.4 * (1 - this.tracing.height / this.main.height));
@@ -356,9 +344,7 @@ export class LivingScene {
     u.clock.value = this.clock; u.clockWas.value = this.clock;
     const windWas = shotAt(back(p, last.p), aspect).wind;
     u.wind.value = shot.wind; u.windWas.value = windWas;
-    for (const key of ["inner", "outer", "falloff", "mass", "tear", "ring", "sky", "lift", "galaxy", "unwind", "disc", "flash"]) u[key].value = shot[key];
-    const { paper, dark } = fronts(shot);
-    u.paper.value = paper; u.dark.value = dark;
+    for (const key of ["inner", "outer", "falloff", "mass", "tear", "ring", "sky", "galaxy", "unwind", "disc", "heart"]) u[key].value = shot[key];
     u.gain.value = shot.gain * (0.93 + 0.14 * breath);
     u.core.value = 1.25 * (0.92 + 0.16 * breath);
     u.turn.value = t * 0.0022 + 0.4;
@@ -366,9 +352,7 @@ export class LivingScene {
     this.stars.draw(u, p, dt, t);
     u.focus.value = shot.distance;
     // On a tall screen the forms are smaller and the grains are not, so each gives less light.
-    // Only the threads of the attractor stay as they are: they are thin enough.
-    const threads = ease(3.3, 3.9, p) * (1 - ease(4.45, 4.7, p));
-    u.share.value = this.share * (1 - (0.55 - 0.45 * threads) * shot.tall);
+    u.share.value = this.share * (1 - 0.55 * shot.tall);
     const h = u.screen.value.y;
     u.dot.value = h / 900;
     u.room.value = this.room * u.dot.value ** 2;

@@ -9,7 +9,7 @@ import { squeeze } from "./post.js";
 
 export const REACH = 40; // the map covers −REACH … REACH
 const TAU = Math.PI * 2;
-const WINDING = 1 / Math.tan(0.29); // how tightly the arms are wound
+export const WINDING = 1 / Math.tan(0.29); // how tightly the arms are wound
 
 // Angle of an arm at radius r. The arms trail behind the rotation, like the first whirl
 // of dust did. The same formula places the site's own stars.
