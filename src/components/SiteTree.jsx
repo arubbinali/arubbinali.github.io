@@ -26,7 +26,7 @@ export function rowsOf(places) {
 export default function SiteTree({ places, at, onAt, unlocked }) {
   const rows = useMemo(() => rowsOf(places), [places]);
   const way = rows.find((row) => row.id === at)?.way || [];
-  return <ul className="site-tree" aria-hidden="true" data-pointed={at ? "" : undefined} onPointerLeave={() => onAt(null)}>
+  return <ul className="site-tree" style={{ "--rows": rows.length }} aria-hidden="true" data-pointed={at ? "" : undefined} onPointerLeave={() => onAt(null)}>
     {rows.map((row) => {
       const Row = row.route && row.depth ? "a" : "span";
       return <li key={row.id} style={{ "--depth": row.depth, "--up": row.up, "--next": row.next }} data-next={row.next ? "" : undefined} data-folder={row.count ? "" : undefined} data-locked={(row.locked && !unlocked) || undefined}

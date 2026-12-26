@@ -28,6 +28,10 @@
 .place-list li { font-size: .9rem; font-weight: 500; line-height: 1.35; }
 .place-list li > * { color: rgb(var(--tone-rgb) / .82); display: block; padding: 7px 0; }
 .place-list h3 a { color: inherit; display: inline-block; }
+/* The versions of a project, in one line below its name. */
+.place-list .place-versions { display: flex; font-size: .78rem; gap: 14px; margin-top: -5px; padding: 0 0 5px; }
+.place-versions a { color: rgb(var(--tone-rgb) / .6); padding: 4px 0; transition: color .2s ease, transform .5s cubic-bezier(.16, 1, .3, 1); white-space: nowrap; }
+.place-versions a[data-at] { color: var(--tone-accent); transform: translateX(5px); }
 .place-list a { text-decoration: none; }
 .place-list a:is(:hover, :focus-visible) { color: var(--tone-accent); }
 .place-list .lock { margin-left: .55em; opacity: .7; vertical-align: -.06em; }
@@ -52,9 +56,9 @@
 
 /* The same pages as a tree, beside the list. Every branch goes from its folder down to its own row,
    and lights up on the way from the root to the page that is pointed at. */
-.site-tree { --row: clamp(19px, calc((100svh - 252px) / 26), 25px); --step: 25px; flex: 0 0 auto; font-size: .82rem; font-weight: 500; list-style: none; margin: 0; padding: 0; width: 300px; }
+.site-tree { --row: clamp(17px, calc((100svh - 252px) / var(--rows)), 25px); --step: 25px; flex: 0 0 auto; font-size: min(.82rem, calc(var(--row) * .75)); font-weight: 500; list-style: none; margin: 0; padding: 0; width: 300px; }
 .site-tree li { height: var(--row); padding-left: calc(var(--depth) * var(--step)); position: relative; }
-.tree-row { align-items: center; color: rgb(var(--tone-rgb) / .78); display: inline-flex; gap: 10px; height: 100%; max-width: 100%; text-decoration: none; transition: color .25s ease, opacity .3s ease, transform .5s cubic-bezier(.16, 1, .3, 1); white-space: nowrap; }
+.tree-row { align-items: center; color: rgb(var(--tone-rgb) / .78); display: inline-flex; gap: 10px; height: 100%; max-width: 100%; text-decoration: none; transition: color .25s ease, opacity .3s ease, transform .5s cubic-bezier(.16, 1, .3, 1); vertical-align: top; white-space: nowrap; }
 .tree-row::before { background: currentColor; border-radius: 50%; content: ""; flex: none; height: 4px; margin: 0 1.5px; opacity: .7; transition: box-shadow .35s ease, opacity .25s ease, transform .5s cubic-bezier(.16, 1, .3, 1); width: 4px; }
 [data-folder] > .tree-row { color: rgb(var(--tone-rgb)); font-weight: 600; }
 [data-folder] > .tree-row::before { background: none; border: 1.5px solid currentColor; height: 7px; margin: 0; opacity: 1; width: 7px; }
@@ -136,6 +140,8 @@
   .place-list { columns: 2 140px; column-gap: 24px; }
   .place-list li { font-size: .86rem; }
   .place-list li > * { padding: 9px 0; }
+  .place-list .place-versions { gap: 16px; margin-top: -8px; padding-bottom: 6px; }
+  .place-versions a { padding: 9px 0; }
   .site-tree { --row: 34px; --step: 23px; font-size: .82rem; }
   .directory-toggle { font-size: .76rem; gap: 8px; min-height: 40px; padding: 0 13px 0 12px; }
 }
