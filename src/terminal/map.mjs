@@ -72,5 +72,9 @@ export function seek(map, path, text) {
   const key = plain(said), all = everything(map);
   if (!key) return null;
   const begins = key.length > 2 ? all.filter((one) => plain(one.id).startsWith(key) || plain(one.name).startsWith(key)) : [];
-  return all.find((one) => fits(one, key)) || (new Set(begins.map((one) => one.id)).size === 1 ? begins[0] : null);
+  const named = all.find((one) => fits(one, key)) || (new Set(begins.map((one) => one.id)).size === 1 ? begins[0] : null);
+  if (named) return named;
+  // A project and the year of one of its versions: "mathlab 2023", "mathlab/2023" or "Query Visualizer, September 2024".
+  const [, project, year] = /^(.+?)(?:,?\s+(?:[a-z]+\s+)?|\/)(\d{4})$/i.exec(said) || [];
+  return (year && seek(map, path, project)?.children.find((one) => one.id === year)) || null;
 }

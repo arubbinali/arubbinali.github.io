@@ -189,6 +189,16 @@ for (const [address, id] of [["/main", "light"], ["/light", "light"], ["/light/s
 record(pageAt(map, "https://doaor.com/works/projects.html")?.path === "works/projects" && pageAt(map, "/nowhere") === null, "a page by its address");
 for (const [line, route] of [["go to projects", "/works/projects.html"], ["open the docs", "/works/docs.html"], ["go to the stats", "/stats"]]) record(run("windows", line).effects[0]?.route === route, line, run("windows", line).effects);
 record(!isError(run("windows", "time in tokyo")) && suggestFor(state, "time in tok")[0]?.insert === "time in tokyo" && suggestFor(state, "go to sta")[0]?.insert === "go to stats", "small words do not matter", [suggestFor(state, "time in tok")[0], suggestFor(state, "go to sta")[0]]);
+// A project leads to its newest version, and each version can be asked for.
+for (const { id, title, short, versions = [] } of PROJECT_ENTRIES.filter((entry) => entry.versions)) {
+  const name = id.split("#")[1], [newest] = versions, opens = (line) => effect(run("windows", line, { here: "/nowhere" }), "open")?.route;
+  record(newest.id === String(Math.max(...versions.map((one) => Number(one.id)))), `${title}: the newest version comes first`);
+  for (const said of [name, title, short]) record(opens(`open ${said}`) === `/works/${id}`, `open ${said}`, opens(`open ${said}`));
+  for (const one of versions) {
+    for (const said of [`${name}/${one.id}`, `${name} ${one.id}`, `${title}, ${one.name}`, `${short} ${one.name}`]) record(opens(`open ${said}`) === `/works/${id}-${one.id}`, `open ${said}`, opens(`open ${said}`));
+    record(findPlaces(`${title} ${one.id}`, places)[0]?.href.startsWith(one === newest ? `/works/${id}` : `/works/${id}-${one.id}`), `the search finds ${title} ${one.id}`, JSON.stringify(findPlaces(`${title} ${one.id}`, places).slice(0, 3)));
+  }
+}
 for (const city of CITIES) record(!isError(run("windows", `time ${city}`)), `time ${city}`);
 record(detectBrowser("Mozilla/5.0 Chrome/143.0 Safari/537.36 Edg/143.0") === "Edge 143" && detectBrowser("Version/18.1 Safari/605") === "Safari 18" && detectOS("Win32", "Windows NT 10") === "Windows", "browser and system");
 

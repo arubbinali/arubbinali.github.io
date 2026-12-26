@@ -1,17 +1,17 @@
 // Everything there is to find on this site: its name, where it is, and what it says. The search in
 // the header and the terminal both look through this list.
 import { CERTIFICATIONS, DOC_GROUPS, LEARNING_GROUPS, PROJECT_ENTRIES, WORKS_PAGES } from "./works.mjs";
-import { lockedPlaces, placesOf } from "./places.mjs";
+import { lockedPlaces } from "./places.mjs";
 
 // Whoever looks for a project finds the newest version first, and then the ones before it.
 const older = (versions = []) => versions.slice(1);
 
 export const PLACES = [
   ...WORKS_PAGES.map((page) => ({ href: `/works/${page.id}`, name: page.title, where: "My works", text: page.summary })),
-  ...placesOf().filter((place) => place.parent === "projects").map(({ route, name, line }) => ({ href: route, name, where: "My works / Projects", text: line })),
+  ...PROJECT_ENTRIES.map((entry) => ({ href: `/works/${entry.id}`, name: entry.title, where: "My works / Projects", text: entry.summary, also: entry.versions?.[0].name })),
   ...PROJECT_ENTRIES.flatMap((entry) => older(entry.versions).map((one) => ({ href: `/works/${entry.id}-${one.id}`, name: `${entry.title}, ${one.name}`, where: "My works / Projects", text: `${one.summary} ${one.stack}` }))),
   ...CERTIFICATIONS.map((one) => ({ href: `/works/certifications.html#${one.id}`, name: one.title, where: "My works / Certifications", text: `${one.issuer} ${one.body}` })),
-  ...DOC_GROUPS.map((group) => ({ href: `/works/docs.html#${group.id}`, name: /^certification/i.test(group.eyebrow) ? `${group.title} notes` : group.title, where: "My works / Docs", text: group.note })),
+  ...DOC_GROUPS.map((group) => ({ href: `/works/docs.html#${group.id}`, name: /^certification/i.test(group.eyebrow) ? `${group.title} notes` : group.title, where: "My works / Docs", text: group.note, also: group.versions?.[0].name })),
   ...DOC_GROUPS.flatMap((group) => older(group.versions).map((one) => ({ href: `/works/docs.html#${group.id}-${one.id}`, name: `${group.title}, ${one.name}`, where: "My works / Docs", text: one.note }))),
   ...LEARNING_GROUPS.flatMap((group) => group.items.map(([name]) => ({ href: "/works/learningsources.html", name, where: `My works / Learning Sources / ${group.title}`, text: "" }))),
   { href: "/about", name: "About this space", where: "This site", text: "Who made it, Discord, GitHub, LinkedIn" },
@@ -28,15 +28,18 @@ export const FIRST = ["/works/projects.html", "/works/docs.html", "/works/certif
 // `games` is what /games/games.json holds.
 export const gamePlaces = (games = []) => games.filter((game) => game.ready).map((game) => ({ href: `/games/${game.id}/`, name: game.name, where: "Games", text: game.line }));
 
-// The name itself first, then names that begin with it, then all others.
+// The name itself first, then names that begin with it, then all others, and last what has every one of the words somewhere.
 export function findPlaces(words, places = PLACES) {
   const wanted = String(words || "").trim().toLowerCase();
   if (!wanted) return [];
-  const rank = ({ name, where, text }) => {
+  const each = wanted.split(/[\s,]+/).filter(Boolean);
+  const rank = ({ name, where, text, also = "" }) => {
     const at = name.toLowerCase().indexOf(wanted);
     if (at === 0) return name.length === wanted.length ? 0 : 1;
     if (at > 0) return /\W/.test(name[at - 1]) ? 2 : 3;
-    return `${where} ${text}`.toLowerCase().includes(wanted) ? 4 : 9;
+    if (`${where} ${text}`.toLowerCase().includes(wanted)) return 4;
+    const all = `${name} ${where} ${text} ${also}`.toLowerCase();
+    return each.every((word) => all.includes(word)) ? 5 : 9;
   };
   return places.map((place) => [rank(place), place]).filter(([at]) => at < 9).sort((a, b) => a[0] - b[0]).map(([, place]) => place);
 }
