@@ -1,5 +1,6 @@
-// The test page of the nebula flight, for this computer only:  node prototype/flight/serve.mjs
-// The page is not a file, it only exists in here. So it can't get into the build or onto the site.
+// The test page of the nebula flight, for this computer only:  node _prototype/flight/serve.mjs
+// The page is not a file, it only exists in here, and GitHub leaves out folders that begin with an
+// underscore. So it can't get into the build or onto the site.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
