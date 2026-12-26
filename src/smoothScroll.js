@@ -26,8 +26,11 @@ export function holdScroll(on, who = "page") {
 }
 
 export function scrollToSection(id) {
-  const target = document.getElementById(id);
-  if (!target) return;
+  const named = document.getElementById(id);
+  if (!named) return;
+  // One of several versions may be out of sight: it comes out first, and the way leads to its heading.
+  named.dispatchEvent(new CustomEvent("reveal", { bubbles: true }));
+  const target = document.getElementById(named.dataset.lands) || named;
   // Sections with their own scroll margin already clear the fixed header.
   const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
   const offset = margin ? 0 : -HEADER;

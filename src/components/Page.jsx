@@ -26,13 +26,14 @@ export function useRise(ref, key) {
   }, [ref, key]);
 }
 
-// To the part of the page that the address names, once the page stands.
+// To the part of the page that the address names, once the page stands. The opening holds it still.
 export function usePlace() {
   const { hash } = useLocation();
   useEffect(() => {
     if (!hash) return undefined;
-    const later = window.setTimeout(() => scrollToSection(decodeURIComponent(hash.slice(1))), 160);
-    return () => window.clearTimeout(later);
+    let later = 0;
+    const off = afterIntro(() => { later = window.setTimeout(() => scrollToSection(decodeURIComponent(hash.slice(1))), 160); });
+    return () => { off(); window.clearTimeout(later); };
   }, [hash]);
 }
 
@@ -54,7 +55,7 @@ function useReading(ids) {
       frame = 0;
       const all = key.split(","), line = window.innerHeight * 0.42;
       let now = null;
-      for (const id of all) if ((document.getElementById(id)?.getBoundingClientRect().top ?? 1e9) < line) now = id;
+      for (const id of all) { const part = document.getElementById(id); if (part?.getClientRects().length && part.getBoundingClientRect().top < line) now = id; } // but not what is out of sight
       if (window.scrollY > 0 && window.scrollY + window.innerHeight > document.documentElement.scrollHeight - 8) now = all[all.length - 1];
       setAt(now);
     };
