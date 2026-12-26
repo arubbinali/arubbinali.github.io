@@ -2,9 +2,10 @@ import React from "react";
 import { FiArrowUpRight } from "react-icons/fi";
 import { PageFoot, PageHead, Pill } from "../components/Page";
 import { CERTIFICATIONS, LEARNING_GROUPS, PROJECT_ENTRIES, WORKS_PAGES } from "../data/works.mjs";
+import { APP_FILES } from "../generated/appFiles";
 import { WORKS_CODE_SNIPPETS } from "../generated/worksData";
 
-const COUNTS = { projects: PROJECT_ENTRIES.length, docs: WORKS_CODE_SNIPPETS.length, certifications: CERTIFICATIONS.length, learningsources: LEARNING_GROUPS.reduce((sum, group) => sum + group.items.length, 0) };
+const COUNTS = { projects: PROJECT_ENTRIES.length, docs: WORKS_CODE_SNIPPETS.length + Object.values(APP_FILES).flat().length, certifications: CERTIFICATIONS.length, learningsources: LEARNING_GROUPS.reduce((sum, group) => sum + group.items.length, 0) };
 const UNITS = { projects: "projects", docs: "files", certifications: "certificates", learningsources: "places" };
 
 // /works/: the pages of My works, large.

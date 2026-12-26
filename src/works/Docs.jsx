@@ -5,8 +5,10 @@ import AnimatedDetails, { DetailsRevealed } from "../components/AnimatedDetails"
 import { PageFoot, PageHead, PageTree, Pill } from "../components/Page";
 import VirtualCode from "../components/VirtualCode";
 import { DOC_GROUPS } from "../data/works.mjs";
+import { APP_FILES } from "../generated/appFiles";
 import { WORKS_CODE_SNIPPETS } from "../generated/worksData";
 import DustText from "../components/DustText";
+import Versions from "./Versions";
 
 const JS = new Set("async await break case catch class const continue debugger default delete do else export extends false finally for from function get if import in instanceof let new null of return set static super switch this throw true try typeof undefined var void while with yield".split(" "));
 const KEYWORDS = {
@@ -72,46 +74,70 @@ function Copy({ code }) {
   return <button type="button" className="code-copy" onClick={copy}>{done ? <FiCheck aria-hidden="true" /> : <FiCopy aria-hidden="true" />}<span aria-live="polite">{done ? "Copied" : "Copy"}</span></button>;
 }
 
-// Rendered once before the height of the opening is measured, and then kept.
-function Code({ item, preview }) {
-  const pane = useRef(null), revealed = useContext(DetailsRevealed);
-  const show = useMemo(() => (revealed && !preview ? highlightedLine(openings(item.code, item.language)) : null), [revealed, preview, item]);
+// The code of a file, which is either there already or fetched as soon as somebody opens it.
+function useCode({ code, url }, wanted) {
+  const [got, setGot] = useState(code ?? null), [failed, setFailed] = useState(false), needed = wanted && got === null && !failed;
   useEffect(() => {
-    if (preview || !revealed || !pane.current) return undefined;
+    if (!needed) return undefined;
+    let live = true;
+    fetch(url).then((answer) => (answer.ok ? answer.text() : Promise.reject(new Error(String(answer.status))))).then((text) => { if (live) setGot(text.replace(/\r\n/g, "\n").trimEnd()); }).catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [needed, url]);
+  return [got, failed];
+}
+
+// Rendered once before the height of the opening is measured, and then kept.
+function Code({ item: file, preview }) {
+  const pane = useRef(null), revealed = useContext(DetailsRevealed);
+  const [code, failed] = useCode(file, revealed), item = useMemo(() => ({ ...file, code }), [file, code]);
+  const show = useMemo(() => (revealed && !preview && item.code !== null ? highlightedLine(openings(item.code, item.language)) : null), [revealed, preview, item]);
+  useEffect(() => {
+    if (preview || !revealed || !show || !pane.current) return undefined;
     const wheel = new Lenis({ wrapper: pane.current, content: pane.current.querySelector(".code-inner"), duration: 1.2, easing: (t) => Math.min(1, 1.001 - 2 ** (-10 * t)), smoothWheel: true });
     let frame;
     const step = (time) => { wheel.raf(time); frame = window.requestAnimationFrame(step); };
     frame = window.requestAnimationFrame(step);
     return () => { window.cancelAnimationFrame(frame); wheel.destroy(); };
-  }, [preview, revealed]);
+  }, [preview, revealed, show]);
   return <div className="code">
-    {revealed && <div className="code-bar"><span>{item.title}</span>{preview ? <span>The first lines only</span> : <Copy code={item.code} />}</div>}
+    {revealed && <div className="code-bar"><span>{item.title}</span>{preview ? <span>The first lines only</span> : item.code !== null && <Copy code={item.code} />}</div>}
     <div ref={pane} className="code-pane" data-lenis-prevent={preview ? undefined : "true"} tabIndex="0" role="region" aria-label={`The code of ${item.title}`}>
-      {revealed && <div className="code-inner">{preview ? <pre className="works-virtual-code"><code><Short code={item.code} language={item.language} /></code></pre> : <VirtualCode code={item.code} language={item.language} paneRef={pane} renderLine={show} />}</div>}
+      {revealed && item.code === null && <p className="code-wait" role="status">{failed ? "This file could not be loaded. It is on GitHub too." : "Loading"}</p>}
+      {revealed && item.code !== null && <div className="code-inner">{preview ? <pre className="works-virtual-code"><code><Short code={item.code} language={item.language} /></code></pre> : <VirtualCode code={item.code} language={item.language} paneRef={pane} renderLine={show} />}</div>}
     </div>
   </div>;
 }
 
 const CHAPTERS = [["project-docs", "Projects", DOC_GROUPS.filter((group) => group.project.includes("projects"))], ["certification-docs", "Certifications", DOC_GROUPS.filter((group) => group.project.includes("certifications"))]];
+const LANGUAGES = [["python", "Python"], ["javascript", "The page, in JavaScript"], ["css", "How it looks, in CSS"]];
 const SHORT = { "mysql-docs": "Query Visualizer", "inheritance-docs": "Inheritance", "gui-docs": "MathLab GUI", "school-docs": "School website", "discord-docs": "Discord bots", "pcap-docs": "PCAP", "pcep-docs": "PCEP" };
-const TREE = CHAPTERS.map(([id, name, groups]) => ({ id, name, children: groups.map((group) => ({ id: group.id, name: SHORT[group.id] })) }));
+const TREE = CHAPTERS.map(([id, name, groups]) => ({ id, name, children: groups.map((group) => ({ id: group.id, name: SHORT[group.id], children: group.versions?.map((one) => ({ id: `${group.id}-${one.id}`, name: one.name })) })) }));
 const TITLES = { "pcap-docs": "PCAP notes", "pcep-docs": "PCEP notes" };
+
+const Files = ({ list, preview }) => <div className="files" data-rise="">{list.map((item) => <AnimatedDetails className="file" key={item.title} summary={<><strong>{item.title}</strong><span>{NAMES[item.language] || item.language}</span><span>{preview ? "Preview" : `${(item.lines || item.code.split("\n").length).toLocaleString("en")} lines`}</span><i aria-hidden="true" /></>}><Code item={item} preview={preview} /></AnimatedDetails>)}</div>;
+
+// The files of a project, and where else they are. `version` is one of several.
+function Source({ group, version = {} }) {
+  const { note = group.note, source = group.source } = version, newest = group.app && version.id === group.versions[0].id;
+  const files = newest ? APP_FILES[group.app] : WORKS_CODE_SNIPPETS.filter((item) => item.section === group.id.replace(/-/g, " ")), project = `${group.project}${version.id ? `-${version.id}` : ""}`;
+  return <>
+    <p className="part-line" data-rise="">{note.replace(" · ", ", ")}{newest && ". This is the code that runs on this site. What the three apps share is with it on GitHub."}</p>
+    {newest ? LANGUAGES.map(([id, name]) => <section className="files-group" key={id}><h4 data-rise="">{name}</h4><Files list={files.filter((item) => item.language === id)} /></section>) : <Files list={files} preview={group.id === "school-docs"} />}
+    <div className="pills" data-rise="">{source && <Pill href={source}>GitHub source</Pill>}<Pill href={project}>{project.includes("projects") ? "View the project" : "View the certification"}</Pill></div>
+  </>;
+}
 
 export default function Docs() {
   return <>
-    <PageHead way={[["My works", "/works/"]]} title="Docs">The original source of my projects and my certification notes, file by file. Open one to read it here.</PageHead>
+    <PageHead way={[["My works", "/works/"]]} title="Docs">The source of my projects and my certification notes, file by file. Open one to read it here.</PageHead>
     <div className="page-body">
       <PageTree name="Docs" items={TREE} />
       <div className="page-parts">
         {CHAPTERS.map(([id, name, groups]) => <section className="chapter" id={id} key={id} aria-label={name}>
-          {groups.map((group) => {
-            const files = WORKS_CODE_SNIPPETS.filter((item) => item.section === group.id.replace(/-/g, " ")), preview = group.id === "school-docs";
-            return <article className="part is-docs" id={group.id} key={group.id}>
-              <header><DustText>{TITLES[group.id] || group.title}</DustText><p data-rise="">{group.note.replace(" · ", ", ")}</p></header>
-              <div className="files" data-rise="">{files.map((item) => <AnimatedDetails className="file" key={item.id} summary={<><strong>{item.title}</strong><span>{NAMES[item.language] || item.language}</span><span>{preview ? "Preview" : `${item.code.split("\n").length.toLocaleString("en")} lines`}</span><i aria-hidden="true" /></>}><Code item={item} preview={preview} /></AnimatedDetails>)}</div>
-              <div className="pills" data-rise="">{group.source && <Pill href={group.source}>GitHub source</Pill>}<Pill href={group.project}>{group.project.includes("projects") ? "View the project" : "View the certification"}</Pill></div>
-            </article>;
-          })}
+          {groups.map((group) => <article className="part is-docs" id={group.id} key={group.id}>
+            <header><DustText>{TITLES[group.id] || group.title}</DustText></header>
+            {group.versions ? <Versions of={group.id} title={group.title} list={group.versions}>{(version) => <Source group={group} version={version} />}</Versions> : <Source group={group} />}
+          </article>)}
         </section>)}
       </div>
     </div>
