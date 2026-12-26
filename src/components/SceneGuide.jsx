@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { CHAPTERS, LENGTH, chapterAt, track } from "../scene/timeline.js";
+import { CHAPTERS, LENGTH, WHITE, chapterAt, ease, track } from "../scene/timeline.js";
 import { glideTo } from "../smoothScroll";
 import "./sceneGuide.css";
 
-// All of the way at once, in seconds, and where it is at which moment. Going down it takes its
-// time where the spiral is, is quick while the screen turns white, and calm when the dark spreads.
-const THERE = 5.8, BACK = 4.6;
-const DOWN = track([0, 0], [0.15, 0.124], [0.47, 0.38], [0.65, 0.56], [0.71, 0.607], [1, 1]), UP = track([0, 0], [0.27, 0.393], [0.42, 0.55], [0.8, 0.88], [1, 1]);
+// All of the way at once: where it is after so many seconds. Both ways it lingers where the spiral
+// is full. Going down, the light then rises quickly and sinks slowly.
+const THERE = 5.2, BACK = 4.6;
+const DOWN = track([0, 0], [0.8, 0.32], [2, 0.92], [2.75, 1.13], [3.45, WHITE], [4.4, 1.73], [THERE, LENGTH]);
+const UP = track([0, LENGTH], [0.95, 1.5], [1.2, 1.4], [2.05, 1.06], [2.6, 0.92], [3.9, 0.25], [BACK, 0]);
 
 // Where the buttons in the middle do not come down to the foot of the screen (gatewayScene.css).
 const small = window.matchMedia("(max-width: 900px), (max-height: 520px)");
@@ -27,9 +28,14 @@ export default function SceneGuide({ stage }) {
     });
   }, [stage]);
 
+  // From wherever the page is on that way.
   const go = useCallback((at) => {
-    const far = Math.abs(at - stage.p) / LENGTH, whole = far > 0.9;
-    glideTo(stage.scrollTop(at), whole ? (at ? THERE : BACK) : 0.8 + 3.6 * far, whole ? (at ? DOWN : UP) : undefined);
+    const [way, end] = at ? [DOWN, THERE] : [UP, BACK], here = stage.scrolled(), top = window.scrollY, goal = stage.scrollTop(at);
+    const more = Math.max(0, top - stage.scrollTop(LENGTH)); // so far down a long list
+    let from = 0;
+    while (from < end && (at ? way(from) < here : way(from) > here)) from += 0.02;
+    const takes = Math.max(0.9, end - from);
+    glideTo(goal, takes, (t) => (stage.scrollTop(way(from + t * takes)) + more * (1 - ease(0, 0.9, t * takes)) - top) / (goal - top || 1));
   }, [stage]);
 
   return <>
