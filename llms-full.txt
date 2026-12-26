@@ -499,10 +499,12 @@ URL: https://doaor.com/history
 
 Every published change to this site, dated in UTC. Each one leads to its exact code on GitHub.
 
-850 changes since September 2024
+852 changes since September 2024
 
 ### December 2026
 
+- [26 The buttons at the foot of the main page fade in after the intro Fix b004b07](https://github.com/arubbinali/arubbinali.github.io/commit/b004b07)
+- [26 The projects like on GitHub, the film of the Query Visualizer and the nebula Published 52f8208](https://github.com/arubbinali/arubbinali.github.io/commit/52f8208)
 - [26 The learning sources are no longer wider than a phone Fix 6807495](https://github.com/arubbinali/arubbinali.github.io/commit/6807495)
 - [26 Nothing heavy begins in the middle of scrolling Speed 8a29c88](https://github.com/arubbinali/arubbinali.github.io/commit/8a29c88)
 - [26 How the films of the projects are made Clean-up 5eae7cc](https://github.com/arubbinali/arubbinali.github.io/commit/5eae7cc)

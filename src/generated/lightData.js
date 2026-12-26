@@ -51,63 +51,63 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
-    "hash": "edf1c1f",
-    "date": "2026-12-25T12:19:50+05:00",
-    "message": "deploy: finer black hole and galaxy, every page on the map, better on phones"
+    "hash": "b004b07",
+    "date": "2026-12-26T16:45:17+05:00",
+    "message": "fix: the buttons at the foot of the main page fade in after the intro"
   },
   {
-    "hash": "ea4c705",
-    "date": "2026-12-25T12:17:52+05:00",
-    "message": "feat: a finer black hole and galaxy, every page on the map, and a better phone version"
+    "hash": "52f8208",
+    "date": "2026-12-26T14:45:04+05:00",
+    "message": "deploy: the projects like on GitHub, the film of the Query Visualizer and the nebula"
   },
   {
-    "hash": "cffbf93",
-    "date": "2026-12-25T11:57:27+05:00",
-    "message": "docs: the scene moves on behind the terminal"
+    "hash": "caa6368",
+    "date": "2026-12-26T14:44:44+05:00",
+    "message": "Merge branch 'projects-and-cosmos'"
   },
   {
-    "hash": "116fb1c",
-    "date": "2026-12-25T11:42:53+05:00",
-    "message": "feat: the flash to white is back before the galaxy, and the scene moves on behind the terminal"
+    "hash": "6807495",
+    "date": "2026-12-26T13:07:24+05:00",
+    "message": "fix: the learning sources are no longer wider than a phone"
   },
   {
-    "hash": "96b4ac9",
-    "date": "2026-12-25T11:39:39+05:00",
-    "message": "fix: Breathing glows as slowly as Stats, Visual and Terminal"
+    "hash": "8a29c88",
+    "date": "2026-12-26T12:56:08+05:00",
+    "message": "perf: nothing heavy begins in the middle of scrolling"
   },
   {
-    "hash": "c058212",
-    "date": "2026-12-25T11:39:38+05:00",
-    "message": "feat: every page is on the galaxy's map, locked ones with a lock, with lines along the arms and a real card for each"
+    "hash": "5eae7cc",
+    "date": "2026-12-26T12:34:46+05:00",
+    "message": "chore: how the films of the projects are made"
   },
   {
-    "hash": "61ccaa9",
-    "date": "2026-12-25T11:39:37+05:00",
-    "message": "feat: phones get a sharper scene, and smaller words and buttons over it"
+    "hash": "1afe854",
+    "date": "2026-12-26T12:34:43+05:00",
+    "message": "feat: a player for the films of the projects"
   },
   {
-    "hash": "e65353a",
-    "date": "2026-12-25T11:08:40+05:00",
-    "message": "feat: a galaxy of fine stars, clusters and dust threads"
+    "hash": "1b2c39e",
+    "date": "2026-12-26T12:34:43+05:00",
+    "message": "feat: a film of the Query Visualizer"
   },
   {
-    "hash": "091a9a1",
-    "date": "2026-12-25T11:08:40+05:00",
-    "message": "feat: the camera steps back, so the whole black hole is seen, and its gas glows"
+    "hash": "34b951e",
+    "date": "2026-12-26T12:21:27+05:00",
+    "message": "feat: the planets from the film in the Query Visualizer's browser demo"
   },
   {
-    "hash": "351beb6",
-    "date": "2026-12-25T10:16:36+05:00",
-    "message": "deploy: new main page, dust to black hole to galaxy"
+    "hash": "ffb6ca0",
+    "date": "2026-12-26T12:21:27+05:00",
+    "message": "feat: a check that the projects are the same on the site and on GitHub"
   },
   {
-    "hash": "1f20af9",
-    "date": "2026-12-25T10:12:18+05:00",
-    "message": "feat: new main page, a living 3D scene from dust to galaxy"
+    "hash": "fd900ad",
+    "date": "2026-12-26T10:07:10+05:00",
+    "message": "feat: a real nebula behind every page instead of smoke"
   },
   {
-    "hash": "a267958",
-    "date": "2026-12-25T08:53:18+05:00",
-    "message": "fix: the still picture for browsers without graphics shows the new dust, and the directory button needs no shadow"
+    "hash": "c2d554b",
+    "date": "2026-12-26T10:07:09+05:00",
+    "message": "fix: with less motion set, the word doaor gets small at the top like everywhere else"
   }
 ];
