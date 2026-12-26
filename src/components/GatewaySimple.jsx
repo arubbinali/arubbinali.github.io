@@ -39,20 +39,21 @@ export default function GatewaySimple({ active = true, stage }) {
   useEffect(() => {
     const node = root.current;
     let dock = -1, half = 0;
+    const toggle = node.closest("main").querySelector(".directory-toggle");
     const measure = () => {
       if (!brand.current) return; // the page is on its way out
       const middle = (el) => el.offsetTop + el.offsetHeight / 2;
-      const width = window.innerWidth, gutter = brand.current.closest("main").querySelector(".mg-mode").offsetLeft;
-      const row = cta.current.firstElementChild.offsetWidth * DOCKED, left = document.querySelector(".gateway-stats-toggle")?.getBoundingClientRect().right || 0;
+      const nav = cta.current.firstElementChild, row = nav.offsetWidth * DOCKED;
       half = (cta.current.offsetTop + cta.current.offsetHeight - brand.current.offsetTop) / 2;
-      // In the middle if there is room beside Stats, else on the right.
-      const spare = width / 2 - row / 2 - left - 28;
       node.style.setProperty("--brand-dy", `${44 - middle(brand.current)}px`);
-      node.style.setProperty("--cta-dx", `${spare > 0 ? 0 : width / 2 - row / 2 - gutter}px`);
-      node.style.setProperty("--cta-dy", `${node.clientHeight - Math.min(48, Math.max(23, width * 0.034)) - 12 - middle(cta.current)}px`);
+      // On the line of Stats and the button to the directory (--foot), in the middle of the screen
+      // as long as that button leaves the room.
+      const { bottom, right } = window.getComputedStyle(toggle), foot = node.clientHeight - parseFloat(bottom), beside = node.clientWidth - parseFloat(right) - toggle.offsetWidth - 20;
+      node.style.setProperty("--cta-dx", `${Math.min(0, beside - (node.clientWidth + row) / 2)}px`);
+      node.style.setProperty("--cta-dy", `${foot - middle(cta.current) - (middle(nav) - cta.current.offsetHeight / 2) * DOCKED}px`);
     };
     const size = new ResizeObserver(measure);
-    [node, brand.current, cta.current].forEach((el) => size.observe(el));
+    [node, brand.current, cta.current, toggle].forEach((el) => size.observe(el));
     const stop = stage.watch(() => {
       const next = ease((stage.p - 0.04) / 0.5);
       const there = next === 0 || next === 1;

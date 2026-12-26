@@ -145,7 +145,7 @@ export default function Gateway() {
 
   useEffect(() => stage.tint(page.current, [
     { mark: ".mg-mode" }, { mark: ".theme-toggle" }, { mark: ".primary-menu", look: ".primary-menu .sm-toggle" }, { mark: ".mg-brand-wrap" }, { mark: ".mg-dock-cta", solid: true },
-    { mark: ".gateway-visit-counters" }, { mark: ".scene-rail", look: ".scene-rail button[aria-current]" }, { mark: ".scene-facts" },
+    { mark: ".gateway-visit-counters" }, { mark: ".scene-rail", look: ".scene-rail button[aria-current]" },
     { mark: ".mg-dock-logos" }, { mark: ".scene-hint", own: true }, { mark: ".directory", look: ".directory[data-here] .directory-inner", own: true }, { mark: ".directory-toggle", own: true },
   ]), [stage]);
 
@@ -174,7 +174,7 @@ export default function Gateway() {
       </Suspense>}
     </div>
 
-    <SceneGuide stage={stage} places={places} />
+    <SceneGuide stage={stage} />
     <VisitCounter />
 
     {/* The way down, and what is at the end of it. */}

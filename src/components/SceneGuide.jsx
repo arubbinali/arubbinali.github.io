@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CHAPTERS, LENGTH, chapterAt, track } from "../scene/timeline.js";
-import { isOpen } from "../locks/locks";
 import { glideTo } from "../smoothScroll";
 import "./sceneGuide.css";
 
@@ -9,39 +8,24 @@ import "./sceneGuide.css";
 const THERE = 5.8, BACK = 4.6;
 const DOWN = track([0, 0], [0.15, 0.124], [0.47, 0.38], [0.65, 0.56], [0.71, 0.607], [1, 1]), UP = track([0, 0], [0.27, 0.393], [0.42, 0.55], [0.8, 0.88], [1, 1]);
 
-const number = new Intl.NumberFormat("en-US");
+// Where the buttons in the middle do not come down to the foot of the screen (gatewayScene.css).
+const small = window.matchMedia("(max-width: 900px), (max-height: 520px)");
 
-// The small type in the corner. All of it is true: read from the running scene and the list of
-// pages, or the very formula that part is drawn with.
-function facts(stage, places) {
-  const { scene, p } = stage, locked = places.filter((place) => place.locked).length;
-  if (stage.landed) return [`${places.length} pages`, isOpen() ? "all of them open" : `${locked} need the password`];
-  if (!scene?.ready) return [];
-  return [`${number.format(scene.count)} particles`, p < 0.4 ? "scatter r = √(−2 ln u)" : "orbits ω = √(GM / r³)"];
-}
-
-// The marks at the side, the invitation to scroll, the button down to the directory, and the
-// small type.
-export default function SceneGuide({ stage, places }) {
+// The marks at the side, the invitation to scroll, and the button down to the directory.
+export default function SceneGuide({ stage }) {
   const [chapter, setChapter] = useState(0);
-  const list = useRef(null), hint = useRef(null);
+  const hint = useRef(null);
   const last = chapter === CHAPTERS.length - 1;
 
   useEffect(() => {
-    let shown = 0, text = "", wait = 0;
-    return stage.watch((_, dt) => {
+    let shown = 0;
+    return stage.watch(() => {
       const next = chapterAt(stage.p);
       if (next !== shown) { shown = next; setChapter(next); }
-      hint.current?.toggleAttribute("data-gone", stage.p > 0.06);
-      wait -= dt;
-      if (wait > 0 || !list.current) return;
-      wait = 0.12;
-      const joined = facts(stage, places).join("\n");
-      if (joined === text) return;
-      text = joined;
-      list.current.textContent = joined;
+      // It makes room for those buttons. Without them it stays, all the way down to the directory.
+      hint.current?.toggleAttribute("data-gone", small.matches ? next > 0 : stage.p > 0.06);
     });
-  }, [stage, places]);
+  }, [stage]);
 
   const go = useCallback((at) => {
     const far = Math.abs(at - stage.p) / LENGTH, whole = far > 0.9;
@@ -54,7 +38,6 @@ export default function SceneGuide({ stage, places }) {
         <span>{part.label}</span>
       </button>)}
     </nav>
-    <p className="scene-facts" aria-hidden="true" ref={list} />
     <button type="button" className="directory-toggle" data-down={last || undefined} onClick={() => go(last ? 0 : LENGTH)}
       aria-label={last ? "Back up to Home" : "Down to the directory"}>
       <span className="directory-lines" aria-hidden="true"><i /><i /><i /></span>
