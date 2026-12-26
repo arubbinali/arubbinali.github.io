@@ -87,14 +87,21 @@ function open(out, state, node, again) {
 function about(out, state, node) {
   const top = node.path.split("/"), project = PROFILE.projects.find((one) => one.id === node.id), entry = PROJECT_ENTRIES.find((one) => one.id.endsWith(`#${node.id}`));
   const certificate = CERTIFICATIONS.find((one) => one.id === node.id), doc = DOC_GROUPS.find((one) => node.route.endsWith(`#${one.id}`)), kids = inside(node, state);
-  out.entries.push(say(node.name, "title"));
+  // One version of a project, or of its docs: works/projects/mysql/2024.
+  const of = top[3] && node.parent, sources = of && DOC_GROUPS.find((one) => (top[1] === "docs" ? of.route.endsWith(`#${one.id}`) : one.project?.endsWith(`#${of.id}`)));
+  const version = of && PROJECT_ENTRIES.find((one) => one.id.endsWith(`#${of.id}`))?.versions?.find((one) => one.id === node.id);
+  out.entries.push(say(of ? `${of.name}, ${node.name}` : node.name, "title"));
   if (top[1] === "certifications" && certificate) {
     out.entries.push(say(certificate.body), row("Issued by", certificate.issuer), row("In", certificate.date), row("Proof", new URL(certificate.href).hostname.replace("www.", ""), { href: certificate.href }));
   } else {
     if (node.line) out.entries.push(say(node.line));
-    if (top[1] === "projects" && entry) {
+    if (version) {
+      const newest = PROJECT_ENTRIES.find((one) => one.id.endsWith(`#${of.id}`)), files = sources?.versions?.find((one) => one.id === node.id), source = files?.source || sources?.source;
+      if (top[1] === "projects") out.entries.push(row("With", version.stack || newest.stack), ...(version.time ? [row("Time", version.time)] : []), row("Source", files?.note || sources.note, { href: source }));
+      else out.entries.push(row("On GitHub", source.replace(/^https:\/\//, ""), { href: source }));
+    } else if (top[1] === "projects" && entry) {
       if (project) out.entries.push(row("Made in", project.year), row("With", project.stack));
-      out.entries.push(row("Time", entry.time));
+      if (entry.time) out.entries.push(row("Time", entry.time));
       const source = DOC_GROUPS.find((one) => one.project?.endsWith(`#${node.id}`));
       if (source) out.entries.push(row("Source", source.note, source.source ? { href: source.source } : { run: `open works/docs/${node.id}` }));
     } else if (doc?.source) out.entries.push(row("On GitHub", doc.source.replace(/^https:\/\/(github\.com\/[^/]+\/[^/]+).*/, "$1"), { href: doc.source }));

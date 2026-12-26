@@ -19,7 +19,14 @@ export const lockedPlaces = () => LOCKED.map((id) => ({ id, name: lockName(id), 
 // `games` is what /games/games.json holds.
 export function placesOf(games = []) {
   const works = (key) => ({ id: key, name: worksPage(key).title, line: worksPage(key).summary, route: `/works/${worksPage(key).id}`, parent: "works" });
-  const projects = PROJECT_ENTRIES.map((entry) => ({ id: entry.id.split("#")[1], name: entry.title, short: entry.short, line: entry.summary, route: `/works/${entry.id}`, parent: "projects" }));
+  // A project, and in it its versions, if there is more than one.
+  const projects = PROJECT_ENTRIES.flatMap((entry) => {
+    const id = entry.id.split("#")[1];
+    return [
+      { id, name: entry.title, short: entry.short, line: entry.summary, route: `/works/${entry.id}`, parent: "projects" },
+      ...(entry.versions || []).map((one) => ({ id: `${id}-${one.id}`, version: one.id, name: one.name, brief: one.short, line: one.summary, route: `/works/${entry.id}-${one.id}`, parent: id })),
+    ];
+  });
   const certificates = [...CERTIFICATIONS].reverse().map((item) => ({
     id: item.id, name: item.title.split(" – ")[0], short: item.short, line: shorten(item.body), route: `/works/certifications.html#${item.id}`, parent: "certifications",
   }));

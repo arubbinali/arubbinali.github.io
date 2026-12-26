@@ -19,13 +19,14 @@ export function mapOf(games = [], texts = LIGHT_PAGES) {
   for (const place of placesOf(games)) {
     const short = { learningsources: ["learning", ["learningsources", "sources"]] }[place.id];
     const name = place.parent === "certifications" ? CERTIFICATIONS.find((one) => one.id === place.id).title : place.name;
-    known.set(place.id, add(known.get(place.parent || ""), { ...place, name, id: short ? short[0] : place.id.replace(/^game-/, ""), also: short ? short[1] : [place.name] }));
+    known.set(place.id, add(known.get(place.parent || ""), { ...place, name, id: short ? short[0] : place.version || place.id.replace(/^game-/, ""), also: short ? short[1] : [place.brief || place.name] }));
   }
   const page = WORKS_PAGES.find(({ key }) => key === "about");
   add(known.get("works"), { id: page.key, name: page.title, line: page.summary, route: `/works/${page.id}` });
-  for (const { id, title, note } of DOC_GROUPS) {
+  for (const { id, title, note, versions = [] } of DOC_GROUPS) {
     const of = id.replace(/-docs$/, "").replace(/^gui$/, "mathlab");
-    add(known.get("docs"), { id: of, name: title, short: known.get(of)?.short, line: note, route: `/works/docs.html#${id}`, also: [id] });
+    const group = add(known.get("docs"), { id: of, name: title, short: known.get(of)?.short, line: note, route: `/works/docs.html#${id}`, also: [id] });
+    for (const one of versions) add(group, { id: one.id, name: one.name, line: one.note || note, route: `/works/docs.html#${id}-${one.id}` });
   }
   for (const text of texts) add(known.get("light"), text);
   return map;
