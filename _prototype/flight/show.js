@@ -70,19 +70,20 @@ const FAINT = `float fainter(float light) { return backdrop * light / (1. + 2.5 
 const MOVE = `
 uniform highp sampler2DArray lightA, lightB, depthA, depthB, farLightA, farLightB, farDepthA, farDepthB;
 uniform vec3 fromA, fromB, farFromA, farFromB; uniform mat3 turnA, turnB, farTurnA, farTurnB; uniform float fade, farFade; uniform vec2 grid; uniform vec4 parts, farParts;
-vec3 moved(highp sampler2DArray light, highp sampler2DArray depth, vec2 part, vec3 o, vec3 q, float layer, int tries) {
+vec4 moved(highp sampler2DArray light, highp sampler2DArray depth, vec2 part, vec3 o, vec3 q, float layer, int tries) {
   vec2 uv = q.xy / q.z * .5 + .5, was = uv;
   for (int i = 0; i < tries; i++) { float d = max(textureLod(depth, vec3(clamp(uv, 0., .9995) * part, layer), 0.).r, .02); was = uv; uv = (o.xy + q.xy * ((d - o.z) / q.z)) / d * .5 + .5; }
-  // Not sure about it where the search did not settle (something was hidden there), and outside.
-  vec2 miss = (uv - was) * grid, rim = min(uv, 1. - uv);
-  return vec3(textureLod(light, vec3(clamp(uv, 0., .9995) * part, layer), 0.).rg, exp(-dot(miss, miss) * .06) * smoothstep(-.002, .003, min(rim.x, rim.y)));
+  // Not sure about it where the search did not settle, because something was hidden there. And outside: that
+  // fades in over a wide strip, or one could see the straight edge of the next picture, above all in a veil.
+  vec2 miss = (uv - was) * grid, rim = smoothstep(-.002, .14, min(uv, 1. - uv));
+  return vec4(textureLod(light, vec3(clamp(uv, 0., .9995) * part, layer), 0.).rg, exp(-dot(miss, miss) * .06), rim.x * rim.y);
 }
 // One picture with all its layers: light, what is left of the light from behind, how sure.
 vec3 whole(highp sampler2DArray light, highp sampler2DArray depth, vec2 part, vec3 o, vec3 q) {
-  vec3 a = moved(light, depth, part, o, q, 0., 3); float left = a.g, sum = a.r, sure = a.b;
-  if (left > .004) { vec3 b = moved(light, depth, part, o, q, 1., 2); sum += left * b.r; sure -= left * (1. - b.b); left *= b.g; }
-  if (left > .004) { vec3 c = moved(light, depth, part, o, q, 2., 2); sum += left * c.r; sure -= left * (1. - c.b); left *= c.g; }
-  return vec3(sum, left, max(sure, 0.));
+  vec4 a = moved(light, depth, part, o, q, 0., 3); float left = a.g, sum = a.r, sure = a.b, rim = a.a;
+  if (left > .004) { vec4 b = moved(light, depth, part, o, q, 1., 2); sum += left * b.r; sure -= left * (1. - b.b); left *= b.g; rim = min(rim, b.a); }
+  if (left > .004) { vec4 c = moved(light, depth, part, o, q, 2., 2); sum += left * c.r; sure -= left * (1. - c.b); left *= c.g; rim = min(rim, c.a); }
+  return vec3(sum, left, max(sure, 0.) * rim);
 }
 vec2 weights(float a, float b, float t) { vec2 w = vec2((1. - t) * (a + .002), t * (b + .002)); return w / (w.x + w.y); }
 `;
@@ -113,7 +114,7 @@ void main() {
   vec2 w = weights(a.b, b.b, fade);
   if (veiled > 0.) { vec4 n = textureLod(nearby, uv, 0.); a.rg = vec2(n.r + n.g * a.r, n.g * a.g); b.rg = vec2(n.b + n.a * b.r, n.a * b.g); }
   vec2 seen = a.rg * w.x + b.rg * w.y;
-  if (seen.g > .004) { vec3 c = moved(farLightA, farDepthA, farParts.xy, farFromA, farTurnA * at, 0., 2), d = moved(farLightB, farDepthB, farParts.zw, farFromB, farTurnB * at, 0., 2); vec2 v = weights(c.b, d.b, farFade); seen.r += seen.g * fainter(c.r * v.x + d.r * v.y); }
+  if (seen.g > .004) { vec4 c = moved(farLightA, farDepthA, farParts.xy, farFromA, farTurnA * at, 0., 2), d = moved(farLightB, farDepthB, farParts.zw, farFromB, farTurnB * at, 0., 2); vec2 v = weights(c.b * c.a, d.b * d.a, farFade); seen.r += seen.g * fainter(c.r * v.x + d.r * v.y); }
   float x = pow(max(seen.r * exposure, 0.), contrast), y = pow(x / (x + middle), 1. / 2.2) * (1. - black);
   if (part == 1) y = a.b * .5 + .5 * b.b; // where the pictures are not sure
   // The noise is too weak to be seen; it only hides the steps between one grey and the next.
@@ -131,7 +132,7 @@ void main() {
   if (d < .1 || abs(at.x) > 1.02 || abs(at.y) > 1.02) return;
   vec3 a = whole(lightA, depthA, parts.xy, fromA, turnA * vec3(at, 1.)), b = whole(lightB, depthB, parts.zw, fromB, turnB * vec3(at, 1.)); vec2 w = weights(a.b, b.b, fade);
   if (veiled > 0.) { vec4 n = textureLod(nearby, at * .5 + .5, 0.); a.g *= n.g; b.g *= n.a; }
-  vec3 c = moved(farLightA, farDepthA, farParts.xy, farFromA, farTurnA * vec3(at, 1.), 0., 2), e = moved(farLightB, farDepthB, farParts.zw, farFromB, farTurnB * vec3(at, 1.), 0., 2); vec2 v = weights(c.b, e.b, farFade);
+  vec4 c = moved(farLightA, farDepthA, farParts.xy, farFromA, farTurnA * vec3(at, 1.), 0., 2), e = moved(farLightB, farDepthB, farParts.zw, farFromB, farTurnB * vec3(at, 1.), 0., 2); vec2 v = weights(c.b * c.a, e.b * e.a, farFade);
   float through = (a.g * w.x + b.g * w.y) * (c.g * v.x + e.g * v.y);
   // Every star is a point; only a bright one is seen as a small disc with a halo, as in any photo.
   wide = sharpness; float size = ceil(2. * wide * sqrt((pow(1. + star.w * 400., .4) - 1.) * 2.2) + 2.);
@@ -183,8 +184,10 @@ void main() {
     if (v <= 0.) continue;
     v *= smoothstep(.0, .22, t);
     vec4 place = textureLod(placeNear, vec3((p.xy - centre(p.z)) * blockNear.xy + .5, p.z * blockNear.z), 0.);
-    float light = 0.;
-    for (int k = 0; k < 2; k++) { float counts; vec4 star = starFor(p.z, k, counts); vec3 way = star.xyz - p; float r2 = dot(way, way); light += counts * star.w / (r2 + NEAREST) * place[k + 1] * (.8 * towards(dot(way * inversesqrt(r2), dir / l), .5) + .2); }
+    // The same light as in the pictures (LOOK), or one could see where they begin.
+    float light = 0.; vec3 from = vec3(0.);
+    for (int k = 0; k < 2; k++) { float counts; vec4 star = starFor(p.z, k, counts); vec3 way = star.xyz - p; float r2 = dot(way, way), flux = counts * star.w / (r2 + NEAREST); light += flux * place[k + 1]; from += way * inversesqrt(r2) * flux * (place[k + 1] + .02); }
+    light *= .8 * towards(dot(normalize(from), dir / l), .5) + .2;
     vec2 part = clamp((ends - (t - .5 * h)) / h, 0., 1.) * h * l, hold = exp(-v * part);
     sum += left * light * .21 * exp(-v * .35) * (1. - hold); left *= hold;
   }
