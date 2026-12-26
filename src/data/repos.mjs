@@ -3,8 +3,9 @@
 const GITHUB = "https://github.com/arubbinali";
 
 export const REPOS = {
+  mysql: { title: "Query Visualizer", url: `${GITHUB}/query-visualizer` },
   inheritance: { title: "Islamic Inheritance Calculator", url: `${GITHUB}/islamic-inheritance-calculator` },
-  mathlab: { title: "Mathematical & Utility GUI", url: `${GITHUB}/mathlab-gui` },
-  mysql: { title: "MySQL Query Executor & Visualizer", url: `${GITHUB}/query-visualizer` },
+  mathlab: { title: "MathLab GUI", url: `${GITHUB}/mathlab-gui` },
+  discord: { title: "Discord bot scripts & simulators", url: `${GITHUB}/dank-memer-simulators` },
   portfolio: { title: "This website", url: `${GITHUB}/arubbinali.github.io` },
 };

@@ -1,4 +1,4 @@
-import React, { memo, useContext, useEffect, useRef, useState } from "react";
+import React, { memo, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Lenis from "lenis";
 import { FiCheck, FiCopy } from "react-icons/fi";
 import AnimatedDetails, { DetailsRevealed } from "../components/AnimatedDetails";
@@ -16,30 +16,54 @@ const KEYWORDS = {
 };
 const NAMES = { python: "Python", javascript: "JavaScript", js: "JavaScript", css: "CSS", html: "HTML" };
 
-function highlightedLine(line, language, lineIndex) {
-  const keywords = KEYWORDS[language] || JS;
-  const pattern = language === "html" ? /(<!--[\s\S]*?-->|<\/?[A-Za-z][^>]*>|&[A-Za-z#0-9]+;)/g
-    : language === "python" ? /(#.*$|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][\w$]*\b)/g
-      : /(\/\/.*$|\/\*.*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][\w$]*\b)/g;
-  const pieces = [];
-  let last = 0, match;
-  while ((match = pattern.exec(line))) {
-    if (match.index > last) pieces.push(line.slice(last, match.index));
-    const token = match[0];
-    let kind = "";
-    if (language === "html") kind = token.startsWith("<!--") ? "comment" : token.startsWith("<") ? "tag" : "entity";
-    else if (/^(#|\/\/|\/\*)/.test(token)) kind = "comment";
-    else if (/^['"`]/.test(token)) kind = "string";
-    else if (/^\d/.test(token)) kind = "number";
-    else if (keywords.has(token)) kind = "keyword";
-    pieces.push(kind ? <span className={`tok-${kind}`} key={`${lineIndex}-${match.index}`}>{token}</span> : token);
-    last = pattern.lastIndex;
-  }
-  if (last < line.length) pieces.push(line.slice(last));
-  return pieces;
+const PATTERNS = {
+  html: /(<!--.*?(?:-->|$)|<\/?[A-Za-z][^>]*>|&[A-Za-z#0-9]+;)/g,
+  python: /(#.*$|""".*?(?:"""|$)|'''.*?(?:'''|$)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][\w$]*\b)/g,
+  other: /(\/\/.*$|\/\*.*?(?:\*\/|$)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][\w$]*\b)/g,
+};
+// What can go on over several lines, and what ends it.
+const LONG = [['"""', '"""'], ["'''", "'''"], ["/*", "*/"], ["<!--", "-->"]];
+
+function kindOf(token, language) {
+  if (/^(#|\/\/|\/\*|<!--)/.test(token)) return "comment";
+  if (language === "html") return token.startsWith("<") ? "tag" : "entity";
+  if (/^['"`]/.test(token)) return "string";
+  if (/^\d/.test(token)) return "number";
+  return (KEYWORDS[language] || JS).has(token) ? "keyword" : "";
 }
 
-const Short = memo(function Short({ code, language }) { return code.split(/\r?\n/).map((line, i) => <span className="works-code-line" key={i}>{highlightedLine(line, language, i)}{"\n"}</span>); });
+// One line in pieces of [kind, text]. `open` is the end of what an earlier line began, or "".
+function read(line, language, open) {
+  const pieces = [], pattern = new RegExp(PATTERNS[language] || PATTERNS.other);
+  let last = 0, match;
+  if (open) {
+    const end = line.indexOf(open), kind = /["']/.test(open) ? "string" : "comment";
+    if (end < 0) return { pieces: [[kind, line]], open };
+    last = pattern.lastIndex = end + open.length;
+    pieces.push([kind, line.slice(0, last)]);
+    open = "";
+  }
+  while ((match = pattern.exec(line))) {
+    const token = match[0];
+    if (match.index > last) pieces.push(["", line.slice(last, match.index)]);
+    pieces.push([kindOf(token, language), token]);
+    last = pattern.lastIndex;
+    const long = LONG.find(([begin]) => token.startsWith(begin));
+    if (long && (token.length < long[0].length + long[1].length || !token.endsWith(long[1]))) open = long[1];
+  }
+  if (last < line.length) pieces.push(["", line.slice(last)]);
+  return { pieces, open };
+}
+
+// For every line, what is still open when it begins.
+function openings(code, language) {
+  let open = "";
+  return code.split(/\r?\n/).map((line) => { const before = open; open = read(line, language, open).open; return before; });
+}
+
+const highlightedLine = (open) => (line, language, index) => read(line, language, open[index]).pieces.map(([kind, text], i) => kind ? <span className={`tok-${kind}`} key={i}>{text}</span> : text);
+
+const Short = memo(function Short({ code, language }) { const show = highlightedLine(openings(code, language)); return code.split(/\r?\n/).map((line, i) => <span className="works-code-line" key={i}>{show(line, language, i)}{"\n"}</span>); });
 
 function Copy({ code }) {
   const [done, setDone] = useState(false), later = useRef(0);
@@ -51,6 +75,7 @@ function Copy({ code }) {
 // Rendered once before the height of the opening is measured, and then kept.
 function Code({ item, preview }) {
   const pane = useRef(null), revealed = useContext(DetailsRevealed);
+  const show = useMemo(() => (revealed && !preview ? highlightedLine(openings(item.code, item.language)) : null), [revealed, preview, item]);
   useEffect(() => {
     if (preview || !revealed || !pane.current) return undefined;
     const wheel = new Lenis({ wrapper: pane.current, content: pane.current.querySelector(".code-inner"), duration: 1.2, easing: (t) => Math.min(1, 1.001 - 2 ** (-10 * t)), smoothWheel: true });
@@ -62,13 +87,13 @@ function Code({ item, preview }) {
   return <div className="code">
     {revealed && <div className="code-bar"><span>{item.title}</span>{preview ? <span>The first lines only</span> : <Copy code={item.code} />}</div>}
     <div ref={pane} className="code-pane" data-lenis-prevent={preview ? undefined : "true"} tabIndex="0" role="region" aria-label={`The code of ${item.title}`}>
-      {revealed && <div className="code-inner">{preview ? <pre className="works-virtual-code"><code><Short code={item.code} language={item.language} /></code></pre> : <VirtualCode code={item.code} language={item.language} paneRef={pane} renderLine={highlightedLine} />}</div>}
+      {revealed && <div className="code-inner">{preview ? <pre className="works-virtual-code"><code><Short code={item.code} language={item.language} /></code></pre> : <VirtualCode code={item.code} language={item.language} paneRef={pane} renderLine={show} />}</div>}
     </div>
   </div>;
 }
 
 const CHAPTERS = [["project-docs", "Projects", DOC_GROUPS.filter((group) => group.project.includes("projects"))], ["certification-docs", "Certifications", DOC_GROUPS.filter((group) => group.project.includes("certifications"))]];
-const SHORT = { "school-docs": "School site", "inheritance-docs": "Inheritance", "gui-docs": "MathLab GUI", "mysql-docs": "Query Executor", "pcap-docs": "PCAP", "pcep-docs": "PCEP" };
+const SHORT = { "mysql-docs": "Query Visualizer", "inheritance-docs": "Inheritance", "gui-docs": "MathLab GUI", "school-docs": "School website", "discord-docs": "Discord bots", "pcap-docs": "PCAP", "pcep-docs": "PCEP" };
 const TREE = CHAPTERS.map(([id, name, groups]) => ({ id, name, children: groups.map((group) => ({ id: group.id, name: SHORT[group.id] })) }));
 const TITLES = { "pcap-docs": "PCAP notes", "pcep-docs": "PCEP notes" };
 

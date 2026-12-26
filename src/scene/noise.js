@@ -1,11 +1,6 @@
 // Noise, baked once on the GPU into small repeating textures.
-import {
-  MirroredRepeatWrapping, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, NodeMaterial, QuadMesh, RedFormat, RenderTarget, RepeatWrapping, RGBAFormat,
-  UnsignedByteType,
-} from "three/webgpu";
-import {
-  Fn, Loop, abs, cos, dot, exp, float, floor, fract, int, ivec3, max, mix, mod, normalize, pow, screenCoordinate, sin, smoothstep, sqrt, uint, uniform, uv, uvec2, uvec3, vec2, vec3, vec4,
-} from "three/tsl";
+import { HalfFloatType, LinearFilter, LinearMipmapLinearFilter, NodeMaterial, QuadMesh, RenderTarget, RepeatWrapping, RGBAFormat, UnsignedByteType } from "three/webgpu";
+import { Fn, Loop, cos, dot, float, floor, fract, int, mix, mod, screenCoordinate, sin, uint, uniform, uv, uvec2, vec2, vec4 } from "three/tsl";
 
 // PCG: an integer hash, so every browser and both renderers get the same numbers.
 export const pcg2 = Fn(([p]) => {
@@ -56,9 +51,6 @@ const layered = (name, seedStep, shape) => Fn(([p, cells, octaves, gain, seed]) 
   inputs: [{ name: "p", type: "vec2" }, { name: "cells", type: "vec2" }, { name: "octaves", type: "int" }, { name: "gain", type: "float" }, { name: "seed", type: "float" }],
 });
 const plainLayers = layered("plainLayers", 13, (n) => n);
-
-// `cells` is [along, across]: unequal numbers give streaks.
-export const fbm = (p, cells, octaves, gain, seed) => plainLayers(p, vec2(...cells), count(octaves), float(gain), float(seed));
 
 // Soft repeating noise in all four channels, for drifting, tearing and rough edges. With
 // fewer layers it is as smooth as silk.
@@ -113,69 +105,4 @@ export function bake(width, height, fragment, { mipmaps = true, wrap = RepeatWra
   material.depthTest = false;
   material.depthWrite = false;
   return new Baked(target, material);
-}
-
-export const pcg3 = Fn(([p]) => {
-  const v = p.mul(uint(1664525)).add(uint(1013904223)).toVar();
-  v.x.addAssign(v.y.mul(v.z)); v.y.addAssign(v.z.mul(v.x)); v.z.addAssign(v.x.mul(v.y));
-  v.assign(v.bitXor(v.shiftRight(uvec3(16, 16, 16))));
-  v.x.addAssign(v.y.mul(v.z)); v.y.addAssign(v.z.mul(v.x)); v.z.addAssign(v.x.mul(v.y));
-  return v;
-}).setLayout({ name: "pcg3", type: "uvec3", inputs: [{ name: "p", type: "uvec3" }] });
-
-// Gradient noise in space. Roughly -0.7 … 0.7.
-export const noise3 = Fn(([p]) => {
-  const cell = floor(p).toVar();
-  const f = fract(p).toVar();
-  const w = f.mul(f).mul(f).mul(f.mul(f.mul(6).sub(15)).add(10)).toVar();
-  const corner = (x, y, z) => {
-    const h = pcg3(uvec3(ivec3(cell.add(vec3(x, y, z))).add(ivec3(4096))));
-    const g = vec3(h.bitAnd(uvec3(65535, 65535, 65535))).div(32767.5).sub(1);
-    return dot(g, f.sub(vec3(x, y, z)));
-  };
-  return mix(
-    mix(mix(corner(0, 0, 0), corner(1, 0, 0), w.x), mix(corner(0, 1, 0), corner(1, 1, 0), w.x), w.y),
-    mix(mix(corner(0, 0, 1), corner(1, 0, 1), w.x), mix(corner(0, 1, 1), corner(1, 1, 1), w.x), w.y), w.z);
-}).setLayout({ name: "noise3", type: "float", inputs: [{ name: "p", type: "vec3" }] });
-
-const layered3 = (name, shape) => Fn(([p, octaves, gain]) => {
-  const sum = float(0).toVar(), amplitude = float(1).toVar(), total = float(0).toVar(), scale = float(1).toVar(), shift = float(0).toVar();
-  Loop({ start: int(0), end: octaves, type: "int", condition: "<" }, () => {
-    sum.addAssign(shape(noise3(p.mul(scale).add(shift))).mul(amplitude));
-    total.addAssign(amplitude);
-    amplitude.mulAssign(gain);
-    scale.mulAssign(2.03);
-    shift.addAssign(17.3);
-  });
-  return sum.div(total);
-}).setLayout({ name, type: "float", inputs: [{ name: "p", type: "vec3" }, { name: "octaves", type: "int" }, { name: "gain", type: "float" }] });
-const plain3 = layered3("plain3", (n) => n);
-const crease3 = layered3("crease3", (n) => pow(max(float(1).sub(abs(n).mul(2.6)), 0), 4));
-const layers3 = (p, octaves, gain, kind = plain3) => kind(p, count(octaves), float(gain));
-
-// Smoke far behind it all: a band of lit cloud, torn filaments, and black gaps. Only the part of
-// the sky that is ever seen, in as many points as a fine screen has. The three directions are
-// the way the camera looks, and half the width and height of what it sees.
-export const SKY = 1.6; // its width to its height
-const AHEAD = [-0.373, 0.923, -0.098], RIGHT = [0.503, 0.19, -0.121], UP = [0.058, 0.059, 0.334], MARGIN = 1.12;
-export function bakeSky(share) {
-  const fragment = Fn(() => {
-    const p = uv().mul(2).sub(1).mul(MARGIN).toVar();
-    const d = normalize(vec3(...AHEAD).add(vec3(...RIGHT).mul(p.x)).add(vec3(...UP).mul(p.y))).toVar();
-    const band = dot(d, normalize(vec3(0.42, 0.55, 0.72))).toVar();
-    const warp = vec3(0).toVar();
-    Loop({ start: int(0), end: count(3), type: "int", condition: "<", name: "k" }, ({ k }) => {
-      warp.element(k).assign(layers3(d.mul(2.3).add(vec3(0, 31, 67).element(k)), 6, 0.6));
-    });
-    const q = d.mul(2.4).add(warp.mul(0.85)).toVar();
-    const cloud = layers3(q, 12, 0.62).mul(1.75).add(0.5).toVar();
-    const lines = layers3(q.mul(1.9).add(warp.mul(0.5)), 10, 0.68, crease3).toVar();
-    const dust = smoothstep(0.3, 0.62, layers3(d.mul(3.4).add(warp.mul(1.3)).add(11), 10, 0.64).mul(1.6).add(0.5)).toVar();
-    const spread = exp(band.add(warp.x.mul(0.6)).div(0.36).pow(2).negate()).toVar();
-    const patches = smoothstep(0.42, 0.85, layers3(d.mul(1.5).add(warp.mul(0.4)).add(91), 3, 0.5).mul(1.6).add(0.5));
-    const smoke = pow(max(cloud, 0), 3.6).mul(spread.mul(1.25).add(0.05));
-    const threads = lines.mul(lines).mul(patches).mul(max(cloud, 0)).mul(spread.mul(2.6).add(0.5)).mul(2.2);
-    return vec4(vec3(sqrt(smoke.add(threads).mul(dust.mul(0.93).add(0.07)).mul(0.6))), 1); // the root, for finer steps in the dark
-  })();
-  return bake(Math.round(3072 * share), Math.round(1920 * share), fragment, { mipmaps: false, wrap: MirroredRepeatWrapping, format: RedFormat });
 }

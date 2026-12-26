@@ -1,5 +1,5 @@
 // Repeatable random numbers for the GPU: same particle, same numbers, every frame.
-import { Fn, cos, float, log, max, sin, sqrt, uint, uvec4, vec2, vec4 } from "three/tsl";
+import { Fn, cos, log, max, sin, sqrt, uint, uvec4, vec2, vec4 } from "three/tsl";
 
 export const pcg4 = Fn(([p]) => {
   const v = p.mul(uint(1664525)).add(uint(1013904223)).toVar();
@@ -17,5 +17,3 @@ export const bell = (u) => {
   const r = sqrt(log(max(u.x, 1e-7)).mul(-2)), a = u.y.mul(Math.PI * 2);
   return vec2(cos(a), sin(a)).mul(r);
 };
-
-export const wrapAngle = (a) => a.sub(float(Math.PI * 2).mul(a.div(Math.PI * 2).add(0.5).floor()));

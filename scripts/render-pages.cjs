@@ -39,7 +39,7 @@ const { StaticRouter } = fromSite("react-router-dom");
 const { JSDOM } = fromSite("jsdom");
 
 const SITE = "https://doaor.com";
-const DROP = "svg,style,script,iframe,video,button,input,label,canvas,[aria-hidden='true'],.works-docs-index,.page-way,.page-side,.page-foot,summary i";
+const DROP = "svg,style,script,iframe,video,button,input,label,canvas,[aria-hidden='true'],.works-docs-index,.film-bar,.stage-start,.page-way,.page-side,.page-foot,summary i";
 const KEEP = new Set(["href", "id", "lang", "dir", "alt"]);
 
 // Keeps words, headings, lists and links; drops everything decorative.

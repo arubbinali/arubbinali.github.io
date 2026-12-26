@@ -83,7 +83,9 @@ export class Word {
     if (this.small) this.shrink(this.small);
     if (this.last) line.ask(this.last);
   }
-  fit() { if (this.canvas) Object.assign(this.canvas.style, { left: `${this.room.left}px`, top: `${this.room.top}px`, width: `${this.room.width}px`, height: `${this.room.height}px` }); }
+  fit() { if (this.canvas) Object.assign(this.canvas.style, { left: `${this.room.left}px`, top: `${this.room.top}px`, width: `${this.room.width}px`, height: `${this.room.height}px`, opacity: this.faint ? 0.002 : "" }); }
+  // While it is on the air, its own canvas is there but too faint to be seen.
+  show(on) { this.faint = !on; if (this.canvas) this.canvas.style.opacity = on ? "" : 0.002; }
 
   ask(what, ...rest) { reach().ask([what, this.id, ...rest]); }
   // Once it stands, that is all there is to do again.

@@ -138,7 +138,6 @@
   .gateway-option-wheel [role="option"] { font-size:clamp(1.8rem,6.8vw,2.4rem); left:24px!important; right:auto!important; }
   .gateway-bento-stage.gateway-tilted-stage { position:relative; display:grid; top:auto; right:auto; transform:none; }
   .gateway-page .gateway-content { position:absolute; inset:0; padding:0; }
-  .gateway-page .gateway-visit-counters { bottom:max(28px,env(safe-area-inset-bottom)); }
 }
 @media(max-height:550px) and (min-width:600px) {
   .gateway-feature-explorer { --gateway-card-size:240px; min-height:440px; padding:90px 40px 110px; grid-template-columns:1fr 1fr; gap:24px; }

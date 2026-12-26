@@ -1,16 +1,17 @@
 // The living scene: one canvas, driven by scroll. See README.md for how it works.
 import {
-  LinearSRGBColorSpace, Mesh, NodeMaterial, NoToneMapping, PlaneGeometry, QuadMesh, Vector2, Vector3, Vector4, WebGPURenderer,
+  LinearSRGBColorSpace, NodeMaterial, NoToneMapping, QuadMesh, Vector2, Vector3, WebGPURenderer,
 } from "three/webgpu";
 import {
-  Fn, If, Loop, abs, cos, dot, float, int, length, max, mix, positionGeometry, pow, screenCoordinate, screenUV, smoothstep, texture, uniform, varying, vec2, vec3, vec4,
+  Fn, If, abs, dot, float, length, max, mix, pow, screenCoordinate, screenUV, smoothstep, texture, uniform, vec2, vec3, vec4,
 } from "three/tsl";
 import { Builder, breathe } from "./build.js";
-import { SKY, bakeRough, bakeSky } from "./noise.js";
+import { bakeRough } from "./noise.js";
+import { Cosmos } from "./cosmos.js";
+import { wander } from "./nebula.js";
 import { FULL, Particles } from "./particles.js";
 import { Glow, film, target } from "./post.js";
-import { chance, paperAt, paperFibre, quietSpots } from "./paper.js";
-import { EVEN, RISE, STEPS, WAVES, smokeAt } from "./smoke.js";
+import { chance, paperAt, paperFibre, paperThere, quietSpots } from "./paper.js";
 import { CLEAR, FLASH, ease, fronts, shotAt, wound } from "./timeline.js";
 
 const DEG = Math.PI / 180;
@@ -27,35 +28,22 @@ class Follow {
   }
 }
 
-// The currents that carry the clouds (smoke.js): how fast, and where something was `age` seconds ago.
-const currents = Fn(([p, t]) => WAVES.reduce((sum, [x, y, speed, change, from]) => {
-  const k = Math.hypot(x, y);
-  return sum.add(vec2((-y / k) * speed, (x / k) * speed).mul(cos(dot(p, vec2(x, y)).add(t.mul(change)).add(from))));
-}, vec2(...RISE))).setLayout({ name: "currents", type: "vec2", inputs: [{ name: "p", type: "vec2" }, { name: "t", type: "float" }] });
-const carried = Fn(([p, age, t]) => {
-  const at = vec2(p).toVar();
-  Loop({ start: int(0), end: int(STEPS), type: "int", condition: "<" }, () => { at.subAssign(currents(at, t).mul(age).div(STEPS)); });
-  return at;
-}).setLayout({ name: "carried", type: "vec2", inputs: [{ name: "p", type: "vec2" }, { name: "age", type: "float" }, { name: "t", type: "float" }] });
-
-// How many rings of grains the spiral is wound of.
-const ringsFor = (count) => Math.min(256, Math.max(24, Math.round(count / 3400)));
-
 function sceneUniforms() {
   const v3 = () => uniform(new Vector3()), v2 = () => uniform(new Vector2()), n = (x = 0) => uniform(x);
   return {
     eye: v3(), right: v3(), up: v3(), ahead: v3(), eyeWas: v3(), rightWas: v3(), upWas: v3(), aheadWas: v3(),
-    fast: n(), slow: n(), time: n(), wind: n(), fastWas: n(), slowWas: n(), timeWas: n(), windWas: n(),
-    sky: n(), skyAt: uniform(new Vector4(0.5, 0.5, 0.5, 0.5)), smoke: [0, 1, 2].map(() => uniform(new Vector4())), drift: n(), bloom: n(0.06), flash: n(), paper: n(9), dark: n(-9), light: n(), still: n(),
+    fast: n(), slow: n(), time: n(), wind: n(), coil: n(), fastWas: n(), slowWas: n(), timeWas: n(), windWas: n(), coilWas: n(),
+    bloom: n(0.06), flash: n(), paper: n(9), dark: n(-9), light: n(), still: n(),
     screen: v2(), pixel: n(0.001), shift: v2(), plane: v2(), dot: n(1), fine: n(0.35), focus: n(50), aperture: n(0), widest: n(30), longest: n(90),
-    share: n(1), hush: n(0.06), gap: n(0), grain: n(1), toss: v2(), looks: uniform(2, "int"), exposure: n(1), rings: n(120), hair: n(0.05), bar: n(90), room: n(110), calm: n(),
+    share: n(1), hush: n(0.06), gap: n(0), grain: n(1), toss: v2(), looks: uniform(2, "int"), exposure: n(1), hair: n(0.05), bar: n(90), room: n(110), calm: n(),
+    threads: n(4), points: n(1), pitch: n(2.6), beside: n(0.8), wide: n(5), tiny: n(1), largest: n(1e3),
   };
 }
 
 export class LivingScene {
-  constructor({ canvas, count = 262144, forceWebGL = false, track = false, moves = true, fine = true, light = false }) {
+  constructor({ canvas, count = 262144, forceWebGL = false, track = false, moves = true, light = false }) {
     this.canvas = canvas;
-    this.options = { count, track, fine };
+    this.options = { count, track };
     this.renderer = new WebGPURenderer({ canvas, antialias: false, depth: false, stencil: false, alpha: false, trackTimestamp: true, forceWebGL });
     this.u = sceneUniforms();
     this.goal = 0;
@@ -63,7 +51,7 @@ export class LivingScene {
     this.fast = new Follow(13);
     this.slow = new Follow(4.2);
     this.late = 0; // where the flash is
-    this.sky = new Follow(1.7); // how much is to be seen of the clouds
+    this.sky = new Follow(1.7); // how much is to be seen of the nebula
     this.pointer = { x: 0, y: 0, fx: new Follow(5), fy: new Follow(5) };
     this.time = 0;
     this.moves = moves;
@@ -83,40 +71,28 @@ export class LivingScene {
     renderer.outputColorSpace = LinearSRGBColorSpace;
     renderer.autoClear = false;
     const make = new Builder(renderer);
-    const baked = [bakeRough(512), bakeRough(512, 2, 0.4), bakeSky(options.fine ? 1 : 0.5)];
+    const baked = [bakeRough(512), bakeRough(512, 2, 0.4)];
     for (const one of baked) await make.drawing(one.quad, one.quad.camera, one.target);
-    const [rough, silk, sky] = baked.map((one) => one.texture);
+    const [rough, silk] = baked.map((one) => one.texture);
     this.main = target(1, 1);
-    const roughMap = texture(rough), silkMap = texture(silk);
+    const roughMap = texture(rough), silkMap = texture(silk), specks = chance();
 
-    this.particles = new Particles({ count: options.count, u, maps: { rough: roughMap, silk: silkMap }, bunch: this.webgpu ? 256 : 1 });
+    this.particles = new Particles({ count: options.count, u, maps: { rough: roughMap, silk: silkMap, specks: specks.value }, bunch: this.webgpu ? 256 : 1 });
     await make.computing(this.particles.program);
 
-    // The ground under the particles: the clouds far behind.
-    const ground = new NodeMaterial();
-    ground.depthTest = ground.depthWrite = false;
-    ground.vertexNode = vec4(positionGeometry.xy, 0.5, 1);
     // A place on the screen, measured in the world around the middle.
     const on = () => vec2(screenUV.x.mul(2).sub(1), float(1).sub(screenUV.y.mul(2)));
     const around = () => on().sub(u.shift).mul(u.plane).toVar();
-    // They move like smoke. Where to is worked out for the corners of a coarse net only.
-    const clouds = texture(sky), wide = vec2(SKY, 1), here = u.skyAt.xy.add(positionGeometry.xy.mul(u.skyAt.zw)).mul(wide);
-    const parts = u.smoke.map((one) => [varying(carried(here, one.w, u.drift).add(one.xy).div(wide)), one.z]);
-    ground.fragmentNode = Fn(() => {
-      const all = parts.reduce((sum, [at, share]) => sum.add(clouds.sample(at).level(0).x.mul(share)), float(0));
-      const seen = max(all.sub(0.13).mul(EVEN).add(0.13), 0).toVar();
-      return vec4(seen.mul(seen).mul(u.sky), 0, 0, 0);
-    })();
-    this.ground = new Mesh(new PlaneGeometry(2, 2, 96, 60), ground);
-    this.ground.frustumCulled = false;
-    this.ground.renderOrder = -1;
-    this.particles.scene.add(this.ground);
+    this.cosmos = new Cosmos();
+    this.particles.scene.add(this.cosmos.clouds, this.cosmos.stars);
+    this.cosmos.load(renderer);
+    await make.drawing(this.cosmos.apart, this.particles.camera, this.cosmos.flare);
     await make.drawing(this.particles.scene, this.particles.camera, this.main);
 
     this.glow = new Glow(this.main.texture);
     for (const { quad, target: into } of [...this.glow.down, ...this.glow.up]) await make.drawing(quad, quad.camera, into);
 
-    const final = new NodeMaterial(), specks = chance();
+    const final = new NodeMaterial();
     final.depthTest = final.depthWrite = false;
     final.fragmentNode = Fn(() => {
       const raw = texture(this.main.texture, screenUV).x.toVar(), halo = texture(this.glow.texture, screenUV).x.toVar();
@@ -127,15 +103,12 @@ export class LivingScene {
       const calm = float(1).sub(max(smoothstep(u.bar, u.bar.mul(0.3), y), smoothstep(u.bar, u.bar.mul(0.3), u.screen.y.sub(y))).mul(0.62));
       const pixel = screenCoordinate.xy, place = screenUV.mul(u.screen), at = place.div(u.dot);
       const word = vec2(0).toVar();
-      If(u.calm.greaterThan(0), () => {
-        const slanted = vec2(at.x.mul(0.0041).add(at.y.mul(0.0027)), at.y.mul(0.0041).sub(at.x.mul(0.0027)));
-        word.assign(this.quiet.at(place, u.dot.mul(46), max(roughMap.sample(slanted).level(0).x.sub(0.5).mul(2.4).add(1), 0.45)));
-      });
+      If(u.calm.greaterThan(0), () => { word.assign(this.quiet.at(place, u.dot.mul(46))); });
       const seen = pow(film(raw.add(halo.mul(u.bloom)).mul(u.exposure).mul(vignette).mul(calm)), 1 / 2.2).mul(word.y.oneMinus()).toVar();
       const shown = seen.toVar();
       If(u.light.greaterThan(0).or(u.flash.greaterThan(0)), () => {
         const paper = float(0).toVar();
-        If(u.flash.greaterThan(0), () => { paper.assign(paperAt(around().div(length(u.plane)), at, u, roughMap, word.x, specks)); });
+        If(u.flash.greaterThan(0), () => { paper.assign(paperAt(around().div(length(u.plane)), at, u, texture(this.cosmos.flare.texture, screenUV).level(0).x, word.x, specks)); });
         paper.assign(mix(paper, paper.oneMinus(), u.light)); // light mode is the same picture as a negative
         // The negative: the same light, printed dark on paper. While ink runs over the page it is
         // the plain negative instead, because that is what the ink makes of the dark one.
@@ -169,6 +142,7 @@ export class LivingScene {
     this.main.setSize(w, h);
     this.glow.setSize(w, h);
     u.screen.value.set(w, h);
+    this.cosmos.resize(renderer, w, h);
     u.bar.value = (100 * h) / height;
   }
 
@@ -177,8 +151,9 @@ export class LivingScene {
     this.count = Math.min(count, this.particles.count);
     this.particles.setCount(this.count);
     this.share = FULL / this.count;
-    u.hair.value = Math.min(0.2, 48000 / this.count); // so long that the strokes of one fibre meet
-    u.rings.value = ringsFor(this.count);
+    this.many = (this.count / 65536) ** 0.14;
+    u.threads.value = this.count > 400000 ? 4 : this.count > 200000 ? 3 : 2;
+    this.hair = [Math.min(0.2, 48000 / this.count), Math.min(0.3, 0.15 * Math.sqrt(720896 / this.count))]; // half a stroke: so long that those of one fibre meet, and at home
     this.room = 110 * Math.min(4, Math.max(0.5, 262144 / this.count)); // how much one stroke may cover, in pixels
   }
 
@@ -187,6 +162,12 @@ export class LivingScene {
   keepQuiet(i, { x, y, w, h }, lean, calm) {
     const { x: across, y: down } = this.u.screen.value, k = down / this.height;
     this.quiet.set(i, across / 2 + x * k, down / 2 + y * k, w * k, h * k, lean, calm);
+  }
+
+  // How much of the paper of the flash is there, from 0 to 1. x and y are pixels from the middle.
+  paperBehind(x, y) {
+    const { shot, width, height } = this;
+    return paperThere((2 * Math.hypot(x, y)) / Math.hypot(width, height), this.cosmos.brightness((2 * x) / width, (-2 * y) / height), fronts(shot));
   }
 
   // How long one picture at p takes, in milliseconds.
@@ -223,7 +204,12 @@ export class LivingScene {
   async finished() {
     const { device, gl } = this.renderer.backend;
     if (device) await device.queue.onSubmittedWorkDone();
-    else gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    else {
+      const was = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); // the screen: only there it may be read like this
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, was);
+    }
   }
 
   aim(shot, sway, set) {
@@ -292,25 +278,28 @@ export class LivingScene {
     u.fast.value = wound(this.fast.value); u.slow.value = wound(this.slow.value);
     u.fastWas.value = wound(before(this.fast.value, last.fast)); u.slowWas.value = wound(before(this.slow.value, last.slow));
     u.time.value = t; u.timeWas.value = t - 0.02;
-    u.wind.value = shot.wind; u.windWas.value = shotAt(before(p, last.p), aspect).wind;
-    u.sky.value = this.sky.value * 0.13 * (1 - 0.2 * shot.tall);
+    const was = shotAt(before(p, last.p), aspect);
+    u.wind.value = shot.wind; u.windWas.value = was.wind; u.coil.value = shot.coil; u.coilWas.value = was.coil;
     const { paper, dark } = fronts(shot);
     u.paper.value = paper; u.dark.value = dark; u.flash.value = shot.flood > 0 && shot.window < 1 ? 1 : 0;
-    // The clouds are far away: they drift, and hardly follow the camera.
-    const turned = sway(t), fits = Math.min(1, aspect / SKY), high = Math.min(1, SKY / aspect), zoom = 0.446;
-    u.drift.value = t;
-    smokeAt(t).forEach((one, i) => u.smoke[i].value.set(...one));
-    u.skyAt.value.set(0.5 + turned.yaw * DEG * 0.2, 0.5 - turned.tilt * DEG * 0.2, zoom * fits, zoom * high);
+    // The nebula is far away and hardly follows the camera. While it comes up, one flies into it.
+    const turned = sway(t), [x, y, near] = wander(t), seen = Math.max(0, Math.min(1, this.sky.value));
+    this.cosmos.show(seen, t, [x - turned.yaw * DEG * 0.2, y + turned.tilt * DEG * 0.2, near - 0.09 * (1 - seen)]);
     u.focus.value = shot.distance;
+    // At home the strokes of the dust are rows of points. While they are wound up they become lines.
+    u.points.value = 1 - ease(0.42, 0.8, p);
+    u.hair.value = this.hair[0] + (this.hair[1] - this.hair[0]) * u.points.value;
     // On a tall screen the forms are smaller and the grains are not, so each gives less light.
-    u.share.value = this.share * (1 - 0.55 * shot.tall) * shot.dust;
+    // And many faint points look darker than a few bright ones with the same light.
+    u.share.value = this.share * (1 - (0.55 - 0.15 * u.points.value) * shot.tall) * shot.dust * (1 + (this.many - 1) * u.points.value);
     const h = u.screen.value.y;
     u.dot.value = h / 900;
     const finer = 1 - ease(0.5, 1.4, p); // the dust is finer than what is wound of it
     u.fine.value = 0.55 - 0.2 * finer;
     u.room.value = this.room * u.dot.value ** 2;
     u.aperture.value = 0.03 * Math.min(1, shot.distance / 20) * (1 - 0.8 * finer);
-    u.widest.value = h / 26; u.longest.value = h / 8;
+    u.widest.value = (h / 26) * (1 - 0.95 * u.points.value); u.largest.value = h * (0.05 - 0.0491 * u.points.value ** 0.25);
+    u.beside.value = u.dot.value * 0.4; u.wide.value = u.dot.value * 2.2; u.longest.value = h / 8;
     const toss = Math.imul(Math.floor(t * 24) + 1, 2654435761) >>> 16;
     u.toss.value.set(toss & 255, toss >>> 8);
     // Standing still, the dust need not be asked where it was a moment ago.
@@ -320,8 +309,8 @@ export class LivingScene {
   draw() {
     const { renderer, particles } = this;
     particles.mesh.visible = this.dusty;
-    this.ground.visible = this.u.sky.value > 1e-4;
     if (this.dusty) renderer.compute(particles.program);
+    this.cosmos.flareUp(renderer, particles.camera, this.u.flash.value);
     renderer.setRenderTarget(this.main);
     renderer.clear();
     renderer.render(particles.scene, particles.camera);
@@ -349,6 +338,7 @@ export class LivingScene {
   dispose() {
     const { renderer } = this, { device, gl } = renderer.backend;
     renderer.onDeviceLost = () => {};
+    this.cosmos?.end();
     renderer.dispose();
     device?.destroy();
     gl?.getExtension("WEBGL_lose_context")?.loseContext();

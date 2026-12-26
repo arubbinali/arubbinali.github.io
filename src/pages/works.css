@@ -13,6 +13,28 @@
 .stage .demo-clip { aspect-ratio: 16 / 9; border: 0; border-radius: 0; margin: 0; }
 .stage-start { align-items: center; background: linear-gradient(transparent, rgb(0 0 0 / .82)); bottom: 0; display: flex; flex-wrap: wrap; gap: 10px 18px; left: 0; padding: 84px 22px 22px; position: absolute; right: 0; }
 .stage-start > span { font-size: .9rem; font-weight: 500; }
+/* A film has its buttons below the picture, so that nothing covers its words. */
+.film { background: #000; display: grid; }
+.film.film.film:focus-visible { outline: 0; } /* it only gets the focus from a click */
+.film video { cursor: pointer; }
+.film-bar { align-items: center; background: #080809; display: flex; gap: 6px; padding: 6px 12px; }
+.film-bar button { align-items: center; background: none; border: 0; color: var(--ink-soft); cursor: pointer; display: inline-flex; font: 500 .84rem/1 var(--page-font); justify-content: center; min-height: 44px; min-width: 44px; padding: 0; transition: color .25s ease; }
+.film-bar button:is(:hover, :focus-visible, [aria-current]) { color: var(--ink); }
+.page .film-bar button:focus-visible { border-radius: 10px; outline-offset: -3px; }
+.film-bar > button svg { height: 18px; width: 18px; }
+.film-bar ol { display: flex; flex: 1; gap: 8px; list-style: none; margin: 0; min-width: 0; padding: 0; }
+.film-bar li { flex: 1 1 0; min-width: 0; }
+.film-bar li button { align-content: center; display: grid; gap: 9px; justify-content: stretch; min-width: 0; text-align: left; width: 100%; }
+.film-bar li span { line-height: 1.4; margin: -.2em 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.film-bar i { background: rgb(255 255 255 / .16); border-radius: 2px; display: block; height: 3px; overflow: hidden; transition: background-color .25s ease; }
+.film-bar i::after { background: var(--accent); content: ""; display: block; height: 100%; transform: scaleX(var(--done, 0)); transform-origin: 0 0; }
+.film-bar li button:is(:hover, :focus-visible) i { background: rgb(255 255 255 / .34); }
+.film + .stage-start { background: none; border-top: 1px solid var(--rule); padding: 14px 18px; position: static; }
+.film:fullscreen { --accent: #00ffee; align-items: center; } /* nothing is turned into its negative there, so this is the colour of the dark page */
+.film:fullscreen:not([data-awake]) { cursor: none; }
+.film:fullscreen .demo-clip { height: 100vh; object-fit: contain; width: 100vw; }
+.film:fullscreen .film-bar { background: linear-gradient(transparent, rgb(0 0 0 / .8)); bottom: 0; left: 0; opacity: 0; padding: 40px 28px 16px; position: absolute; right: 0; transition: opacity .35s ease; }
+.film:fullscreen:is([data-awake], :has(.film-bar :focus-visible)) .film-bar { opacity: 1; }
 .stage-bar { align-items: center; border-bottom: 1px solid var(--rule); display: flex; font-size: .92rem; font-weight: 500; justify-content: space-between; min-height: 50px; padding: 0 8px 0 20px; }
 .stage-bar button, .code-copy { align-items: center; background: none; border: 0; border-radius: 999px; color: var(--ink-soft); cursor: pointer; display: inline-flex; font: 500 .88rem/1 var(--page-font); gap: 8px; min-height: 40px; padding: 0 12px; transition: color .25s ease; }
 :is(.stage-bar button, .code-copy):is(:hover, :focus-visible) { color: var(--accent); }
@@ -23,7 +45,11 @@
 .stage .demo-app:not(.demo-mathlab) { background: none; }
 @keyframes stageIn { from { opacity: 0; transform: translateY(14px); } }
 .stage.is-site { aspect-ratio: 16 / 10; }
-.stage.is-site iframe { background: #fff; border: 0; display: block; height: calc(100% / var(--fit, 1)); pointer-events: none; transform: scale(var(--fit, 1)); transform-origin: 0 0; width: calc(100% / var(--fit, 1)); }
+.stage-window { aspect-ratio: 16 / 9; overflow: hidden; }
+:is(.stage.is-site, .stage-window) iframe { background: #000; border: 0; display: block; height: calc(100% / var(--fit, 1)); transform: scale(var(--fit, 1)); transform-origin: 0 0; width: calc(100% / var(--fit, 1)); }
+.stage.is-site iframe { background: #fff; opacity: 0; pointer-events: none; position: relative; transition: opacity .6s ease; }
+.stage.is-site picture img { height: 100%; left: 0; object-fit: cover; object-position: top; position: absolute; top: 0; width: 100%; }
+.stage.is-site iframe[data-there] { opacity: 1; }
 .stage.is-site[data-live] { border-color: var(--accent); }
 .stage.is-site[data-live] iframe { pointer-events: auto; }
 
@@ -40,6 +66,22 @@
 .part-pair h3 { font-size: 1.22rem; }
 .part-pair p { color: var(--ink-soft); margin: 12px 0 22px; }
 .part > .pills { margin-top: 44px; }
+
+/* A project with several scripts in it, sorted by what they are for. */
+.part > header + .part-text { margin-top: 0; }
+.part-group { border-top: 1px solid var(--rule); margin-top: 56px; padding-top: 40px; scroll-margin-top: calc(var(--land) - 22px); }
+.part .part-group h3 { font-size: clamp(1.4rem, 2.2vw, 1.95rem); line-height: 1.2; }
+.part-group > header p { color: var(--ink-soft); margin-top: .7rem; max-width: 62ch; }
+.part-scripts { display: grid; gap: 58px clamp(28px, 3vw, 48px); grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 38px; }
+.part-scripts > section { min-width: 0; }
+.part-scripts > :not([data-sim]) { grid-column: 1 / -1; }
+.part-scripts > [data-sim] { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
+.part-scripts h4 { font-size: 1.22rem; font-weight: 600; letter-spacing: -.01em; line-height: 1.35; margin: 0; }
+.part-scripts > section > header { margin-bottom: 18px; }
+.part-scripts > section > header p { color: var(--ink-dim); font-size: .95rem; font-weight: 500; }
+.part-scripts > [data-sim] .prose { margin-bottom: 22px; }
+.part-scripts > [data-sim] .stage { display: grid; }
+@media (max-width: 1100px) { .part-scripts { grid-template-columns: minmax(0, 1fr); } }
 
 /* The videos from back then. */
 .recordings { margin-top: 52px; }
@@ -120,7 +162,9 @@
 .sources li a { align-items: center; color: var(--ink-soft); display: inline-flex; font-weight: 500; gap: .5em; padding: 6px 0; white-space: nowrap; text-decoration: none; transition: color .2s ease, transform .5s var(--ease-out); }
 .sources li a:is(:hover, :focus-visible) { transform: translateX(7px); }
 .sources li svg { flex: none; height: .9em; opacity: .5; width: .9em; }
-@media (max-width: 350px) { .sources li a { font-size: .9rem; } }
+/* On a phone the second column has the longer names. */
+@media (max-width: 480px) { .page-body.is-wide.sources { column-gap: 22px; grid-template-columns: minmax(0, .76fr) minmax(0, 1fr); } .sources li a { white-space: normal; } }
+@media (max-width: 350px) { .sources li a { font-size: .87rem; gap: .3em; } }
 .page-body.about-works { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
 .prose.is-large { font-size: clamp(1.05rem, .5vw + .9rem, 1.28rem); line-height: 1.72; }
 .prose .pill { margin-top: .5em; }
@@ -144,8 +188,16 @@
   .recording-picture svg { height: 14px; width: 14px; }
   .stage { border-radius: 12px; }
   .stage-start { background: none; border-top: 1px solid var(--rule); padding: 14px; position: static; }
-  .stage.is-site { aspect-ratio: auto; }
-  .stage.is-site iframe { height: 118vw; max-height: 560px; transform: none; width: 100%; }
+  /* The lines of the parts go over the whole width, and only the name of the present one is written out. */
+  .film-bar { flex-wrap: wrap; gap: 0 4px; justify-content: space-between; padding: 0 6px 4px; position: relative; }
+  .film-bar ol { flex: 1 0 100%; gap: 4px; order: -1; }
+  .film-bar li button { min-height: 30px; }
+  .film-bar li span { bottom: 0; left: 56px; line-height: 52px; margin: 0; opacity: 0; pointer-events: none; position: absolute; right: 56px; text-align: center; transition: opacity .3s ease; }
+  .film-bar [aria-current] span { opacity: 1; }
+  .stage.is-site, .stage-window { aspect-ratio: auto; }
+  :is(.stage.is-site, .stage-window) iframe { height: 118vw; max-height: 560px; transform: none; width: 100%; }
+  .stage.is-site picture img { height: 118vw; max-height: 560px; }
+  .stage-window iframe { height: 160vw; max-height: 70svh; }
   .file > summary { gap: 3px 16px; grid-template: "name sign" auto "kind sign" auto / minmax(0, 1fr) 13px; padding: 14px 0; }
   .file > summary > strong { grid-area: name; }
   .file > summary > span { grid-area: kind; }

@@ -28,7 +28,10 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
 .mg-index { height: 100svh; inset: 0 0 auto; min-height: 0; overflow: visible; pointer-events: none; position: fixed; }
 .mg-index-inner > * { pointer-events: auto; }
 .mg-index.is-docked { z-index: 2; } /* above the directory, or it takes the clicks */
-.gateway-visit-counters { position: fixed; }
+/* The line along the foot of the screen: the middle of Stats, of the buttons and of the way down. */
+.gateway-page { --foot: calc(clamp(23px, 3.4vw, 48px) + 11.5px); }
+@media (max-width: 720px), (max-height: 520px) { .gateway-page { --foot: calc(40px + env(safe-area-inset-bottom)); } }
+.gateway-page .gateway-visit-counters { bottom: var(--foot); position: fixed; translate: 0 50%; }
 
 /* From the middle of the screen to its edges. The number is given to these three only and
    not handed down, so the browser has nothing else to work out again on every frame. */
@@ -61,7 +64,7 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
 .mg-mode button, .gateway-stats-toggle { transition: color .35s ease, text-shadow .6s ease; }
 /* Only the letters fade, not the soft edge around them, which would be blurred anew for
    every picture. And what cannot be seen does not fade at all. */
-.gateway-page[data-flipping] :is(.mg-mode button, .gateway-stats-toggle, .scene-facts) { transition-property: color; }
+.gateway-page[data-flipping] :is(.mg-mode button, .gateway-stats-toggle) { transition-property: color; }
 .gateway-page .primary-menu:not([data-open]) .staggered-menu-panel *,
 .gateway-page .primary-menu:not([data-open]) .staggered-menu-panel *::before,
 .gateway-page .primary-menu:not([data-open]) .staggered-menu-panel *::after,
@@ -69,7 +72,9 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
 .gateway-page .gateway-stats:not(.is-open) .gateway-stats-panel *::after { transition: none !important; }
 .mg-mode[data-tone="paper"] button { color: var(--tone-ink); }
 .mg-mode[data-tone="paper"] button[aria-pressed="false"] { color: rgb(var(--tone-rgb) / .57); }
-.mg-mode button, .primary-menu .sm-toggle, .gateway-visit-counters { text-shadow: var(--scene-halo); }
+.mg-mode button, .gateway-visit-counters { text-shadow: var(--scene-halo); }
+/* The word Menu is cut off just around its letters, and so would its halo be. */
+.gateway-page .primary-menu .sm-toggle-textWrap { filter: drop-shadow(0 0 3px rgb(var(--ground-rgb) / .8)) drop-shadow(0 0 9px rgb(var(--ground-rgb) / .8)); }
 .mg-mode[data-tone="paper"] .mg-mode-indicator { background: var(--tone-accent); }
 .mg-mode[data-tone="paper"] button:is(:hover, :focus-visible) { color: var(--tone-accent); }
 /* The menu: closed, it waits beside the screen, where its shadow would fall on the paper.
@@ -99,7 +104,7 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
 .gateway-visit-counters[data-tone="paper"] .gateway-stats-toggle > span::after { background: var(--tone-accent); }
 
 /* Behind the terminal the scene steps back. */
-.gateway-page[data-mode="developer"] :is(.scene-rail, .scene-facts, .scene-hint, .directory-toggle) { opacity: 0; pointer-events: none; visibility: hidden; }
+.gateway-page[data-mode="developer"] :is(.scene-rail, .scene-hint, .directory-toggle) { opacity: 0; pointer-events: none; visibility: hidden; }
 
 /* Everything a size smaller on a phone, the parts to press stay as easy to hit. */
 @media (max-width: 720px) {

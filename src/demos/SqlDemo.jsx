@@ -8,8 +8,8 @@ const TABS = [
 ];
 
 const EXAMPLES = {
-  select: ["SELECT * FROM students", "SELECT s.name, m.subject, m.mark FROM students s JOIN marks m ON m.student_id = s.id ORDER BY m.mark DESC", "SHOW TABLES"],
-  edit: ["INSERT INTO students VALUES (7, 'Student G', 11, 'B', 'Penang')", "UPDATE marks SET mark = 99 WHERE student_id = 2 AND subject = 'CS'", "DELETE FROM students WHERE grade = 10"],
+  select: ["SELECT * FROM space.planets", "SELECT * FROM space.planets ORDER BY moons DESC", "SELECT s.name, m.subject, m.mark FROM students s JOIN marks m ON m.student_id = s.id ORDER BY m.mark DESC", "SHOW TABLES"],
+  edit: ["INSERT INTO students VALUES (7, 'Student G', 11, 'B', 'Penang')", "UPDATE space.planets SET moons = 274 WHERE id = 6", "UPDATE marks SET mark = 99 WHERE student_id = 2 AND subject = 'CS'", "DELETE FROM students WHERE grade = 10"],
 };
 
 const touchedTable = (sql) => sql.match(/^\s*(?:insert\s+into|update|delete\s+from)\s+([\w.`"]+)/i)?.[1];
@@ -28,7 +28,7 @@ function ResultTable({ result }) {
 }
 
 export default function SqlDemo() {
-  const engineRef = useRef(null);
+  const engineRef = useRef(null), draft = useRef("");
   const [ready, setReady] = useState(false);
   const [failure, setFailure] = useState("");
   const [tab, setTab] = useState("select");
@@ -96,15 +96,16 @@ export default function SqlDemo() {
 
   const recall = (event) => {
     if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); execute(query); return; }
-    if (!event.altKey || !history.length) return;
+    // Like the original: arrow up brings the last query back. In a query over several lines the arrows move the cursor, and Alt does it.
+    if (!history.length || (query.includes("\n") && !event.altKey)) return;
     if (event.key === "ArrowUp") {
       event.preventDefault();
+      if (cursor < 0) draft.current = query;
       const next = Math.min(cursor + 1, history.length - 1);
       setCursor(next); setQuery(history[history.length - 1 - next]);
-    } else if (event.key === "ArrowDown") {
+    } else if (event.key === "ArrowDown" && cursor >= 0) {
       event.preventDefault();
-      const next = cursor - 1;
-      setCursor(Math.max(next, -1)); setQuery(next < 0 ? "" : history[history.length - 1 - next]);
+      setCursor(cursor - 1); setQuery(cursor ? history[history.length - cursor] : draft.current);
     }
   };
 

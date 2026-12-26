@@ -3,8 +3,13 @@ import { loadScript } from "./loadScript";
 const SQLJS = "https://cdn.jsdelivr.net/npm/sql.js@1.13.0/dist/";
 
 const SEED = `
+ATTACH ':memory:' AS space;
 ATTACH ':memory:' AS school;
 ATTACH ':memory:' AS shop;
+CREATE TABLE space.planets (id INTEGER PRIMARY KEY, name VARCHAR(20) NOT NULL UNIQUE, radius_km INT NOT NULL, day_hours DECIMAL(6,1), moons INT DEFAULT 0);
+INSERT INTO space.planets VALUES (1,'Mercury',2440,4222.6,0),(2,'Venus',6052,2802.0,0),(3,'Earth',6371,24.0,1),(4,'Mars',3390,24.7,2),(5,'Jupiter',69911,9.9,97),(6,'Saturn',58232,10.7,146),(7,'Uranus',25362,17.2,28),(8,'Neptune',24622,16.1,16);
+CREATE TABLE space.missions (id INTEGER PRIMARY KEY, launched DATE NOT NULL, goal VARCHAR(12), name VARCHAR(30) NOT NULL);
+INSERT INTO space.missions VALUES (1,'1977-08-20','Neptune','Voyager 2'),(2,'1977-09-05','Saturn','Voyager 1'),(3,'1989-10-18','Jupiter','Galileo'),(4,'1997-10-15','Saturn','Cassini'),(5,'2004-08-03','Mercury','Messenger'),(6,'2011-08-05','Jupiter','Juno'),(7,'2020-07-30','Mars','Perseverance');
 CREATE TABLE school.students (id INTEGER PRIMARY KEY, name VARCHAR(40) NOT NULL, grade INT, section CHAR(1), city VARCHAR(30));
 INSERT INTO school.students VALUES (1,'Student A',11,'A','Jeddah'),(2,'Student B',11,'B','Jeddah'),(3,'Student C',12,'A','Riyadh'),(4,'Student D',10,'C','Lahore'),(5,'Student E',12,'B','Kuala Lumpur'),(6,'Student F',10,'A','Karachi');
 CREATE TABLE school.subjects (code VARCHAR(8) PRIMARY KEY, title VARCHAR(40) NOT NULL, hours INT DEFAULT 4);

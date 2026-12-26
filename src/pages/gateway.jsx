@@ -38,8 +38,9 @@ export default function Gateway() {
   const places = usePlaces();
   const [asked, setAsked] = useState("simple"); // what the toggle shows, which may be a moment ahead
   const change = useRef(0);
-  // The word is dust at first. When somebody has just arrived, the rest of the page waits for it.
-  const [word, setWord] = useState(() => (dustFlies() ? "dust" : undefined));
+  // The word is dust that comes in at first, unless somebody asked their device for less motion. When
+  // somebody has just arrived, the rest of the page waits for it.
+  const [word, setWord] = useState(() => (dustFlies() ? "dust" : "stands"));
   const [waits] = useState(() => word === "dust" && introPlays());
   const wordStands = useCallback(() => { setWord("stands"); }, []);
 
@@ -145,15 +146,15 @@ export default function Gateway() {
 
   useEffect(() => stage.tint(page.current, [
     { mark: ".mg-mode" }, { mark: ".theme-toggle" }, { mark: ".primary-menu", look: ".primary-menu .sm-toggle" }, { mark: ".mg-brand-wrap" }, { mark: ".mg-dock-cta", solid: true },
-    { mark: ".gateway-visit-counters" }, { mark: ".scene-rail", look: ".scene-rail button[aria-current]" }, { mark: ".scene-facts" },
-    { mark: ".mg-dock-logos" }, { mark: ".scene-hint", own: true }, { mark: ".directory", look: ".directory[data-here] .directory-inner", own: true }, { mark: ".directory-toggle", own: true },
+    { mark: ".gateway-visit-counters" }, { mark: ".scene-rail", look: ".scene-rail button[aria-current]" },
+    { mark: ".mg-dock-logos", solid: true }, { mark: ".scene-hint", own: true }, { mark: ".directory", look: ".directory[data-here] .directory-inner", own: true }, { mark: ".directory-toggle", own: true },
   ]), [stage]);
 
   return <main className="gateway-page" data-mode={mode} data-scene={kind} data-word={word} data-rest={waits ? (word === "dust" ? "wait" : "come") : undefined}
     ref={page} style={{ "--span": SPANS[kind] }}>
     {/* One background for both modes: mounted here, never remounted on a switch. */}
     <LivingScene stage={stage} behind={mode === "developer"} />
-    {word && <WordOfDust stage={stage} waited={waits} away={asked === "developer"} onStand={wordStands} />}
+    <WordOfDust stage={stage} waited={waits} away={asked === "developer"} onStand={wordStands} />
 
     <div className="mg-mode" role="group" aria-label="Main page mode">
       <span className="mg-mode-indicator" aria-hidden="true"
@@ -174,7 +175,7 @@ export default function Gateway() {
       </Suspense>}
     </div>
 
-    <SceneGuide stage={stage} places={places} />
+    <SceneGuide stage={stage} />
     <VisitCounter />
 
     {/* The way down, and what is at the end of it. */}

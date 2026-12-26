@@ -1,6 +1,6 @@
 // The link between the page and the scene. It knows how far the page is scrolled, starts
 // the scene once the page itself is there, and tells everyone who asks about each frame.
-import { CHAPTERS, CLEAR, LENGTH, SPAN, ease, fronts } from "./timeline.js";
+import { CHAPTERS, CLEAR, LENGTH, SPAN, ease } from "./timeline.js";
 import { Pace, RUNGS, limitsHere, ratioFor, tryOut } from "./quality.js";
 import { buildFirst } from "../idle.js";
 import { jumpTo } from "../smoothScroll.js";
@@ -18,7 +18,7 @@ let making = null, farewell = 0;
 async function make() {
   const [{ LivingScene }, limits] = await Promise.all([code(), limitsHere()]);
   const canvas = document.createElement("canvas"), { count } = RUNGS[limits.top];
-  const scene = new LivingScene({ canvas, count, fine: count >= 300000, light: isLight() });
+  const scene = new LivingScene({ canvas, count, light: isLight() });
   try { await scene.init(); } catch (error) { scene.dispose(); throw error; }
   return { scene, canvas, limits, found: null, interval: 0, moment: { time: 0 } };
 }
@@ -100,14 +100,9 @@ export class Stage {
     if (this.scene?.ready) this.scene.pose({ p: 0, time: this.scene.time });
   }
 
-  // While the flash goes over the page: is the screen paper at this place, has something already
-  // passed there, and is an edge passing right now? `away` is in pixels from the middle.
-  groundAt(away) {
-    const { shot, width, height } = this.scene, { paper, dark } = fronts(shot), far = (2 * away) / Math.hypot(width, height);
-    const passing = (front) => Math.min(1, Math.max(0, 4 - (3 * Math.abs(far - front)) / 0.5));
-    const flash = paper < far && dark < far;
-    return { onPaper: flash !== this.light, over: flash, firm: Math.max(passing(paper), passing(dark)) };
-  }
+  // While the flash goes over the page: how much of its paper is behind a word, from 0 to 1? Asked
+  // in a few places along it.
+  paperBehind({ x, y, w }) { return [-0.8, -0.3, 0.3, 0.8].reduce((sum, k) => sum + this.scene.paperBehind(x + k * w, y) / 4, 0); }
 
   // The words over the scene. Keeps data-tone on each part of the page in step with what is
   // behind it: "dark", or "paper" while the scene shows as a negative. And it asks the scene
@@ -130,7 +125,8 @@ export class Stage {
         // Words close together turn at the same moment.
         const beside = marks.find(({ at }) => at && Math.abs(at.x - x) < at.w + w && Math.abs(at.y - y) < at.h + h + 40);
         // Most of these are higher than their words, to be easy to touch.
-        m.at = { x, y, w, h: Math.min(h, Math.max(8, h - 12)), away: beside ? beside.at.away : Math.hypot(x, y) };
+        m.at = { x, y, w, h: Math.min(h, Math.max(8, h - 12)) };
+        m.at.where = beside ? beside.at.where : m.at;
       }
     };
     const forget = () => { fresh = 0; };
@@ -142,7 +138,7 @@ export class Stage {
     };
     let left = 0, marked = false;
     const flash = () => { const shot = this.scene?.shot; return Boolean(shot && !this.behind && shot.flood > 0 && shot.window < 1); };
-    this.retone = () => { const flipping = flash(); for (const m of marks) turn(m, (flipping && m.at ? this.groundAt(m.at.away).onPaper : this.light) ? "paper" : "dark"); };
+    this.retone = () => { const flipping = flash(); for (const m of marks) turn(m, ((flipping && m.at && this.paperBehind(m.at.where) > 0.5) !== this.light ? "paper" : "dark")); };
     const stop = this.watch((_, dt) => {
       const { scene } = this, flipping = flash();
       left = flipping ? 0.5 : left - dt;
@@ -161,13 +157,13 @@ export class Stage {
       let i = 0;
       const soon = this.kind === "still" ? 1 : 1 - Math.exp(-dt * 9);
       for (const m of marks) {
-        const { at, spot } = m, ground = flipping && at ? this.groundAt(at.away) : null;
-        const firm = ground ? ground.firm : 0;
+        const { at, spot } = m, paper = flipping && at ? this.paperBehind(at.where) : 0;
+        const firm = Math.min(1, 6 * paper * (1 - paper)); // while it is neither the one nor the other
         if (at) for (const side in spot) spot[side] += (at[side] - spot[side]) * (m.here < 0.05 ? 1 : soon);
         m.here += ((at ? 1 : 0) - m.here) * soon;
-        m.ground += ((ground?.over ? 1 : 0) - m.ground) * (1 - Math.exp(-dt * 14));
-        if (scene?.ready && !m.own) scene.keepQuiet(i++, spot, (m.ground * 5 - 2.5) * firm, m.solid ? 0 : m.here * Math.max(calm, 0.85 * firm));
-        turn(m, (ground ? ground.onPaper : this.light) ? "paper" : "dark");
+        m.ground += ((paper > 0.5 ? 1 : 0) - m.ground) * (1 - Math.exp(-dt * 14));
+        if (scene?.ready && !m.own) scene.keepQuiet(i++, spot, m.solid ? 0 : (m.ground * 0.8 - 0.4) * firm, m.solid ? 0 : m.here * Math.max(calm, 0.85 * firm));
+        turn(m, (paper > 0.5) !== this.light ? "paper" : "dark");
       }
     });
     return () => { stop(); this.retone = () => {}; window.removeEventListener("resize", forget); };

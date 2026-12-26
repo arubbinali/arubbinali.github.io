@@ -18,19 +18,22 @@ export const CERTIFICATIONS = [
   { id: "pcep", short: "PCEP", title: "PCEP – Certified Entry-Level Python Programmer", issuer: "Python Institute", date: "July 2023", image: legacyAsset("img/pcep.png"), href: "https://www.credly.com/badges/3c618000-5b62-40a0-96db-f98c1a3b77bd", body: "A foundational Python credential covering data types, functions, control flow, and exception handling." },
 ];
 
+// The same names in the same order as on the GitHub profile (github.com/arubbinali): change both together.
 export const PROJECT_ENTRIES = [
-  { id: "projects.html#school", key: "projects", title: "School Site", short: "School site", time: "150+ hours · 2.5 months", summary: "My school's revamped website and its interface improvements." },
-  { id: "projects.html#inheritance", key: "projects", title: "Islamic Inheritance Calculator", short: "Inheritance", time: "90+ hours · 29 days", summary: "Run the original Python terminal application in the browser." },
-  { id: "projects.html#mathlab", key: "projects", title: "Mathematical & Utility GUI", short: "MathLab GUI", time: "120+ hours · 2 months", summary: "The original Tkinter calculator and utility suite." },
-  { id: "projects.html#mysql", key: "projects", title: "SQL Query Executor", short: "SQL Executor", time: "100+ hours · 1.5 months", summary: "The original MySQL Query Executor and Visualizer prototype." },
+  { id: "projects.html#mysql", key: "projects", title: "Query Visualizer", short: "Query Visualizer", year: "2024", stack: "Python, CustomTkinter, SQL", time: "100+ hours · 1.5 months", summary: "Runs MySQL queries, shows what they change and describes every table." },
+  { id: "projects.html#inheritance", key: "projects", title: "Islamic Inheritance Calculator", short: "Inheritance", year: "2021", stack: "Python", time: "90+ hours · 29 days", summary: "Run the original Python terminal application in the browser." },
+  { id: "projects.html#mathlab", key: "projects", title: "MathLab GUI", short: "MathLab GUI", year: "2023", stack: "Python, Tkinter", time: "120+ hours · 2 months", summary: "The original Tkinter calculator and utility suite." },
+  { id: "projects.html#school", key: "projects", title: "Enhanced School Website", short: "School website", year: "2024", stack: "HTML, CSS, JavaScript", time: "150+ hours · 2.5 months", summary: "My school's revamped website and its interface improvements." },
+  { id: "projects.html#discord", key: "projects", title: "Discord bot scripts & simulators", short: "Discord bots", year: "2026", stack: "Python, Playwright, Flask", time: "2025 to 2026", summary: "A desktop app that plays Dank Memer, and two simulators of its odds." },
   { id: "projects.html#bonus", key: "projects", title: "Bonus projects", short: "Bonus", time: "2017 to 2020", summary: "Khan Academy JavaScript projects and this digital portfolio." },
 ];
 
 export const DOC_GROUPS = [
-  { id:"school-docs", icon:"project", eyebrow:"Web project", title:"My School's Revamped Website", note:"HTML, CSS, and JavaScript · 3,270 source lines", project:"/works/projects.html#school" },
+  { id:"mysql-docs", icon:"server", eyebrow:"Python · SQL", title:"Query Visualizer", note:"Four modules · 731 source lines", source:REPOS.mysql.url, project:"/works/projects.html#mysql" },
   { id:"inheritance-docs", icon:"python", eyebrow:"Python project", title:"Islamic Inheritance Calculator", note:"Inheritance.py · 2,222 source lines", source:REPOS.inheritance.url, project:"/works/projects.html#inheritance" },
-  { id:"gui-docs", icon:"python", eyebrow:"Python · Tkinter", title:"Mathematical & Utility GUI", note:"MathLab GUI.py · 2,334 source lines", source:REPOS.mathlab.url, project:"/works/projects.html#mathlab" },
-  { id:"mysql-docs", icon:"server", eyebrow:"Python · SQL", title:"MySQL Query Executor & Visualizer", note:"Four modules · 731 source lines", source:REPOS.mysql.url, project:"/works/projects.html#mysql" },
+  { id:"gui-docs", icon:"python", eyebrow:"Python · Tkinter", title:"MathLab GUI", note:"MathLab GUI.py · 2,334 source lines", source:REPOS.mathlab.url, project:"/works/projects.html#mathlab" },
+  { id:"school-docs", icon:"project", eyebrow:"Web project", title:"Enhanced School Website", note:"HTML, CSS, and JavaScript · 3,270 source lines", project:"/works/projects.html#school" },
+  { id:"discord-docs", icon:"python", eyebrow:"Python · Discord", title:"Discord bot scripts & simulators", note:"Dank Memer · five files, 4,371 source lines", source:REPOS.discord.url, project:"/works/projects.html#discord" },
   { id:"pcap-docs", icon:"certification", eyebrow:"Certification notes", title:"PCAP", note:"Associate Python notes · 6,257 source lines", source:"https://github.com/arubbinali/docs/blob/main/Python%20Institute/PCAP/PCAP.py", project:"/works/certifications.html#pcap" },
   { id:"pcep-docs", icon:"certification", eyebrow:"Certification notes", title:"PCEP", note:"Entry-level Python notes · 1,541 source lines", source:"https://github.com/arubbinali/docs/blob/main/Python%20Institute/PCEP/PCEP.py", project:"/works/certifications.html#pcep" },
 ];
