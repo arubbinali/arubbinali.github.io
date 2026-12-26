@@ -1,0 +1,38 @@
+// The apps of December 2026, as they look in the page: on black, and on paper.
+import changesDark from "../assets/works/2026/query-changes-dark.webp";
+import changesLight from "../assets/works/2026/query-changes-light.webp";
+import structureDark from "../assets/works/2026/query-structure-dark.webp";
+import structureLight from "../assets/works/2026/query-structure-light.webp";
+import mistakeDark from "../assets/works/2026/query-mistake-dark.webp";
+import mistakeLight from "../assets/works/2026/query-mistake-light.webp";
+import rowsDark from "../assets/works/2026/query-rows-dark.webp";
+import rowsLight from "../assets/works/2026/query-rows-light.webp";
+import sharesDark from "../assets/works/2026/inheritance-shares-dark.webp";
+import sharesLight from "../assets/works/2026/inheritance-shares-light.webp";
+import reasonDark from "../assets/works/2026/inheritance-reason-dark.webp";
+import reasonLight from "../assets/works/2026/inheritance-reason-light.webp";
+import reducedDark from "../assets/works/2026/inheritance-reduced-dark.webp";
+import reducedLight from "../assets/works/2026/inheritance-reduced-light.webp";
+import paperDark from "../assets/works/2026/inheritance-paper-dark.webp";
+import paperLight from "../assets/works/2026/inheritance-paper-light.webp";
+import cubicDark from "../assets/works/2026/mathlab-cubic-dark.webp";
+import cubicLight from "../assets/works/2026/mathlab-cubic-light.webp";
+import homeDark from "../assets/works/2026/mathlab-home-dark.webp";
+import homeLight from "../assets/works/2026/mathlab-home-light.webp";
+import timerDark from "../assets/works/2026/mathlab-timer-dark.webp";
+import timerLight from "../assets/works/2026/mathlab-timer-light.webp";
+import storageDark from "../assets/works/2026/mathlab-storage-dark.webp";
+import storageLight from "../assets/works/2026/mathlab-storage-light.webp";
+
+export const changes = { dark: changesDark, light: changesLight };
+export const structure = { dark: structureDark, light: structureLight };
+export const mistake = { dark: mistakeDark, light: mistakeLight };
+export const rows = { dark: rowsDark, light: rowsLight };
+export const shares = { dark: sharesDark, light: sharesLight };
+export const reason = { dark: reasonDark, light: reasonLight };
+export const reduced = { dark: reducedDark, light: reducedLight };
+export const paper = { dark: paperDark, light: paperLight };
+export const cubic = { dark: cubicDark, light: cubicLight };
+export const home = { dark: homeDark, light: homeLight };
+export const timer = { dark: timerDark, light: timerLight };
+export const storage = { dark: storageDark, light: storageLight };
