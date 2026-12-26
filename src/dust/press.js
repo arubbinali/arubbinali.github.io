@@ -58,8 +58,8 @@ const fit = (canvas, { width, height, ratio }) => {
 
 // Each word has a canvas of its own where it stands. On its way there it can be drawn on the air
 // instead, a canvas as large as the screen. `tell` hears how far a word is: "here" with its first
-// picture, "stands" when all of it has arrived, "home" once it is only to be seen in its own place,
-// "gone" when nothing is left of it, and "lost" when there is nothing to draw with.
+// picture, "stands" when all of it has arrived, "near" once it is in its own place as well as on the
+// air, "gone" when nothing is left of it, and "lost" when there is nothing to draw with.
 export class Press {
   constructor(tell) { this.tell = tell; this.words = new Map(); this.frame = this.last = 0; this.sky = this.bench = null; this.run = this.run.bind(this); }
 
@@ -73,19 +73,22 @@ export class Press {
   clear() { this.sky?.ink.free(); this.sky = null; for (const word of this.words.values()) if (word.at) { word.at = null; this.stir(word); } }
 
   // `plan` is what grains.js measured, `room` where the word's own canvas lies around its letters.
-  word(id, canvas, plan, room) { this.words.set(id, { id, canvas, room, flock: new Flock(strewn(plan), plan.size), pen: canvas?.getContext("2d") || null, rate: 1, at: null, small: [0, 0, 1], rest: 0, begun: false, here: false, told: true, awake: false }); }
-  lay(id, plan, room) { const word = this.words.get(id), { pointer } = word.flock; word.flock.lay(strewn(plan), plan.size); word.flock.pointer = pointer; word.room = room; word.told = true; word.at = null; this.stir(word); }
+  word(id, canvas, plan, room) { this.words.set(id, { id, canvas, room, flock: new Flock(strewn(plan), plan.size), pen: canvas?.getContext("2d") || null, rate: 1, at: null, small: [0, 0, 1], both: false, begun: false, here: false, told: true, awake: false }); }
+  lay(id, plan, room) { const word = this.words.get(id), { pointer } = word.flock; word.flock.lay(strewn(plan), plan.size); word.flock.pointer = pointer; word.room = room; word.told = true; word.at = null; word.both = false; this.stir(word); }
   drop(id) { this.words.delete(id); if (this.sky) { this.sky.stale = true; this.wake(); } }
 
   stand(id, at = null) { const word = this.words.get(id); word.begun = true; word.told = false; word.at = this.sky ? at : null; this.stir(word); }
   gather(id, field, at = null, slow = 1) { const word = this.words.get(id); word.flock.gather(...field, slow); this.go(word, at); }
   follow(id, other, at, apart, field) { const word = this.words.get(id), from = this.words.get(other); word.flock.follow(from.flock, ...apart, ...field); from.told = false; this.stir(from); this.go(word, at); }
   scatter(id, field) { const word = this.words.get(id); word.flock.scatter(...field); word.told = false; this.stir(word); }
-  go(word, at) { Object.assign(word, { begun: true, at: this.sky ? at : null, told: false, rate: 1 }); this.stir(word); }
+  // Its own canvas gets its size now: a browser needs a moment to show one that has just changed.
+  go(word, at) { Object.assign(word, { begun: true, at: this.sky ? at : null, told: false, rate: 1, both: false }); if (word.at && word.canvas) fit(word.canvas, word.room); this.stir(word); }
 
-  // Whether it is still on the air, where it is by now, and how fast it goes.
+  // Whether it is still on the air, where it is by now, and how fast it goes. To come off it, it is
+  // drawn in both places until the page has turned from the one to the other.
   move(id, at) { const word = this.words.get(id); if (word?.at) { word.at = at; this.stir(word); } }
-  home(id) { const word = this.words.get(id); if (word?.at) { word.at = null; this.stir(word); this.tell("home", id); } }
+  land(id) { const word = this.words.get(id); if (word?.at && word.canvas && !word.both) { word.both = true; this.stir(word); this.tell("near", id); } }
+  home(id) { const word = this.words.get(id); if (word?.at) { word.at = null; word.both = false; this.stir(word); } }
   hurry(id, rate) { const word = this.words.get(id); if (word) word.rate = rate; }
   shrink(id, small) { const word = this.words.get(id); if (word) { word.small = small; this.stir(word); } }
   point(id, at) { const word = this.words.get(id); if (word && (word.flock.pointer || at)) { word.flock.pointer = at; this.stir(word); } }
@@ -103,16 +106,14 @@ export class Press {
         if (!word.awake) continue;
         const { flock } = word, moves = flock.step(gap * word.rate);
         if (sky) sky.stale = true;
-        if (!word.at) this.print(word);
+        if (!word.at || word.both) this.print(word);
         if (!word.here) { word.here = true; this.tell("here", word.id); }
         if (flock.stands && !word.told) {
           word.told = true;
           this.tell(flock.off ? "gone" : "stands", word.id);
-          // It is in its own place first, and only then off the air.
-          if (word.at && word.canvas && !flock.off) { this.print(word); word.rest = 3; }
+          if (!flock.off && !word.both) { this.land(word.id); if (word.both) this.print(word); }
         }
-        if (word.rest && (word.rest -= 1) === 0) { word.at = null; this.print(word); this.tell("home", word.id); }
-        word.awake = moves || word.rest > 0;
+        word.awake = moves;
         again ||= word.awake;
       }
       if (sky?.stale) {

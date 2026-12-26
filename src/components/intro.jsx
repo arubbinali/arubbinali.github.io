@@ -25,7 +25,7 @@ export default function IntroAnimation({ onLeave, onFinish }) {
   now.current = { onLeave, onFinish };
   const after = (ms, run) => { later.current.push(window.setTimeout(run, ms)); };
 
-  const finish = useCallback(() => { setState("gone"); now.current.onFinish?.(); }, []);
+  const finish = useCallback(() => { dust.current?.sky.end(); setState("gone"); now.current.onFinish?.(); }, []);
   const leave = useCallback(() => {
     if (left.current) return;
     left.current = true;
@@ -46,7 +46,7 @@ export default function IntroAnimation({ onLeave, onFinish }) {
 
   useEffect(() => {
     if (!dustDraws()) { setPlain(true); return undefined; }
-    const host = air.current, sky = openAir(host), one = dust.current = { ...place(), word: null }, still = quiet();
+    const host = air.current, sky = openAir(host), one = dust.current = { ...place(), sky, word: null }, still = quiet();
     const hear = (news) => {
       if (news === "here") { setState((was) => (was === "wait" ? "in" : was)); after(still ? 1100 : 2050, go); }
       else if (news === "gone") { if (!one.lands) finish(); }

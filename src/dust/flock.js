@@ -85,7 +85,7 @@ export class Flock {
           const k = off ? t * t * t : 1 - (1 - t) ** 4, swing = Math.sin(Math.PI * k) * trip[i * 3] * (1 - k);
           there = false;
           x = mix(from[s], x, k) + swing * 0.5; y = mix(from[s + 1], y, k) - swing * 0.4; r = mix(from[s + 2], r, k);
-          a = fresh ? Math.min(1, t * 2.4) * a * (0.55 + 0.45 * k) : off ? from[s + 3] * (1 - t) : mix(from[s + 3], a, k);
+          a = fresh ? Math.min(1, t * 2.4) * a * (0.5 + 0.5 * t * t * (3 - 2 * t)) : off ? from[s + 3] * (1 - t) : mix(from[s + 3], a, k);
         }
       }
       if (springs) {

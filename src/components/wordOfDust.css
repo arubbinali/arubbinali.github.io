@@ -2,6 +2,11 @@
    screen it is over the page, and under everything that can be opened on it. */
 .word-of-dust { inset: 0; overflow: hidden; pointer-events: none; position: fixed; z-index: 1; }
 .word-of-dust canvas { display: block; filter: var(--dust-turn, none); height: 100%; inset: 0; position: absolute; width: 100%; }
+/* The shade behind the word comes in once the word stands. On its way the dust is below it, and
+   would get darker and darker. */
+.gateway-page[data-word="dust"] .mg-brand-wrap::before { animation: none; opacity: 0; }
+.gateway-page[data-word="stands"] .mg-brand-wrap::before { animation: shadeIn 2.4s ease-in-out backwards; }
+@keyframes shadeIn { from { opacity: 0; } }
 
 /* When somebody has just arrived, the rest of the page waits for the word, and then comes in
    around it: from the middle outwards. */

@@ -112,17 +112,27 @@ export class HeadingOfDust {
   onAir(go, landed) {
     const home = () => this.home();
     this.begun = true; this.landed = landed;
+    this.word.show(false);
     go(placeOf(this.node));
     window.addEventListener("scroll", home, { once: true, passive: true });
     this.off.push(() => window.removeEventListener("scroll", home));
   }
-  home() { this.word?.ask("home"); }
-  here() { const { landed } = this; this.landed = null; landed?.(); }
+  home() { this.word?.ask("land"); }
+  // It is drawn in both places by now. A few pictures later the browser has both of them, and the
+  // page turns from the one to the other in one go, so that there is nothing to be seen of it.
+  turn(wait = 3) {
+    if (wait) { window.requestAnimationFrame(() => this.turn(wait - 1)); return; }
+    if (!this.landed) return;
+    this.here();
+    this.word?.ask("home");
+  }
+  here() { const { landed } = this; this.landed = null; this.word?.show(true); landed?.(); }
 
   hear(news) {
     if (news === "stands") this.stood = true;
     if (news === "lost") { this.none = true; delete this.node.dataset.dust; this.word?.drop(); this.word = null; }
-    if (news === "lost" || news === "home") this.here();
+    if (news === "near") this.turn();
+    if (news === "lost") this.here();
     this.told(news);
   }
 
