@@ -38,8 +38,8 @@ vec3 moved(highp sampler2DArray light, highp sampler2DArray depth, vec3 o, vec3 
 // One picture with all its layers: light, what is left of the light from behind, how sure.
 vec3 whole(highp sampler2DArray light, highp sampler2DArray depth, vec3 o, vec3 q) {
   vec3 a = moved(light, depth, o, q, 0., 3); float left = a.g, sum = a.r, sure = a.b;
-  if (left > .004) { vec3 b = moved(light, depth, o, q, 1., 3); sum += left * b.r; sure -= left * (1. - b.b); left *= b.g; }
-  if (left > .004) { vec3 c = moved(light, depth, o, q, 2., 3); sum += left * c.r; sure -= left * (1. - c.b); left *= c.g; }
+  if (left > .004) { vec3 b = moved(light, depth, o, q, 1., 2); sum += left * b.r; sure -= left * (1. - b.b); left *= b.g; }
+  if (left > .004) { vec3 c = moved(light, depth, o, q, 2., 2); sum += left * c.r; sure -= left * (1. - c.b); left *= c.g; }
   return vec3(sum, left, max(sure, 0.));
 }
 vec2 weights(float a, float b, float t) { vec2 w = vec2((1. - t) * (a + .002), t * (b + .002)); return w / (w.x + w.y); }

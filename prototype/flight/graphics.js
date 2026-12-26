@@ -95,7 +95,7 @@ export class Graphics {
   // frames later, and not in every browser.
   timed(work, then) {
     const { gl, clock } = this;
-    if (!clock || this.timing.length > 6) { work(); return; }
+    if (!clock || this.timing.length > 60) { work(); return; }
     const query = gl.createQuery(); gl.beginQuery(clock.TIME_ELAPSED_EXT, query); work(); gl.endQuery(clock.TIME_ELAPSED_EXT); this.timing.push([query, then]);
   }
 

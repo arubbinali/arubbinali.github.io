@@ -21,6 +21,7 @@ const FOV = 52, BEGINS = 0.7, TILE = [160, 120];
 export const SPEED = 0.15; // units a second: a mountain is about one unit high
 const SHARPEST = 1.08, LEAST = 0.45; // the pictures against the screen. A little finer than the screen, or they get softer whenever they are moved by half a point
 const LOAD = 0.3; // how much of the time the graphics chip may spend on new pictures
+const PARTS = [16, 10]; // for each part of a picture, how long it takes
 
 // One world of dust around the camera, kept in blocks of numbers. Close: the finest, right in front of us.
 // Near: fine. Wide: coarse, and far enough for everything there is to be seen. The world far away has only
@@ -104,7 +105,7 @@ class Surroundings {
 
 // The pictures of one world. Two are shown, and a third one is drawn in the meantime.
 class Pictures {
-  constructor(flight, surroundings, { every, cuts, scale = 1, larger = 1.03, share = 1, offset = 0 }) { Object.assign(this, { flight, surroundings, every, cuts, scale, larger, share, offset, slots: [] }); }
+  constructor(flight, surroundings, { every, cuts, scale = 1, larger = 1.03, share = 1, offset = 0 }) { Object.assign(this, { flight, surroundings, every, cuts, scale, larger, share, offset, slots: [], times: new Float32Array(PARTS[0] * PARTS[1]).fill(1e-4) }); }
 
   clear() { for (const s of this.slots) this.flight.g.free(s.light, s.depth); this.slots = [0, 1, 2].map(() => ({ z: NaN, tiles: [], corners: [] })); }
 
@@ -129,7 +130,28 @@ class Pictures {
 
   place(z) { return z / this.scale + this.offset; }
 
-  begin(slot, z) { this.fit(slot); slot.z = z; slot.open = 0; slot.tiles = [...slot.corners]; slot.camera = this.camera(z, this.larger); slot.filled = false; slot.values = null; }
+  begin(slot, z) { this.fit(slot); Object.assign(slot, { z, open: 0, tiles: [...slot.corners], camera: this.camera(z, this.larger), filled: false, values: null, all: 0, done: 0, took: 0, timed: 0 }); }
+
+  // The parts of the picture that a tile covers.
+  parts(slot, [x, y]) {
+    const from = [x / slot.width, y / slot.height], to = [Math.min(1, (x + TILE[0]) / slot.width), Math.min(1, (y + TILE[1]) / slot.height)], list = [];
+    for (let j = Math.floor(from[1] * PARTS[1]); j < to[1] * PARTS[1]; j += 1) for (let i = Math.floor(from[0] * PARTS[0]); i < to[0] * PARTS[0]; i += 1) list.push(j * PARTS[0] + i);
+    return list;
+  }
+
+  points(slot, [x, y]) { return Math.min(TILE[0], slot.width - x) * Math.min(TILE[1], slot.height - y); }
+
+  // How long a tile will take, in thousandths of a second: about as long as in the picture before.
+  cost(slot, tile) { const list = this.parts(slot, tile); return (list.reduce((sum, i) => sum + this.times[i], 0) / list.length) * this.points(slot, tile); }
+
+  // Draws one tile and remembers how long it took.
+  one(slot) {
+    const tile = slot.tiles[slot.tiles.length - 1], { flight } = this;
+    flight.g.timed(() => this.work(slot, 1), (took) => {
+      for (const i of this.parts(slot, tile)) this.times[i] += (took / this.points(slot, tile) - this.times[i]) * 0.6;
+      slot.took += took; slot.timed += 1; if (this.scale === 1 && slot.timed === slot.corners.length) flight.learn(slot.took / slot.timed);
+    });
+  }
 
   // Works on a picture. Says how many tiles are left.
   work(slot, tiles, slices = 2, wait = false) {
@@ -152,16 +174,21 @@ class Pictures {
   start(z) { const [a, b, c] = this.slots; this.begin(a, z); this.begin(b, z + this.every); c.z = NaN; c.tiles = []; this.since = z; }
 
   // Keeps up with the flight. The next picture has to be ready when we get to the one before it, so the
-  // tiles are spread evenly over that time. `most` tiles at once.
+  // work is spread evenly over that time: by how long the tiles take, not by their number, as some take ten
+  // times as long as others. At most `most` tiles at once. Says how long they will take.
   follow(z, most) {
     const [a, b, c] = this.slots;
     if (z >= b.z && !c.tiles.length && c.z > b.z) { this.slots = [b, c, a]; this.since = Math.max(b.z, z - this.every * 0.2); this.begin(a, c.z + this.every); return 0; }
     if (!(c.z > b.z)) this.begin(c, b.z + this.every);
-    const due = Math.min(1, (z - a.z) / ((b.z - a.z) * 0.85)), want = Math.ceil(c.corners.length * due) - (c.corners.length - c.tiles.length);
-    if (want <= 0 && c.filled) return 0;
-    const n = Math.min(Math.max(want, 0), most), left = c.tiles.length;
-    this.flight.g.timed(() => this.work(c, n), (took) => { if (this.scale === 1 && n && c.filled && left) this.flight.learn(took / Math.min(n, left)); });
-    return n;
+    if (!c.filled) { this.work(c, 0, 6); return 2; }
+    c.all ||= c.tiles.reduce((sum, tile) => sum + this.cost(c, tile), 0);
+    const due = c.all * Math.min(1, (z - a.z) / ((b.z - a.z) * 0.9)); let spent = 0;
+    for (let n = 0; n < most && c.tiles.length; n += 1) {
+      const cost = this.cost(c, c.tiles[c.tiles.length - 1]);
+      if (c.done + cost * 0.5 > due) break;
+      this.one(c); c.done += cost; spent += cost;
+    }
+    return spent;
   }
 
   // What the programs need to move the two pictures to where we are.
@@ -215,7 +242,7 @@ export class Flight {
   // The best sharpness that leaves enough time for everything else. `pace` is how long a tile takes.
   sharpness() {
     const { every, larger } = this.pictures, tiles = (this.width * this.height * larger ** 2) / (TILE[0] * TILE[1]);
-    return Math.min(SHARPEST, Math.max(LEAST, Math.sqrt((LOAD * every * 1000) / SPEED / (tiles * this.pace))));
+    return Math.min(SHARPEST, Math.max(LEAST, Math.sqrt((LOAD * every * 1000) / Math.max(this.speed, SPEED / 2) / (tiles * this.pace))));
   }
 
   // Draws some tiles and waits for them, to see how fast this graphics chip is.
@@ -226,10 +253,11 @@ export class Flight {
     if (!this.fixed) this.quality = this.sharpness();
   }
 
-  // While flying, the pace is measured again and again, as a warm or a tired laptop gets slower.
+  // While flying, the pace is measured again with every picture, as a warm or a tired laptop gets slower.
   learn(took) {
-    this.pace = this.pace ? this.pace + (took - this.pace) * 0.02 : took;
-    if (!this.fixed) this.quality += Math.min(0.02, Math.max(-0.04, this.sharpness() - this.quality)) * 0.1;
+    this.pace = this.pace ? this.pace + (took - this.pace) * 0.4 : took;
+    const more = this.sharpness() - this.quality; if (this.fixed || Math.abs(more) < 0.04) return;
+    this.quality += Math.min(0.1, Math.max(-0.15, more));
   }
 
   // More dust (up to 1) or less (down to -1). Everything has to be worked out anew for it.
@@ -274,7 +302,8 @@ export class Flight {
     // The camera opens and closes slowly, from what the last picture needed to what the next one needs.
     const [a, b] = this.pictures.slots, t = Math.min(1, Math.max(0, (this.z - a.z) / (b.z - a.z))), want = (a.open || this.open) * (1 - t) + (b.open || a.open || this.open) * t;
     this.open += (want - this.open) * (1 - Math.exp(-seconds * 1.5));
-    const n = this.pictures.follow(this.z, most); this.backdrop.follow(this.z, Math.max(1, most - n) > 1 ? 1 : 0);
+    // The world far away has a lot of time. It gets the frames in which there is little else to do.
+    const spent = this.pictures.follow(this.z, most); if (spent < 3 || this.frame % 4 === 0) this.backdrop.follow(this.z, 1);
   }
 
   show(part = 0) {
