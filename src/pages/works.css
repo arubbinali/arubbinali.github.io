@@ -47,7 +47,9 @@
 .stage.is-site { aspect-ratio: 16 / 10; }
 .stage-window { aspect-ratio: 16 / 9; overflow: hidden; }
 :is(.stage.is-site, .stage-window) iframe { background: #000; border: 0; display: block; height: calc(100% / var(--fit, 1)); transform: scale(var(--fit, 1)); transform-origin: 0 0; width: calc(100% / var(--fit, 1)); }
-.stage.is-site iframe { background: #fff; pointer-events: none; }
+.stage.is-site iframe { background: #fff; opacity: 0; pointer-events: none; position: relative; transition: opacity .6s ease; }
+.stage.is-site picture img { height: 100%; left: 0; object-fit: cover; object-position: top; position: absolute; top: 0; width: 100%; }
+.stage.is-site iframe[data-there] { opacity: 1; }
 .stage.is-site[data-live] { border-color: var(--accent); }
 .stage.is-site[data-live] iframe { pointer-events: auto; }
 
@@ -192,6 +194,7 @@
   .film-bar [aria-current] span { opacity: 1; }
   .stage.is-site, .stage-window { aspect-ratio: auto; }
   :is(.stage.is-site, .stage-window) iframe { height: 118vw; max-height: 560px; transform: none; width: 100%; }
+  .stage.is-site picture img { height: 118vw; max-height: 560px; }
   .stage-window iframe { height: 160vw; max-height: 70svh; }
   .file > summary { gap: 3px 16px; grid-template: "name sign" auto "kind sign" auto / minmax(0, 1fr) 13px; padding: 14px 0; }
   .file > summary > strong { grid-area: name; }

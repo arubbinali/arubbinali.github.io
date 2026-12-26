@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { FiPlay } from "react-icons/fi";
 import { PageFoot, PageHead, PageTree, Pill } from "../components/Page";
 import Viewer from "../components/Viewer";
+import { whenStill } from "../components/still";
 import { REPOS } from "../data/repos.mjs";
 import { PROJECT_ENTRIES } from "../data/works.mjs";
 import DankSim from "../demos/DankSims";
@@ -13,6 +14,8 @@ import dml from "../assets/works/video-dmlexecutor.webp";
 import dql from "../assets/works/video-dqlexecutor.webp";
 import inheritance from "../assets/works/video-inheritance.webp";
 import mathlab from "../assets/works/video-mathlabgui.webp";
+import schoolPhone from "../assets/works/school-phone.webp";
+import schoolWide from "../assets/works/school-wide.webp";
 import tables from "../assets/works/video-tabledescription.webp";
 import DustText from "../components/DustText";
 
@@ -95,9 +98,16 @@ const TREE = PROJECT_ENTRIES.map((entry) => {
 });
 
 // The site itself, scrolling and all. It only takes the wheel once it has been asked to, so that
-// nobody gets stuck in it on the way down the page.
+// nobody gets stuck in it on the way down the page. It is a whole page of its own, so it is loaded when the
+// page stands still, and a picture of it is there until then.
 function SchoolSite() {
-  const [live, setLive] = useState(false), frame = useFit(1280);
+  const [live, setLive] = useState(false), [near, setNear] = useState(false), [there, setThere] = useState(false), frame = useFit(1280);
+  useEffect(() => {
+    if (!("IntersectionObserver" in window)) { setNear(true); return undefined; }
+    let off = () => {};
+    const watch = new IntersectionObserver(([entry]) => { off(); if (entry.isIntersecting) off = whenStill(() => { watch.disconnect(); setNear(true); }); }, { rootMargin: "120% 0px" });
+    watch.observe(frame.current); return () => { off(); watch.disconnect(); };
+  }, [frame]);
   useEffect(() => {
     if (!live) return undefined;
     const out = (event) => { if (!frame.current?.contains(event.target)) setLive(false); };
@@ -105,7 +115,8 @@ function SchoolSite() {
     return () => document.removeEventListener("pointerdown", out);
   }, [live, frame]);
   return <div className="stage is-site" ref={frame} data-live={live || undefined}>
-    <iframe className="as-taken" src={SCHOOL} title="The school's website, as I made it" loading="lazy" tabIndex={live ? 0 : -1} />
+    <picture><source media="(max-width: 720px)" srcSet={schoolPhone} /><img className="as-taken" src={schoolWide} alt="" loading="lazy" /></picture>
+    <iframe className="as-taken" src={near ? SCHOOL : undefined} title="The school's website, as I made it" data-there={there || undefined} onLoad={() => setThere(near)} tabIndex={live ? 0 : -1} />
     {!live && <div className="stage-start"><button type="button" className="pill" onClick={() => setLive(true)}><FiPlay aria-hidden="true" />Explore it here</button><span>The whole page, with everything working.</span></div>}
   </div>;
 }

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { FiMaximize2, FiMinimize2, FiPause, FiPlay } from "react-icons/fi";
+import { whenStill } from "../components/still";
 import { afterIntro } from "../intro/playing";
 import FILMS from "./films";
 
@@ -42,15 +43,15 @@ export default function Film({ name, label }) {
   }, [files]);
   useEffect(() => {
     if (!file || !("IntersectionObserver" in window)) return undefined;
-    const film = video.current; let seen = false, ready = false, timer = 0, waited = 0;
-    const start = () => { if (seen && ready && auto && !byHand.current) film.play().catch(() => {}); };
+    const film = video.current; let seen = false, ready = false, timer = 0, waited = 0, wait = () => {};
+    const start = () => { wait(); wait = whenStill(() => { if (seen && ready && auto && !byHand.current) film.play().catch(() => {}); }); };
     const look = () => {
       waited += 1; const there = film.buffered.length ? film.buffered.end(0) : 0;
       if (waited === 12 && there && there < 5 && film.paused && file !== small) { setFile(small); return; }
       ready = waited > 5 && (there > 9 || waited > 40 || (waited > 8 && film.networkState !== film.NETWORK_LOADING)); if (ready) { window.clearInterval(timer); start(); }
     };
     const inView = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; if (!seen) film.pause(); else if (ready) start(); else timer ||= window.setInterval(look, 250); }, { threshold: 0.35 });
-    const off = afterIntro(() => inView.observe(film)); return () => { off(); inView.disconnect(); window.clearInterval(timer); };
+    const off = afterIntro(() => inView.observe(film)); return () => { off(); wait(); inView.disconnect(); window.clearInterval(timer); };
   }, [file, auto, small]);
   useEffect(() => {
     if (!playing) return undefined;

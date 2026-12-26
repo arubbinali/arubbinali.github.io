@@ -2,6 +2,7 @@ import React, { Component, Suspense, lazy, useEffect, useRef, useState } from "r
 import { FiDownload, FiPlay, FiX } from "react-icons/fi";
 import Film from "./Film";
 import FILMS from "./films";
+import { whenStill } from "../components/still";
 import { glideTo } from "../smoothScroll";
 import "./demos.css";
 
@@ -50,9 +51,10 @@ export function DemoClip({ name, label }) {
   useEffect(() => {
     const video = ref.current;
     if (!video || !("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
-    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) video.play().catch(() => {}); else video.pause(); }, { threshold: .25 });
+    let off = () => {};
+    const observer = new IntersectionObserver(([entry]) => { off(); if (entry.isIntersecting) off = whenStill(() => video.play().catch(() => {})); else video.pause(); }, { threshold: .25 });
     observer.observe(video);
-    return () => observer.disconnect();
+    return () => { off(); observer.disconnect(); };
   }, []);
   return <video ref={ref} className="demo-clip as-taken" muted loop playsInline preload="none" poster={`/demos/${name}.jpg`} aria-label={label}><source src={`/demos/${name}.mp4`} type="video/mp4" /></video>;
 }
