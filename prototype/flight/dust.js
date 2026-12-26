@@ -1,6 +1,6 @@
 // The dust, as programs for the graphics card: blocks of noise, and what there is at some place.
 export const HEAD = `#version 300 es
-precision highp float; precision highp int; precision highp sampler3D; precision highp sampler2D;
+precision highp float; precision highp int; precision highp sampler3D; precision highp sampler2D; precision highp sampler2DArray;
 `;
 export const VERTEX = `#version 300 es
 void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0., 1.); }`;
@@ -66,7 +66,7 @@ vec3 inBlock(vec3 p, vec4 block) { return vec3((p.xy - centre(p.z)) * block.xy +
 export const FIELD = `${HEAD}${HASH}${PLACE}
 uniform sampler3D rough, bend; uniform sampler2D score;
 uniform float slice, thick; uniform vec2 size, reach; uniform float cell, free; uniform vec4 sizes;
-layout(location = 0) out vec4 deep; layout(location = 1) out vec4 kind;
+out vec4 deep;
 float both(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return max(a, b) + h * h * k * .25; }
 float less(float a, float b, float k) { return -both(-a, -b, k); }
 vec4 line(float z, int row) { float t = z * 4.; int i = int(floor(t)); return mix(texelFetch(score, ivec2(i & 255, row), 0), texelFetch(score, ivec2((i + 1) & 255, row), 0), t - float(i)); }
@@ -103,11 +103,9 @@ void main() {
   vec3 u = p + (textureLod(bend, p * .53125, 0.).rgb - .5) * .22; vec4 g = grit(u, .6);
   s += dot(g - .5, sizes);
   // The way itself stays free.
-  s = less(s, length(p.xy - c) - free - fbm(p * .7 + 5., 2, .5, 71u) * .5, .35);
-  // Thin gas in between, and how soft the dust is here.
-  float gas = clamp(.5 + fbm(p * .4 + w + 9., 4, .55, 81u) * 1.1 + (grit(u, .3).g - .5) * .5, 0., 1.);
-  deep = vec4(clamp(s, -1.5, 1.5), 0., 0., 1.);
-  kind = vec4(gas, clamp(.5 + fbm(p * .8 + 50., 3, .5, 95u) * 1.6, 0., 1.), 0., 1.);
+  s = less(s, length(p.xy - c) - free - abs(fbm(p * .7 + 5., 2, .5, 71u)) * .9, .35);
+  // Thin gas in between. Where there is much of it, the dust has soft edges too.
+  deep = vec4(clamp(s, -1.5, 1.5), clamp(.5 + fbm(p * .4 + w + 9., 4, .55, 81u) * 1.1 + (grit(u, .3).g - .5) * .5, 0., 1.), 0., 1.);
 }`;
 
 // How much light gets to each place from the two stars that count there. And the depth again, now as a
@@ -115,20 +113,20 @@ void main() {
 export const SHADE = `${HEAD}${PLACE}
 uniform sampler3D rawNear, rawWide; uniform vec4 blockNear, blockWide; uniform vec2 nearFrom; uniform int wide;
 uniform float slice, thick; uniform vec2 size, reach; uniform vec3 texel; uniform float shadows;
-layout(location = 0) out vec4 deep; layout(location = 1) out vec4 light;
+out vec4 place; // depth, light of the even star, light of the odd one, gas
 float raw(vec3 p) {
   vec3 a = inBlock(p, blockNear);
   if (p.z > nearFrom.x && p.z < nearFrom.y && all(greaterThan(a.xy, vec2(.01))) && all(lessThan(a.xy, vec2(.99)))) return textureLod(rawNear, a, 0.).r;
   vec3 b = inBlock(p, blockWide);
   return any(lessThan(b.xy, vec2(0.))) || any(greaterThan(b.xy, vec2(1.))) ? -1. : textureLod(rawWide, b, 0.).r;
 }
-float own(vec3 u) { return wide == 1 ? textureLod(rawWide, u, 0.).r : textureLod(rawNear, u, 0.).r; }
+vec2 here(vec3 u) { return wide == 1 ? textureLod(rawWide, u, 0.).rg : textureLod(rawNear, u, 0.).rg; }
+float own(vec3 u) { return here(u).r; }
 void main() {
   float z = (slice + .5) * thick; vec2 c = centre(z);
   vec3 p = vec3((gl_FragCoord.xy / size * 2. - 1.) * reach + c, z), u = inBlock(p, wide == 1 ? blockWide : blockNear), cell = vec3(2. * reach / size, thick);
   vec3 g = vec3(own(u + vec3(texel.x, 0., 0.)) - own(u - vec3(texel.x, 0., 0.)), own(u + vec3(0., texel.y, 0.)) - own(u - vec3(0., texel.y, 0.)), own(u + vec3(0., 0., texel.z)) - own(u - vec3(0., 0., texel.z))) / (2. * cell);
-  float s = own(u);
-  deep = vec4(s / clamp(length(g), .8, 6.), 0., 0., 1.);
+  vec2 s = here(u);
   vec2 through = vec2(1.);
   for (int k = 0; k < 2; k++) {
     float counts; vec4 star = starFor(z, k, counts);
@@ -137,5 +135,5 @@ void main() {
     for (int i = 0; i < 48; i++) { float t = (float(i) + .5) / 48.; sum += clamp(raw(p + way * t * t) / .12, 0., 1.) * 2. * t; }
     through[k] = exp(-sum / 48. * length(way) * shadows);
   }
-  light = vec4(through, 0., 1.);
+  place = vec4(s.x / clamp(length(g), .8, 6.), through, s.y);
 }`;
