@@ -8,10 +8,11 @@ Software Engineering student at Monash University Malaysia. Python developer wit
 
 ### Projects
 
-- [School website revamp](https://doaor.com/works/projects.html#school) (2024): HTML, CSS, JavaScript
-- [MySQL Query Executor & Visualizer](https://doaor.com/works/projects.html#mysql) (2024): Python, CustomTkinter, SQL
-- [Mathematical & Utility GUI](https://doaor.com/works/projects.html#mathlab) (2023): Python, Tkinter
+- [Query Visualizer](https://doaor.com/works/projects.html#mysql) (2024): Python, CustomTkinter, SQL
 - [Islamic Inheritance Calculator](https://doaor.com/works/projects.html#inheritance) (2021): Python
+- [MathLab GUI](https://doaor.com/works/projects.html#mathlab) (2023): Python, Tkinter
+- [Enhanced School Website](https://doaor.com/works/projects.html#school) (2024): HTML, CSS, JavaScript
+- [Discord bot scripts & simulators](https://doaor.com/works/projects.html#discord) (2026): Python, Playwright, Flask
 
 ### Certifications
 
@@ -46,8 +47,8 @@ URL: https://doaor.com/works/
 Software Engineering student at Monash University Malaysia, building with Python, the web and AI. This is what I have made and learned since 2017.
 
 [Projects Selected work, prototypes, and deployed builds. ](https://doaor.com/works/projects.html)
-5 projects [Docs Source code and technical documentation. ](https://doaor.com/works/docs.html)
-11 files [Certifications Professional credentials and learning milestones. ](https://doaor.com/works/certifications.html)
+6 projects [Docs Source code and technical documentation. ](https://doaor.com/works/docs.html)
+16 files [Certifications Professional credentials and learning milestones. ](https://doaor.com/works/certifications.html)
 4 certificates [Learning Sources The tools and places that shaped how I build. ](https://doaor.com/works/learningsources.html)
 28 places [About About the portfolio and the person behind it.](https://doaor.com/works/about.html)
 
@@ -63,37 +64,29 @@ URL: https://doaor.com/works/projects.html
 
 My original projects, with their history, their demos and their documentation. Most of them run right here in the page.
 
-### My School's Revamped Website
+### Query Visualizer
 
-Website, approved 16 November 2024
+Python, CustomTkinter and SQL, September 2024
 
-The whole page, with everything working.
+A graphical MySQL query executor developed in [Python](https://www.python.org/), [Tkinter](https://docs.python.org/3/library/tkinter.html), [CustomTkinter](https://customtkinter.tomschimansky.com/), and [SQL](https://www.mysql.com/). It includes Data Manipulation and Data Query Language executors, query history, and a table-schema viewer.
 
-I officially presented my [school](https://pisjes.edu.sa/) 's enhanced variant of its existing website to the school's [principal and web developer](https://www.linkedin.com/in/adnannasir/). The project was approved on 16 November 2024.
+This was a private group project completed with [Ahmad](https://github.com/Badareharm/) in September 2024.
 
-The complete main page is right here, so it can be explored directly and compared with the school's website as it appeared on that date.
+Made with: Python, CustomTkinter, SQL
 
-Made with: HTML, CSS, JavaScript
+Team: [Ahmad](https://github.com/Badareharm/) and me
 
-Time: 150+ hours over 2.5 months
+Time: 100+ hours over 1.5 months
 
-Source: 3,270 lines
+Source: 731 lines in four files
 
-#### What is new
+#### Recordings of the original
 
-- Dark mode
-- Interactive navigation, buttons, and footer
-- Modern widget shadows and visual system
-- Smoother transitions and fluid animations
-- Color variants and enhanced typography
-
-[See the website](https://doaor.com/old/for%20site/move/main.html) [The original on that day](https://web.archive.org/web/20241116012342/https://pisjes.edu.sa/) [Docs](https://doaor.com/works/docs.html#school-docs)
+[GitHub source](https://github.com/arubbinali/query-visualizer) [Docs](https://doaor.com/works/docs.html#mysql-docs)
 
 ### Islamic Inheritance Calculator
 
 Python, November 2021, Grade 9
-
-Downloads Python the first time, so give it a few seconds.
 
 A terminal-based graphical inheritance calculator developed solely in [Python](https://www.python.org/), designed to model inheritance distribution according to [Islamic jurisprudence laws](https://islamqa.info/en/answers/225165/rules-of-inheritance-in-islam).
 
@@ -136,11 +129,9 @@ Source: 2,222 lines
 
 [GitHub source](https://github.com/arubbinali/islamic-inheritance-calculator) [Docs](https://doaor.com/works/docs.html#inheritance-docs)
 
-### Mathematical & Utility GUI
+### MathLab GUI
 
 Python and Tkinter, November 2023, Grade 11
-
-Opens instantly, works on phones too.
 
 A prototype GUI application developed in [Python](https://www.python.org/) with [Tkinter](https://docs.python.org/3/library/tkinter.html) and [CustomTkinter](https://customtkinter.tomschimansky.com/), featuring mathematical calculators, time, utility, and miscellaneous modules.
 
@@ -162,27 +153,93 @@ Inside: 18 pages, 67 buttons, 117 functions, 141 validations
 
 [GitHub source](https://github.com/arubbinali/mathlab-gui) [Docs](https://doaor.com/works/docs.html#gui-docs)
 
-### MySQL Query Executor & Visualizer
+### Enhanced School Website
 
-Python, CustomTkinter and SQL, September 2024
+Website, approved 16 November 2024
 
-Comes with two sample databases to query.
+I officially presented my [school](https://pisjes.edu.sa/) 's enhanced variant of its existing website to the school's [principal and web developer](https://www.linkedin.com/in/adnannasir/). The project was approved on 16 November 2024.
 
-A graphical MySQL query executor developed in [Python](https://www.python.org/), [Tkinter](https://docs.python.org/3/library/tkinter.html), [CustomTkinter](https://customtkinter.tomschimansky.com/), and [SQL](https://www.mysql.com/). It includes Data Manipulation and Data Query Language executors, query history, and a table-schema viewer.
+The complete main page is right here, so it can be explored directly and compared with the school's website as it appeared on that date.
 
-This was a private group project completed with [Ahmad](https://github.com/Badareharm/) in September 2024.
+Made with: HTML, CSS, JavaScript
 
-Made with: Python, CustomTkinter, SQL
+Time: 150+ hours over 2.5 months
 
-Team: [Ahmad](https://github.com/Badareharm/) and me
+Source: 3,270 lines
 
-Time: 100+ hours over 1.5 months
+#### What is new
 
-Source: 731 lines in four files
+- Dark mode
+- Interactive navigation, buttons, and footer
+- Modern widget shadows and visual system
+- Smoother transitions and fluid animations
+- Color variants and enhanced typography
 
-#### Recordings of the original
+[See the website](https://doaor.com/old/for%20site/move/main.html) [The original on that day](https://web.archive.org/web/20241116012342/https://pisjes.edu.sa/) [Docs](https://doaor.com/works/docs.html#school-docs)
 
-[GitHub source](https://github.com/arubbinali/query-visualizer) [Docs](https://doaor.com/works/docs.html#mysql-docs)
+### Discord bot scripts & simulators
+
+Python, Playwright and Flask, 2025 to 2026
+
+Scripts that play the games of Discord bots, and simulators that show what a bet in them is worth before you make it. They are sorted by the bot they belong to.
+
+I have nothing to do with the people behind these bots, and all the money in them is pretend.
+
+Made with: [Python](https://www.python.org/), [Playwright](https://playwright.dev/python/), [pywebview](https://pywebview.flowrl.com/), [Flask](https://flask.palletsprojects.com/), [Chart.js](https://www.chartjs.org/)
+
+Time: 2025 to 2026
+
+Source: 4,371 lines in five files
+
+#### Dank Memer
+
+[Dank Memer](https://dankmemer.lol/) is a bot with an economy of its own: you post memes, answer trivia, fight and gamble for coins.
+
+dank_app.py
+
+The main script, December 2026
+
+One window with a terminal and a live dashboard. In the terminal you choose the accounts and what they should do. The script opens a browser for each of them, sends the commands, presses the buttons that come back and reads every answer. The dashboard adds up the coins and items, draws them over time and works out what the next hours should bring.
+
+It is here to read and to look at. Discord does not allow scripts to run normal accounts, so using it can cost you yours.
+
+Inside: A terminal, a dashboard and seven presets
+
+Source: 3,977 lines in three files
+
+Lottery simulator
+
+November 2025, 215 lines
+
+Choose your cash, your stake and the size of the pot. Your chance of winning is your share of the tickets, and the winner takes 75% of the pot.
+
+Rounds won: –
+
+Highest: –
+
+At the end: –
+
+Profit or loss: –
+
+Every ticket is worth 75% of its price, because the bot keeps the rest.
+
+Fight betting simulator
+
+November 2025, 179 lines
+
+Bet a percentage of your cash in every round. The bet shrinks after three wins, grows after five losses and never passes 20% of your cash.
+
+Rounds won: –
+
+Highest: –
+
+At the end: –
+
+Profit or loss: –
+
+The odds are my own model, not the bot's real ones.
+
+[GitHub source](https://github.com/arubbinali/dank-memer-simulators) [Docs](https://doaor.com/works/docs.html#discord-docs)
 
 ### Bonus projects
 
@@ -210,35 +267,7 @@ URL: https://doaor.com/works/docs.html
 
 The original source of my projects and my certification notes, file by file. Open one to read it here.
 
-### My School's Revamped Website
-
-HTML, CSS, and JavaScript, 3,270 source lines
-
-main.html HTML Preview
-
-styles.css CSS Preview
-
-script.js JavaScript Preview
-
-[View the project](https://doaor.com/works/projects.html#school)
-
-### Islamic Inheritance Calculator
-
-Inheritance.py, 2,222 source lines
-
-Inheritance.py Python 2,222 lines
-
-[GitHub source](https://github.com/arubbinali/islamic-inheritance-calculator) [View the project](https://doaor.com/works/projects.html#inheritance)
-
-### Mathematical & Utility GUI
-
-MathLab GUI.py, 2,334 source lines
-
-MathLab GUI.py Python 2,334 lines
-
-[GitHub source](https://github.com/arubbinali/mathlab-gui) [View the project](https://doaor.com/works/projects.html#mathlab)
-
-### MySQL Query Executor & Visualizer
+### Query Visualizer
 
 Four modules, 731 source lines
 
@@ -251,6 +280,50 @@ DMLExecutor.py Python 131 lines
 TableDescription.py Python 208 lines
 
 [GitHub source](https://github.com/arubbinali/query-visualizer) [View the project](https://doaor.com/works/projects.html#mysql)
+
+### Islamic Inheritance Calculator
+
+Inheritance.py, 2,222 source lines
+
+Inheritance.py Python 2,222 lines
+
+[GitHub source](https://github.com/arubbinali/islamic-inheritance-calculator) [View the project](https://doaor.com/works/projects.html#inheritance)
+
+### MathLab GUI
+
+MathLab GUI.py, 2,334 source lines
+
+MathLab GUI.py Python 2,334 lines
+
+[GitHub source](https://github.com/arubbinali/mathlab-gui) [View the project](https://doaor.com/works/projects.html#mathlab)
+
+### Enhanced School Website
+
+HTML, CSS, and JavaScript, 3,270 source lines
+
+main.html HTML Preview
+
+styles.css CSS Preview
+
+script.js JavaScript Preview
+
+[View the project](https://doaor.com/works/projects.html#school)
+
+### Discord bot scripts & simulators
+
+Dank Memer, five files, 4,371 source lines
+
+dank_app.py Python 809 lines
+
+dank_bot.py Python 1,904 lines
+
+dashboard.html HTML 1,264 lines
+
+lottery_sim_webapp.py Python 216 lines
+
+fight_sim_webapp.py Python 180 lines
+
+[GitHub source](https://github.com/arubbinali/dank-memer-simulators) [View the project](https://doaor.com/works/projects.html#discord)
 
 ### PCAP notes
 
@@ -426,10 +499,28 @@ URL: https://doaor.com/history
 
 Every published change to this site, dated in UTC. Each one leads to its exact code on GitHub.
 
-832 changes since September 2024
+850 changes since September 2024
 
 ### December 2026
 
+- [26 The learning sources are no longer wider than a phone Fix 6807495](https://github.com/arubbinali/arubbinali.github.io/commit/6807495)
+- [26 Nothing heavy begins in the middle of scrolling Speed 8a29c88](https://github.com/arubbinali/arubbinali.github.io/commit/8a29c88)
+- [26 How the films of the projects are made Clean-up 5eae7cc](https://github.com/arubbinali/arubbinali.github.io/commit/5eae7cc)
+- [26 A player for the films of the projects New 1afe854](https://github.com/arubbinali/arubbinali.github.io/commit/1afe854)
+- [26 A film of the Query Visualizer New 1b2c39e](https://github.com/arubbinali/arubbinali.github.io/commit/1b2c39e)
+- [26 The planets from the film in the Query Visualizer's browser demo New 34b951e](https://github.com/arubbinali/arubbinali.github.io/commit/34b951e)
+- [26 A check that the projects are the same on the site and on GitHub New ffb6ca0](https://github.com/arubbinali/arubbinali.github.io/commit/ffb6ca0)
+- [26 A real nebula behind every page instead of smoke New fd900ad](https://github.com/arubbinali/arubbinali.github.io/commit/fd900ad)
+- [26 With less motion set, the word doaor gets small at the top like everywhere else Fix c2d554b](https://github.com/arubbinali/arubbinali.github.io/commit/c2d554b)
+- [26 Texts and comments over several lines keep their colour in the docs Fix 782d273](https://github.com/arubbinali/arubbinali.github.io/commit/782d273)
+- [26 Projects in the order of the GitHub profile, and Discord bot scripts & simulators as a project New f81814b](https://github.com/arubbinali/arubbinali.github.io/commit/f81814b)
+- [26 The dust of the main page is made of fine points, at every quality level New 39eb923](https://github.com/arubbinali/arubbinali.github.io/commit/39eb923)
+- [26 No small type in the corner, and on phones Scroll is in the middle and Directory on the right New 2de049f](https://github.com/arubbinali/arubbinali.github.io/commit/2de049f)
+- [26 The spiral of the main page is round, and its turns run into the very middle New 3a838df](https://github.com/arubbinali/arubbinali.github.io/commit/3a838df)
+- [26 The word doaor lights up softly where it lands, without a jump or an empty picture Fix 5b7816d](https://github.com/arubbinali/arubbinali.github.io/commit/5b7816d)
+- [26 Update stale project links in the kept copy of the GitHub profile README Fix b7eb1aa](https://github.com/arubbinali/arubbinali.github.io/commit/b7eb1aa)
+- [25 The clouds move like smoke, and the intro comes first on the main page too Published f9b4804](https://github.com/arubbinali/arubbinali.github.io/commit/f9b4804)
+- [25 The intro comes first on the main page too, and its dust becomes the word there New b375013](https://github.com/arubbinali/arubbinali.github.io/commit/b375013)
 - [25 The clouds move like smoke, on the main page and behind all others New a64d57d](https://github.com/arubbinali/arubbinali.github.io/commit/a64d57d)
 - [25 Light and dark, dust lettering everywhere, a new terminal, the password, a calmer way to the directory Published 99a8f56](https://github.com/arubbinali/arubbinali.github.io/commit/99a8f56)
 - [25 Every heading, the intro and the word on the main page are dust, in the type of the terminal's title New a0d1a31](https://github.com/arubbinali/arubbinali.github.io/commit/a0d1a31)
