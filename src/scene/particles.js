@@ -8,7 +8,7 @@ import {
 } from "three/webgpu";
 import {
   Fn, If, Loop, abs, atan, clamp, cos, cross, dot, exp, float, floor, fract, instanceIndex, instancedArray, int, length, log, max, min, mix,
-  normalize, positionGeometry, pow, select, sin, smoothstep, sqrt, storage, uint, uniform, varying, vec2, vec3, vec4, vertexIndex,
+  ivec2, normalize, positionGeometry, pow, select, sin, smoothstep, sqrt, storage, textureLoad, uint, uniform, varying, vec2, vec3, vec4, vertexIndex,
 } from "three/tsl";
 import { bell, rand4 } from "./random.js";
 
@@ -84,7 +84,7 @@ function star({ a, b, g }, time) {
 
 // Dust, drawn together into a line. Then gravity winds the line up: the inside turns faster than
 // the outside, so a straight line becomes a spiral.
-const FIBRES = 9, RIBBONS = 6, HAIRS = 60;
+const FIBRES = 26, RIBBONS = 6, HAIRS = 64;
 function dust(grain, u, { rough, silk }) {
   const { isStar, a, b, c, g } = grain, { fibre, veil, seat } = seatOf(grain);
   const side = select(a.x.lessThan(0.5), float(-1), float(1)).toVar();
@@ -92,7 +92,7 @@ function dust(grain, u, { rough, silk }) {
   const one = select(fibre, floor(a.y.mul(FIBRES)), floor(a.y.mul(RIBBONS)).add(40)).toVar(), own = rand4(uint(one), 51).toVar();
   const soft = (x, y) => silk.sample(vec2(x, y)).level(0).sub(0.5);
   return ({ time, wind, coil, past }, q) => {
-    const pos = vec3(0).toVar(), size = float(0.012).toVar(), light = float(0).toVar(), far = float(0).toVar(), lie = vec3(0).toVar();
+    const pos = vec3(0).toVar(), size = float(0.012).toVar(), light = float(0).toVar(), far = float(0).toVar(), lie = vec3(0).toVar(), loosely = float(0).toVar();
     // Grains creep along the line toward the middle, where they are lost, and start again.
     const reached = fract(seat.sub(select(veil, time.mul(c.z.mul(0.0016).add(0.0006)), time.mul(c.z.mul(0.004).add(0.002))))).toVar();
     const kept = smoothstep(0, 0.003, reached).mul(smoothstep(1, 0.96, reached));
@@ -114,34 +114,40 @@ function dust(grain, u, { rough, silk }) {
         return vec3(x, n.xy.mul(2.1).add(m.xy.mul(0.5)).mul(loose).add(g.mul(vec2(0.007, 0.02)))).add(vec3(0, sag, 0)).toVar();
       });
       const glint = pow(soft(x0.mul(0.03).add(time.mul(0.011)).add(own.x), own.w).z.add(0.5).max(0), 5).mul(9);
-      light.assign(pow(c.y, 3).mul(2.4).add(0.35).mul(glint.add(0.5)).mul(0.028));
+      light.assign(pow(c.y, 3).mul(2.4).add(0.35).mul(glint.add(0.5)).mul(pow(own.z, 2).mul(2).add(0.34)).mul(0.016));
       size.assign(pow(c.x, 9).mul(0.012).add(0.0085));
     }).ElseIf(veil, () => {
       // Around it, ribbons of the finest fibres. They turn as they go, and where one is seen
       // from its edge, or folds, its fibres lie close and shine like silk.
       const hem = floor(b.y.mul(HAIRS)).toVar(), hair = rand4(uint(one.mul(HAIRS).add(hem)), 52).toVar();
+      // Each of them is spun of a few threads that come apart and run together again.
+      const thread = floor(fract(b.y.mul(HAIRS)).mul(u.threads)).toVar(), own2 = rand4(uint(one.mul(HAIRS).add(hem).mul(8).add(thread)), 53).toVar();
+      const beside = thread.add(0.5).div(u.threads).mul(2).sub(1).add(own2.x.sub(0.5).mul(0.5)).toVar();
       const s = hem.add(0.5).div(HAIRS).mul(2).sub(1).toVar(), shine = float(0).toVar(), broad = float(0).toVar();
       const free = c.z.greaterThan(0.78).toVar(), off = select(free, pow(c.z.sub(0.78).div(0.22), 3).mul(0.75), float(0)).toVar(); // these have come off
       drawn((x, twist, loose) => {
         const n = soft(x.mul(0.0105).add(own.x), own.y.add(time.mul(0.0013))).toVar(), m = soft(x.mul(0.018).add(own.z), own.w.add(s.mul(0.045)).sub(time.mul(0.0017))).toVar();
         const wide = pow(n.x.mul(1.8).add(0.64).max(0), 1.8).mul(2.7).add(0.08).mul(open(x)).toVar();
         const turn = own.x.mul(TAU).add(x.mul(own.y.mul(0.09).add(0.06))).add(n.y.mul(3.8)).add(time.mul(own.z.sub(0.5).mul(0.05))).toVar();
-        const over = s.add(m.x.mul(2.1)).add(hair.x.sub(0.5).mul(0.05)).toVar(), deep = m.y.mul(1.8).toVar();
+        const apart = m.w.mul(2.2).add(0.8).max(0.12).mul(beside).toVar();
+        const over = s.add(m.x.mul(2.1)).add(hair.x.sub(0.5).mul(0.05)).add(apart.mul(1.5 / HAIRS)).toVar(), deep = m.y.mul(1.8).add(apart.mul(own2.y.sub(0.5)).mul(0.05)).toVar();
         const at = vec2(over.mul(cos(turn)).sub(deep.mul(sin(turn))), over.mul(sin(turn)).add(deep.mul(cos(turn)))).mul(wide).toVar();
         at.addAssign(n.zw.mul(loose.add(0.12)).mul(1.4));
         at.addAssign(g.mul(off.mul(wide.add(0.15)).add(0.005)));
         shine.assign(pow(m.z.mul(1.5).add(0.62).max(0), 3).mul(2).add(0.2)); broad.assign(wide);
         return vec3(x, at.x.add(sag), at.y).toVar();
       });
-      lie.mulAssign(select(free, float(0), float(1)));
-      light.assign(pow(hair.y, 3).mul(2.6).add(0.25).mul(shine).mul(pow(c.y, 3).mul(1.5).add(0.6)).mul(broad.mul(0.3).add(0.5)).mul(select(free, float(0.4), float(0.058))));
-      size.assign(select(free, pow(c.x, 12).mul(0.02).add(0.0085), float(0.0075)));
+      const near = free.and(off.lessThan(0.13)).toVar(); // still among the threads: a sprinkle of dust, no longer one point
+      loosely.assign(select(near, float(1), float(0)));
+      lie.mulAssign(select(free, select(near, u.points, float(0)), float(1)));
+      light.assign(pow(hair.y, 3).mul(2.6).add(0.25).mul(own2.z.mul(1.2).add(0.4)).mul(shine).mul(pow(c.y, 3).mul(1.5).add(0.6)).mul(broad.mul(0.3).add(0.5)).mul(select(free, mix(float(0.4), select(near, float(0.09), float(0.24)), u.points), float(0.058))));
+      size.assign(select(free, mix(pow(c.x, 12).mul(0.02).add(0.0085), float(0.0085), u.points), float(0.0075)));
     }).Else(() => {
       const spread = pow(log(max(a.z, 1e-5)).negate(), 1.9).mul(select(b.x.lessThan(0.5), float(-0.5), float(0.5))).toVar();
       const n = rough.sample(vec2(x0.mul(0.02).add(time.mul(0.005)), a.y.mul(0.3).add(time.mul(0.00365)))).level(0).sub(0.5);
       pos.assign(vec3(x0.add(n.x.mul(3)), spread.add(n.y.mul(abs(spread))).add(sag), g.y.mul(abs(spread)).mul(0.6)));
       light.assign(pow(c.y, 7).mul(0.8).add(0.03));
-      size.assign(pow(c.x, 14).mul(0.03).add(0.0085));
+      size.assign(pow(c.x, 14).mul(mix(float(0.03), float(0.012), u.points)).add(0.0085));
     });
     // Before it is wound up, the pull draws it tight.
     const slack = smoothstep(0.2, 0.62, q).mul(-0.82).add(1).toVar();
@@ -189,7 +195,7 @@ function dust(grain, u, { rough, silk }) {
         far.assign(there.mul(0.99));
       });
     });
-    return { pos, lie, size, light, far };
+    return { pos, lie, size, light, far, loosely };
   };
 }
 
@@ -200,7 +206,7 @@ export class Particles {
     this.spot = instancedArray(count, "vec4"); // on screen: centre, half stroke
     this.look = instancedArray(count, "vec2"); // radius, light
     this.program = this.follow(u, maps).compute(count);
-    this.build(u);
+    this.build(u, maps.specks);
   }
 
   setCount(count) { this.program.count = count; this.mesh.count = Math.ceil(count / this.bunch); }
@@ -208,7 +214,7 @@ export class Particles {
   follow(u, maps) {
     return Fn(() => {
       const grain = whois(instanceIndex);
-      const now = { pos: vec3(0).toVar(), lie: vec3(0).toVar(), size: float(0.03).toVar(), light: float(0).toVar(), far: float(0).toVar() };
+      const now = { pos: vec3(0).toVar(), lie: vec3(0).toVar(), size: float(0.03).toVar(), light: float(0).toVar(), far: float(0).toVar(), loosely: float(0).toVar() };
       const was = { pos: vec3(0).toVar(), far: float(0).toVar() };
       const keep = (into, it) => { for (const key of Object.keys(into)) if (it[key]) into[key].assign(it[key]); };
       const ask = (answer) => rounds(u.looks, "k", ({ k }) => {
@@ -252,7 +258,7 @@ export class Particles {
 
     // Size on screen, plus the blur of being out of focus.
     const perUnit = float(1).div(u.pixel.mul(away));
-    const sharp = select(now.far.greaterThan(0.995), now.size.mul(u.dot), now.size.mul(perUnit)).toVar();
+    const sharp = min(select(now.far.greaterThan(0.995), now.size.mul(u.dot), now.size.mul(perUnit)), u.largest).toVar();
     const soft = min(abs(float(1).div(away).sub(float(1).div(u.focus))).mul(u.aperture).div(u.pixel), u.widest).mul(now.far.oneMinus()).toVar();
     const least = max(u.dot.mul(u.fine), 0.45);
     const radius = max(sqrt(sharp.mul(sharp).add(soft.mul(soft))), least).toVar();
@@ -269,10 +275,10 @@ export class Particles {
     const out = max(abs(centre.x).mul(half.x).sub(half.x), abs(centre.y).mul(half.y).sub(half.y)).greaterThan(radius.add(min(long, u.longest)));
     const hidden = A.z.lessThan(0.05).or(B.z.lessThan(0.05)).or(out).or(amount.lessThan(1e-5));
     this.spot.element(i).assign(vec4(centre, stroke));
-    this.look.element(i).assign(vec2(select(hidden, float(0), radius), amount));
+    this.look.element(i).assign(vec2(select(hidden, float(0), radius), amount.mul(select(now.loosely.greaterThan(0.5), float(-1), float(1))))); // below 0: a sprinkle
   }
 
-  build(u) {
+  build(u, specks) {
     // A graphics card starts anew for every piece it is given, and that takes longer than to draw
     // a grain. So they come in bunches, where a shader may look a grain up by its number.
     const { bunch, count } = this, corners = [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], sides = [0, 1, 2, 0, 2, 3];
@@ -283,11 +289,11 @@ export class Particles {
     const which = instanceIndex.mul(uint(bunch)).add(vertexIndex.shiftRight(uint(2)));
     const [spot, look] = [[this.spot, "vec4"], [this.look, "vec2"]].map(([list, type]) => (bunch > 1 ? storage(list.value, type, count).toReadOnly().element(which) : list.toAttribute()));
     const material = new NodeMaterial();
-    const radius = look.x, long = length(spot.zw);
-    const grown = radius.add(0.75); // room for a soft edge
+    const radius = look.x, long = length(spot.zw), scattered = look.y.lessThan(0), width = select(scattered, u.wide.mul(u.points), u.beside);
+    const grown = mix(radius.add(0.75), width.add(u.tiny).max(radius.add(0.75)), select(scattered, float(1), u.points)); // room for a soft edge
     const local = varying(vec2(positionGeometry.x.mul(long.add(grown)), positionGeometry.y.mul(grown)), "vLocal");
-    const shape = varying(vec2(long, radius), "vShape");
-    const amount = varying(look.y, "vAmount");
+    const shape = varying(vec4(long, radius, width, select(scattered, float(1), float(0))), "vShape");
+    const amount = varying(abs(look.y), "vAmount"), who = varying(float(which.bitAnd(uint(65535))), "vWho");
     material.vertexNode = Fn(() => {
       const along = select(long.greaterThan(0.01), spot.zw.div(max(long, 0.001)), vec2(1, 0));
       const side = vec2(along.y.negate(), along.x);
@@ -301,7 +307,17 @@ export class Particles {
       // Long strokes thin out toward their ends, like a light that passed by.
       const fade = local.x.div(shape.x.add(shape.y).add(0.7));
       const tail = mix(float(1), pow(max(float(1).sub(fade.mul(fade)), 0), 1.3).mul(1.5), smoothstep(2, 9, shape.x));
-      return vec4(amount.mul(edge).mul(tail), 0, 0, 0);
+      // Seen close, a stroke is a row of points: one in each piece of it, a little beside the line,
+      // most of them faint and a few bright. Together they have the light of the stroke.
+      const seen = edge.toVar(), rows = max(u.points, shape.w).mul(smoothstep(1.2, 3, shape.x)).toVar();
+      If(rows.greaterThan(0), () => {
+        const pitch = u.pitch, at = local.x.div(pitch), k = floor(at).toVar();
+        const n = int(who.add(0.5)), h = textureLoad(specks, ivec2(n.add(int(k)).bitAnd(255), n.shiftRight(8))).xy.toVar();
+        const lies = h.y.mul(2).sub(1).toVar(), off = vec2(at.sub(k).sub(0.5).sub(fract(h.x.mul(16)).sub(0.5).mul(0.4)).mul(pitch), local.y.sub(lies.mul(max(abs(lies), shape.w)).mul(shape.z))).toVar();
+        const point = max(float(1).sub(dot(off, off).div(u.tiny.mul(u.tiny))), 0).toVar(), bright = h.x.mul(h.x).toVar();
+        seen.assign(mix(edge, point.mul(sqrt(point)).mul(bright.mul(bright).mul(bright).mul(5).add(0.29)).mul(shape.y.add(0.7).mul(pitch).div(u.tiny.mul(u.tiny)).mul(0.918)), rows));
+      });
+      return vec4(amount.mul(seen).mul(tail), 0, 0, 0);
     })();
     material.transparent = true;
     material.depthTest = material.depthWrite = false;

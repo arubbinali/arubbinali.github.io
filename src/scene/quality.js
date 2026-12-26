@@ -51,7 +51,7 @@ const work = (rung, width, height) => {
   return 0.2 + 1.25 * grains + 0.27 * pixels;
 };
 // How heavy each part of the scroll is, compared with the heaviest.
-const weight = track([0, 0.8], [0.5, 0.95], [0.8, 1], [1.3, 1], [1.7, 0.85], [1.78, 0.5], [2.9, 0.45]);
+const weight = track([0, 1.06], [0.5, 1], [0.8, 1], [1.3, 1], [1.7, 0.85], [1.78, 0.5], [2.9, 0.45]);
 
 // How many steps of the screen a picture stays when there is no hurry: 60 a second, or a little more.
 const evenSteps = (interval) => Math.max(1, Math.ceil(9.5 / interval - 0.01));
@@ -88,8 +88,8 @@ export class Pace {
     this.steps = steps; this.even = even; // how many steps of the screen a picture stays, and at rest
     this.quick = quick; // may it be fewer than that?
     this.size = [1440, 900];
-    this.wait = 0; // seconds before it tries a higher rung again
-    this.penalty = 10; // how long that is after the next time it has to go down
+    this.hold = RUNGS.map(() => 5); // seconds before it tries a rung again that was too much
+    this.wait = RUNGS.map(() => 0); // and how many of them are left
     this.walk = 0; // and the same for a picture on every step
     this.tired = 30;
     this.settle();
@@ -101,8 +101,10 @@ export class Pace {
   count(skip = 0) { this.skip = skip; this.seen = this.late = this.missed = this.time = 0; }
 
   move(by) {
+    // Each rung remembers for itself how often it was too much. So when something else kept the
+    // computer busy for a while, the way back up is short.
+    if (by < 0) { this.wait[this.rung] = this.hold[this.rung]; this.hold[this.rung] = Math.min(160, this.hold[this.rung] * 2); }
     this.rung += by;
-    if (by < 0) { this.wait = this.penalty; this.penalty = Math.min(160, this.penalty * 2); }
     this.settle();
     return RUNGS[this.rung];
   }
@@ -129,7 +131,7 @@ export class Pace {
     if (this.time < 0.6 || this.seen < 12) return null;
     const share = this.late / this.seen, uneven = this.missed / this.seen, slow = this.time / this.seen > 0.034, { time } = this;
     this.count();
-    this.wait -= time;
+    this.wait = this.wait.map((left) => left - time);
     this.walk -= time;
     if (share > 0.25) {
       // Once can be the page itself, or something else on the computer. Twice in a row is not.
@@ -144,8 +146,9 @@ export class Pace {
     this.limp = this.steps < this.even && uneven > 0.22 ? this.limp + 1 : 0;
     if (this.limp > 1) { this.steps = this.even; this.walk = this.tired; this.tired = Math.min(600, this.tired * 2); this.limp = 0; this.count(6); return null; }
     if (this.quick && this.steps > 1 && this.walk <= 0 && this.calm > 2.5) { this.steps = 1; this.count(6); return null; }
-    if (this.rung >= this.top || this.wait > 0 || this.calm < 3) return null;
-    // Back to where it began, or beyond, if there is plenty of time.
-    return this.rung < this.home || (this.calm > 8 && this.heaviest(this.rung + 1) < goal * ROOM) ? this.move(1) : null;
+    if (this.rung >= this.top || this.wait[this.rung + 1] > 0 || this.calm < 1.5) return null;
+    // Back to where it began, or beyond, if there is time for it: soon if there is plenty.
+    const next = this.heaviest(this.rung + 1) / (goal * ROOM);
+    return this.rung < this.home || (this.calm > 8 && next < 1) || (this.calm > 2.5 && next < 0.6) ? this.move(1) : null;
   }
 }

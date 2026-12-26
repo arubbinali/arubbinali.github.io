@@ -46,6 +46,7 @@ function sceneUniforms() {
     sky: n(), skyAt: uniform(new Vector4(0.5, 0.5, 0.5, 0.5)), smoke: [0, 1, 2].map(() => uniform(new Vector4())), drift: n(), bloom: n(0.06), flash: n(), paper: n(9), dark: n(-9), light: n(), still: n(),
     screen: v2(), pixel: n(0.001), shift: v2(), plane: v2(), dot: n(1), fine: n(0.35), focus: n(50), aperture: n(0), widest: n(30), longest: n(90),
     share: n(1), hush: n(0.06), gap: n(0), grain: n(1), toss: v2(), looks: uniform(2, "int"), exposure: n(1), hair: n(0.05), bar: n(90), room: n(110), calm: n(),
+    threads: n(4), points: n(1), pitch: n(2.6), beside: n(0.8), wide: n(5), tiny: n(1), largest: n(1e3),
   };
 }
 
@@ -84,9 +85,9 @@ export class LivingScene {
     for (const one of baked) await make.drawing(one.quad, one.quad.camera, one.target);
     const [rough, silk, sky] = baked.map((one) => one.texture);
     this.main = target(1, 1);
-    const roughMap = texture(rough), silkMap = texture(silk);
+    const roughMap = texture(rough), silkMap = texture(silk), specks = chance();
 
-    this.particles = new Particles({ count: options.count, u, maps: { rough: roughMap, silk: silkMap }, bunch: this.webgpu ? 256 : 1 });
+    this.particles = new Particles({ count: options.count, u, maps: { rough: roughMap, silk: silkMap, specks: specks.value }, bunch: this.webgpu ? 256 : 1 });
     await make.computing(this.particles.program);
 
     // The ground under the particles: the clouds far behind.
@@ -113,7 +114,7 @@ export class LivingScene {
     this.glow = new Glow(this.main.texture);
     for (const { quad, target: into } of [...this.glow.down, ...this.glow.up]) await make.drawing(quad, quad.camera, into);
 
-    const final = new NodeMaterial(), specks = chance();
+    const final = new NodeMaterial();
     final.depthTest = final.depthWrite = false;
     final.fragmentNode = Fn(() => {
       const raw = texture(this.main.texture, screenUV).x.toVar(), halo = texture(this.glow.texture, screenUV).x.toVar();
@@ -174,7 +175,9 @@ export class LivingScene {
     this.count = Math.min(count, this.particles.count);
     this.particles.setCount(this.count);
     this.share = FULL / this.count;
-    u.hair.value = Math.min(0.2, 48000 / this.count); // so long that the strokes of one fibre meet
+    this.many = (this.count / 65536) ** 0.14;
+    u.threads.value = this.count > 400000 ? 4 : this.count > 200000 ? 3 : 2;
+    this.hair = [Math.min(0.2, 48000 / this.count), Math.min(0.3, 0.15 * Math.sqrt(720896 / this.count))]; // half a stroke: so long that those of one fibre meet, and at home
     this.room = 110 * Math.min(4, Math.max(0.5, 262144 / this.count)); // how much one stroke may cover, in pixels
   }
 
@@ -299,15 +302,20 @@ export class LivingScene {
     smokeAt(t).forEach((one, i) => u.smoke[i].value.set(...one));
     u.skyAt.value.set(0.5 + turned.yaw * DEG * 0.2, 0.5 - turned.tilt * DEG * 0.2, zoom * fits, zoom * high);
     u.focus.value = shot.distance;
+    // At home the strokes of the dust are rows of points. While they are wound up they become lines.
+    u.points.value = 1 - ease(0.42, 0.8, p);
+    u.hair.value = this.hair[0] + (this.hair[1] - this.hair[0]) * u.points.value;
     // On a tall screen the forms are smaller and the grains are not, so each gives less light.
-    u.share.value = this.share * (1 - 0.55 * shot.tall) * shot.dust;
+    // And many faint points look darker than a few bright ones with the same light.
+    u.share.value = this.share * (1 - (0.55 - 0.15 * u.points.value) * shot.tall) * shot.dust * (1 + (this.many - 1) * u.points.value);
     const h = u.screen.value.y;
     u.dot.value = h / 900;
     const finer = 1 - ease(0.5, 1.4, p); // the dust is finer than what is wound of it
     u.fine.value = 0.55 - 0.2 * finer;
     u.room.value = this.room * u.dot.value ** 2;
     u.aperture.value = 0.03 * Math.min(1, shot.distance / 20) * (1 - 0.8 * finer);
-    u.widest.value = h / 26; u.longest.value = h / 8;
+    u.widest.value = (h / 26) * (1 - 0.95 * u.points.value); u.largest.value = h * (0.05 - 0.0491 * u.points.value ** 0.25);
+    u.beside.value = u.dot.value * 0.4; u.wide.value = u.dot.value * 2.2; u.longest.value = h / 8;
     const toss = Math.imul(Math.floor(t * 24) + 1, 2654435761) >>> 16;
     u.toss.value.set(toss & 255, toss >>> 8);
     // Standing still, the dust need not be asked where it was a moment ago.

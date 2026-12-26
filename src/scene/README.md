@@ -58,6 +58,12 @@ The dust has three kinds of grains (`seatOf`): the fibres of the thread, the rib
 loose powder. On fibres and ribbons a grain is drawn as a short stroke along its own fibre,
 just long enough (`u.hair`) to meet the next one. That is why few grains look like silk too.
 
+Each ribbon has 64 strands, and each strand up to four threads that come apart and run together
+again. At home a stroke is not drawn as a line but as a row of fine points, a little beside each
+other, most of them faint and a few bright (`u.points`, in the last shader of `particles.js`). So
+one grain stands for five or six points, and even the lowest rung shows fine dust. What has come
+off the threads is scattered the same way. While the dust is wound up, the points close into lines.
+
 ## The words
 
 `Stage.hush` knows where the words are and tells the scene. Behind them the light is a little
@@ -72,9 +78,10 @@ the one accent colour, the site's teal, belongs to the page and what is pointed 
 
 Nothing is guessed from the device's name. Before anyone sees the scene it is drawn a few
 times and timed, which picks one of ten rungs (`RUNGS`) from 65,536 grains to 1,048,576. After
-that the pace is watched, and it moves up or down a rung. The picture always has as many
-points as the screen: what is given up first is grains, and only the weakest devices get fewer
-points.
+that the pace is watched, and it moves up or down a rung. When something else on the computer was
+in the way, it is back within seconds: each rung remembers for itself how often it was too much.
+The picture always has as many points as the screen: what is given up first is grains, and only
+the weakest devices get fewer points.
 
 | Kind | Who gets it |
 | --- | --- |
