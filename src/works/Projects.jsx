@@ -27,7 +27,7 @@ const AHMAD = <A to="https://github.com/Badareharm/">Ahmad</A>, SHARIQ = <A to="
 const PROJECTS = [
   {
     id: "mysql", title: "Query Visualizer", line: "Python, CustomTkinter and SQL, September 2024",
-    stage: <ProjectDemo id="mysql" clip="Preview of the MySQL query executor showing query results" />,
+    stage: <ProjectDemo id="mysql" clip="A film of the Query Visualizer: it runs a query, fixes a typo, opens a table, changes a number and looks up how the table is built" />,
     text: <><p>A graphical MySQL query executor developed in {PYTHON}, {TKINTER}, {CUSTOM}, and <A to="https://www.mysql.com/">SQL</A>. It includes Data Manipulation and Data Query Language executors, query history, and a table-schema viewer.</p>
       <p>This was a private group project completed with {AHMAD} in September 2024.</p></>,
     facts: [["Made with", "Python, CustomTkinter, SQL"], ["Team", <>{AHMAD} and me</>], ["Time", TIME.mysql], ["Source", "731 lines in four files"]],
