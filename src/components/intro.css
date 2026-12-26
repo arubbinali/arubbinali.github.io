@@ -26,7 +26,12 @@
 html.has-intro :is(.route-stage, .route-stage *, .site-frame > :not(.site-sky), .site-frame > :not(.site-sky) *) { animation-play-state: paused !important; }
 html.has-intro :is(.route-stage, .site-frame > :not(.site-sky), .lock-gate) { opacity: .002 !important; }
 html.has-intro [data-rise] { opacity: 1 !important; }
-html:is(.has-intro, .after-intro) :is([data-rise], .route-stage, .lock-form) { will-change: opacity, transform; }
+html:is(.has-intro, .after-intro) :is([data-rise], .lock-form) { will-change: opacity, transform; }
+/* Never transform here: what is fixed to the screen would hang on the whole length of the page. */
+html:is(.has-intro, .after-intro) .route-stage { will-change: opacity; }
+/* For the same reason the main page only fades in, without the short rise. */
+@media (prefers-reduced-motion: no-preference) { .route-stage:has(> .gateway-page) { animation-name: mainPageIn; } }
+@keyframes mainPageIn { from { opacity: 0; } }
 
 /* The main page is no negative in light mode, so there the paper and the ink are made here. */
 html[data-ground="paper"]:has(.gateway-page) .intro-container { --dust-turn: invert(1); }
