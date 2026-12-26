@@ -159,18 +159,19 @@ class Pictures {
   // Works on a picture. Says how many tiles and strips are left.
   work(slot, tiles, slices = 2, wait = false) {
     const { flight, surroundings, cuts } = this, { g, programs } = flight, { width, height } = slot, z = this.place(slot.z);
-    if (!slot.tiles.length) { for (let i = 0; i < tiles && slot.strips; i += 1) this.develop(slot, wait); return slot.strips; }
-    if (!slot.filled && !(slot.filled = surroundings.fill(z, slices))) return slot.tiles.length;
+    if (!slot.filled && !(slot.filled = surroundings.fill(z, slices))) return slot.tiles.length + slot.strips;
     slot.values ||= [surroundings.seen(z), { ...slot.camera, pixel: (2 * slot.camera.tall) / height, screen: [width, height], cuts: cuts.length === 4 ? cuts : [cuts[0], cuts[1], cuts[1], cuts[1]] }];
     // All pictures are drawn on the same sheets, one after the other, and developed onto their own.
     if (this.raw?.size[0] !== width || this.raw.size[1] !== height) { g.free(this.raw, this.print); this.raw = g.pile(width, height, cuts.length - 1, "RG16F"); this.print = g.sheet(width, height, "RG16F", { levels: 6 }); }
     const [[maps, values], camera] = slot.values, layers = cuts.slice(1), [tile0, tile1, tile2] = flight.tiles, middle = [0, 1, 2].map((i) => Math.sqrt((cuts[i] || 1) * (cuts[i + 1] || 1)));
-    for (let i = 0; i < tiles && slot.tiles.length; i += 1) {
+    let left = tiles;
+    for (; left > 0 && slot.tiles.length; left -= 1) {
       const [x, y] = slot.tiles.pop(), w = Math.min(TILE[0], width - x), h = Math.min(TILE[1], height - y);
       g.into(flight.tiles, [0, 0, w, h]); g.use(programs.look, maps, { ...values, ...camera, shift: [x, y] }); g.draw();
       g.into([this.print, ...layers.map((_, k) => [this.raw, k])], [x, y, w, h]); g.use(programs.store, { tile0, tile1, tile2 }, { corner: [x, y] }); g.draw();
       g.into(layers.map((_, k) => [slot.depth, k]), [x / 2, y / 2, w / 2, h / 2]); g.use(programs.storeDepth, { tile0, tile1, tile2 }, { corner: [x / 2, y / 2], middle }); g.draw();
     }
+    for (; left > 0 && slot.strips; left -= 1) this.develop(slot, wait);
     return slot.tiles.length + slot.strips;
   }
 
@@ -188,18 +189,22 @@ class Pictures {
 
   // Keeps up with the flight. The next picture has to be ready when we get to the one before it, so the
   // work is spread evenly over that time: by how long the tiles take, not by their number, as some take ten
-  // times as long as others. At most `most` tiles at once. Says how long they will take.
+  // times as long as others. At most `most` tiles at once, and about as many thousandths of a second. Says
+  // how long they will take.
   follow(z, most) {
     const [a, b, c] = this.slots;
-    if (z >= b.z && !c.tiles.length && !c.strips && c.z > b.z) { this.slots = [b, c, a]; this.since = Math.max(b.z, z - this.every * 0.2); this.begin(a, c.z + this.every); return 0; }
+    // If this ever falls behind, the one after that is for a place that still lies ahead of us.
+    if (z >= b.z && !c.tiles.length && !c.strips && c.z > b.z) { this.slots = [b, c, a]; this.since = Math.max(b.z, z - this.every * 0.2); this.begin(a, Math.max(c.z, z) + this.every); return 0; }
     if (!(c.z > b.z)) this.begin(c, b.z + this.every);
     if (!c.filled) { this.work(c, 0, 6); return 2; }
     if (!c.tiles.length) { if (c.strips) this.work(c, 1); return 0; }
-    c.all ||= c.tiles.reduce((sum, tile) => sum + this.cost(c, tile), 0);
-    const due = c.all * Math.min(1, (z - a.z) / ((b.z - a.z) * 0.9)); let spent = 0;
+    // How long they take changes on the way, so what is left is counted anew now and then. When the time is
+    // nearly up, everything that is still missing gets drawn.
+    if (!c.all || c.tiles.length % 10 === 0) c.all = c.done + c.tiles.reduce((sum, tile) => sum + this.cost(c, tile), 0);
+    const due = (z - a.z) / ((b.z - a.z) * 0.9); let spent = 0;
     for (let n = 0; n < most && c.tiles.length; n += 1) {
       const cost = this.cost(c, c.tiles[c.tiles.length - 1]);
-      if (c.done + cost * 0.5 > due) break;
+      if (due < 1 ? c.done + cost * 0.5 > c.all * due : spent > most) break;
       this.one(c); c.done += cost; spent += cost;
     }
     return spent;
