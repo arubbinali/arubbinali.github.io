@@ -95,7 +95,9 @@ void main() {
     float weight = counts * star.w / (r * r + .5), l = log2(cell / max(r, .5) * 128.) + 1.2;
     float big = textureLod(rough, d * .46 + r * .012, max(0., l - 1.1)).r, mid = textureLod(rough, d * 1.15 + r * .02, max(0., l + .2)).r, lines = textureLod(rough, d * 1.7 + v * .06 + r * .03, max(0., l + .8)).r;
     float tall = max(big - .48, 0.) * 2.6; tall = tall * tall * (1.2 + tall);
-    relief += weight * (tall * 2.1 + (mid - .5) * .75 + (lines - .5) * .2); all += weight;
+    // Right behind a star we would look at all of this from the tip, and see curls. There it is calmer.
+    float tip = 1. - .85 * smoothstep(.5, .93, away.z / r);
+    relief += weight * tip * (tall * 2.1 + (mid - .5) * .75 + (lines - .5) * .2); all += weight;
     // Around a star there is no dust. This room is a bay, not a cave: it is open on the side away from the
     // bank, so nobody ever looks through a round hole at a light.
     vec3 inside = away; inside.xy -= up * max(dot(away.xy, up), 0.) * .74;
@@ -119,11 +121,12 @@ void main() {
 
 // How much light gets to each place from the two stars that count there. And the depth again, now as a
 // true distance to the surface. And the corona: the gas that streams away from the edges a star shines on.
+// And how much of the glowing sky a place sees: hollows less than ridges, and most of it is towards the star.
 export const SHADE = `${HEAD}${PLACE}
 uniform sampler3D rawOwn, rawNear, rawWide; uniform vec4 blockOwn, blockNear, blockWide; uniform vec2 nearFrom, ownFrom;
 uniform float slice, thick; uniform vec2 size, reach; uniform vec3 texel; uniform float shadows;
 layout(location = 0) out vec4 place; // depth, light of the even star, light of the odd one, gas
-layout(location = 1) out float corona;
+layout(location = 1) out vec2 air; // corona, sky
 float raw(vec3 p) {
   vec3 o = inBlock(p, blockOwn);
   if (p.z > ownFrom.x && p.z < ownFrom.y && all(greaterThan(o.xy, vec2(.01))) && all(lessThan(o.xy, vec2(.99)))) return textureLod(rawOwn, o, 0.).r;
@@ -138,22 +141,23 @@ void main() {
   vec3 p = vec3((gl_FragCoord.xy / size * 2. - 1.) * reach + c, z), u = inBlock(p, blockOwn), cell = vec3(2. * reach / size, thick);
   vec3 g = vec3(own(u + vec3(texel.x, 0., 0.)) - own(u - vec3(texel.x, 0., 0.)), own(u + vec3(0., texel.y, 0.)) - own(u - vec3(0., texel.y, 0.)), own(u + vec3(0., 0., texel.z)) - own(u - vec3(0., 0., texel.z))) / (2. * cell);
   vec2 s = textureLod(rawOwn, u, 0.).rg;
-  vec2 through = vec2(1.); corona = 0.;
+  vec2 through = vec2(1.); float corona = 0.; vec3 to = vec3(0.);
   for (int k = 0; k < 2; k++) {
     float counts; vec4 star = starFor(z, k, counts);
     if (counts <= 0.) continue;
-    vec3 way = star.xyz - p; float sum = 0.;
+    vec3 way = star.xyz - p; float sum = 0.; to += counts * star.w * way / pow(dot(way, way) + .1, 1.5);
     for (int i = 0; i < 48; i++) { float t = (float(i) + .5) / 48.; sum += clamp(raw(p + way * t * t) / .12, 0., 1.) * 2. * t; }
     through[k] = exp(-sum / 48. * length(way) * shadows);
     corona += counts * star.w / (dot(way, way) + NEAREST) * through[k] * smoothstep(-.1, .7, dot(-g, way) / (length(g) * length(way) + 1e-4)) * exp(min(s.x, 0.) / .2);
   }
   // A ray goes as far at once as this number allows. Next to a thin sheet the slope promises too much. So
   // the neighbours are asked too: where one of them is near the dust, we are not far from it either.
-  float room = s.x / clamp(length(g), .8, 6.);
-  if (s.x < 0.) for (int i = 0; i < 28; i++) {
+  float room = s.x / clamp(length(g), .8, 6.); vec2 sky = vec2(0., 1e-4); to = normalize(to + 1e-5);
+  if (s.x > -1.2 && s.x < .6) for (int i = 0; i < 28; i++) {
     int k = i % 14; float far = i < 14 ? 2. : 4.5;
-    vec3 d = (k < 6 ? vec3(k == 0, k == 1, k == 2) - vec3(k == 3, k == 4, k == 5) : normalize(vec3(k & 1, (k >> 1) & 1, k > 9) * 2. - 1.)) * far;
-    room = max(room, min(own(u + d * texel), 0.) * .6 - length(d * cell));
+    vec3 way = k < 6 ? vec3(k == 0, k == 1, k == 2) - vec3(k == 3, k == 4, k == 5) : normalize(vec3(k & 1, (k >> 1) & 1, k > 9) * 2. - 1.), d = way * far; float there = own(u + d * texel), l = length(d * cell);
+    if (s.x < 0.) room = max(room, min(there, 0.) * .6 - l);
+    float counts = .6 + .5 * dot(way, to); sky += vec2(clamp(.5 - (there - s.x) / l * .7, 0., 1.), 1.) * counts;
   }
-  place = vec4(room, through, s.y);
+  place = vec4(room, through, s.y); air = vec2(corona, sky.x / sky.y);
 }`;

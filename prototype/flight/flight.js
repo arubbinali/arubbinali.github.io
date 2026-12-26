@@ -7,14 +7,14 @@ import { METER, NEARBY, SHOW, STARS, STORE, STORE_DEPTH, SUNS } from "./show.js"
 
 export const LOOKS = {
   // The dust and its light.
-  dense: 34, rim: 0.075, skin: 0.014, body: 0.28, relief: 0.6, glow: 0.03, still: 0.42, haze: 0.012, aura: 0.7, curtains: 0.04, plain: 0.35, thread: 0.3, veils: 1.4, dark: 0.0004, shadows: 26, free: 0.95, fuller: 0, ragged: 1,
+  dense: 34, rim: 0.075, skin: 0.014, body: 0.28, relief: 0.6, glow: 0.03, still: 0.42, haze: 0.012, aura: 0.7, curtains: 0.04, plain: 0.35, thread: 0.1, tearing: 0.2, passing: 1, veils: 9, dark: 0.032, shadows: 26, free: 0.95, fuller: 0, ragged: 1,
   // How much of each kind of roughness (soft, stirred, knobbly, fine): first in the large, then in the small.
-  sizes: [0.16, 0.03, 0.2, 0], folds: [0.02, 0.008, 0.02, 0], fibres: 0.03, brushed: 0.45, nearer: 0.24, grain: 0.005, finest: 0.005, wisps: 12, hollow: 40,
+  sizes: [0.18, 0.05, 0.1, 0], folds: [0.02, 0.014, 0.008, 0], fibres: 0.055, brushed: 0.7, nearer: 0.24, grain: 0.005, finest: 0.005, wisps: 12, hollow: 70,
   // How the ray goes: how much of the free way at once, where it begins to look closely, where it stops doing so, and when there is nothing left to see.
-  stride: 0.6, reach: 0.16, inner: 0.14, enough: 0.012, longest: 0.05, catching: 0.3, uneven: 0.4,
+  stride: 0.6, reach: 0.1, inner: 0.14, enough: 0.012, longest: 0.035, leap: 0.2, widest: 0.08, inward: 2.5, weave: 0.03, catching: 0.6, uneven: 0.4, growing: 50, dim: 0.005,
   // The print. `calm` is how bright a picture is on the whole, and `eye` how much the camera does to get there.
   calm: 0.15, eye: 0.7,
-  exposure: 1.7, contrast: 2, middle: 0.5, backdrop: 0.6, points: 0.75, suns: 0.8,
+  exposure: 1.7, contrast: 2, middle: 0.5, backdrop: 0.75, points: 0.75, suns: 0.8,
 };
 const AWAY = 10; // how much larger the world far away is
 const FOV = 52, BEGINS = 0.7, TILE = [192, 144];
@@ -28,9 +28,9 @@ class Surroundings {
     const { g } = flight; Object.assign(this, { g, flight, world, sway, reach });
     const block = (cell, sides, back, ahead, beyond) => {
       const size = sides.map((r) => Math.round((2 * r) / cell)), deep = Math.ceil((back + ahead + beyond) / cell) + 6, full = [...size, deep];
-      return { cell, sides, back, ahead, beyond, size, deep, full, numbers: [1 / (2 * sides[0]), 1 / (2 * sides[1]), 1 / (cell * deep), 0], done: [Infinity, Infinity], raw: g.block(full, "RG16F", { repeat: "deep" }), place: g.block(full, "RGBA16F", { repeat: "deep" }), air: g.block(full, "R16F", { repeat: "deep" }) };
+      return { cell, sides, back, ahead, beyond, size, deep, full, numbers: [1 / (2 * sides[0]), 1 / (2 * sides[1]), 1 / (cell * deep), 0], done: [Infinity, Infinity], raw: g.block(full, "RG16F", { repeat: "deep" }), place: g.block(full, "RGBA16F", { repeat: "deep" }), air: g.block(full, "RG16F", { repeat: "deep" }) };
     };
-    this.wide = block(0.1, [9, 6], 0.9, reach + 0.5, 5);
+    this.wide = block(0.1, near ? [11, 6.4] : [9, 6], 0.9, reach + 0.5, 5);
     this.near = near ? block(0.04, [3.2, 2.4], 0.9, 5.4, 0.3) : this.wide;
     this.close = near ? block(0.02, [1.6, 1.16], 0.3, 2.2, 0.16) : this.wide;
     this.blocks = [...new Set([this.wide, this.near, this.close])];
@@ -56,10 +56,10 @@ class Surroundings {
 
   // The two veils that are next in front of z.
   veils(z) {
-    const at = [], across = [];
-    if (this.near !== this.wide) for (let k = Math.floor(z / APART) - 2; at.length < 8 && k < z / APART + 3; k += 1) for (const v of this.world.veils(k)) if (v.at[2] > z - 1.5) { at.push(...v.at, 0); across.push(...v.across, v.much); }
+    const at = [], across = [], along = [];
+    if (this.near !== this.wide) for (let k = Math.floor(z / APART) - 2; at.length < 8 && k < z / APART + 3; k += 1) for (const v of this.world.veils(k)) if (v.at[2] > z - 1.5) { at.push(...v.at, 0); across.push(...v.across, v.much); along.push(...v.along, 0); }
     const pad = (list) => { while (list.length < 8) list.push(0); return list.slice(0, 8); };
-    return { veilAt: pad(at), veilAcross: pad(across) };
+    return { veilAt: pad(at), veilAcross: pad(across), veilAlong: pad(along) };
   }
 
   // From where to where a block has something to say.
@@ -92,9 +92,11 @@ class Surroundings {
 
   // Everything a program needs to see this world from z.
   seen(z) {
-    const { close, near, wide, flight } = this;
+    const { close, near, wide, flight } = this, { body, dark, rim, skin } = flight.looks;
+    // Far away the dust is only dark shapes with soft, weak edges.
+    const far = near === wide ? { body: body * 0.25, dark: dark * 0.5, rim: rim * 0.45, skin: skin * 3 } : {};
     return [{ ...flight.noise, placeClose: close.place, placeNear: near.place, placeWide: wide.place, airClose: close.air, airNear: near.air, airWide: wide.air },
-      { ...this.around(z), ...this.veils(z), ...flight.looks, cells: [close.cell, near.cell, wide.cell], blockClose: close.numbers, blockNear: near.numbers, blockWide: wide.numbers, closeFrom: this.reaches(close, z, 0), nearFrom: this.reaches(near, z, 0), wideFrom: [z - wide.back, this.reach] }];
+      { ...this.around(z), ...this.veils(z), ...flight.looks, ...far, cells: [close.cell, near.cell, wide.cell], blockClose: close.numbers, blockNear: near.numbers, blockWide: wide.numbers, closeFrom: this.reaches(close, z, 0), nearFrom: this.reaches(near, z, 0), wideFrom: [z - wide.back, this.reach] }];
   }
 }
 

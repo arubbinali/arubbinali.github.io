@@ -21,6 +21,9 @@ float depth(sampler2D tile, float usual) {
 }
 void main() { layer0 = depth(tile0, middle.x); layer1 = depth(tile1, middle.y); layer2 = depth(tile2, middle.z); }`;
 
+// The world far away: the more light, the more of it gets lost on the long way.
+const FAINT = `float fainter(float light) { return backdrop * light / (1. + 2.5 * light); }`;
+
 // How a picture looks from where we are now. \`from\` and \`turn\` say where that is, seen from the picture.
 const MOVE = `
 uniform highp sampler2DArray lightA, lightB, depthA, depthB, farLightA, farLightB, farDepthA, farDepthB;
@@ -45,11 +48,12 @@ vec2 weights(float a, float b, float t) { vec2 w = vec2((1. - t) * (a + .002), t
 // How bright a finished picture is: four numbers for each point, for four places in it.
 export const METER = `${HEAD}
 uniform highp sampler2DArray light, farLight; uniform vec2 size; uniform float backdrop; out vec4 o;
+${FAINT}
 void main() {
   vec4 four = vec4(0.);
   for (int i = 0; i < 16; i++) {
     vec2 uv = (gl_FragCoord.xy - .5 + (vec2(i & 3, i >> 2) + .5) / 4.) / size, a = textureLod(light, vec3(uv, 0.), 0.).rg, b = textureLod(light, vec3(uv, 1.), 0.).rg, c = textureLod(light, vec3(uv, 2.), 0.).rg;
-    float all = a.r + a.g * (b.r + b.g * (c.r + c.g * backdrop * textureLod(farLight, vec3(uv, 0.), 0.).r)); int k = (i & 2) / 2 + (i >> 3) * 2;
+    float all = a.r + a.g * (b.r + b.g * (c.r + c.g * fainter(textureLod(farLight, vec3(uv, 0.), 0.).r))); int k = (i & 2) / 2 + (i >> 3) * 2;
     four += vec4(k == 0, k == 1, k == 2, k == 3) * all * .25;
   }
   o = four;
@@ -59,6 +63,7 @@ export const SHOW = `${HEAD}${MOVE}
 uniform sampler2D nearby; uniform vec2 screen; uniform float exposure, contrast, middle, backdrop, moment, veiled, black;
 uniform int part;
 out vec4 o;
+${FAINT}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   vec2 uv = gl_FragCoord.xy / screen; vec3 at = vec3(uv * 2. - 1., 1.);
@@ -66,7 +71,7 @@ void main() {
   vec2 w = weights(a.b, b.b, fade);
   if (veiled > 0.) { vec4 n = textureLod(nearby, uv, 0.); a.rg = vec2(n.r + n.g * a.r, n.g * a.g); b.rg = vec2(n.b + n.a * b.r, n.a * b.g); }
   vec2 seen = a.rg * w.x + b.rg * w.y;
-  if (seen.g > .004) { vec3 c = moved(farLightA, farDepthA, farFromA, farTurnA * at, 0., 2), d = moved(farLightB, farDepthB, farFromB, farTurnB * at, 0., 2); vec2 v = weights(c.b, d.b, farFade); seen.r += seen.g * backdrop * (c.r * v.x + d.r * v.y); }
+  if (seen.g > .004) { vec3 c = moved(farLightA, farDepthA, farFromA, farTurnA * at, 0., 2), d = moved(farLightB, farDepthB, farFromB, farTurnB * at, 0., 2); vec2 v = weights(c.b, d.b, farFade); seen.r += seen.g * fainter(c.r * v.x + d.r * v.y); }
   float x = pow(max(seen.r * exposure, 0.), contrast), y = pow(x / (x + middle), 1. / 2.2) * (1. - black);
   if (part == 1) y = a.b * .5 + .5 * b.b; // where the pictures are not sure
   // The noise is too weak to be seen; it only hides the steps between one grey and the next.
@@ -131,14 +136,14 @@ void main() {
   vec2 ends = vec2((begins - fromA.z) / (turnA * at).z, (begins - fromB.z) / (turnB * at).z);
   float last = max(ends.x, ends.y), h = last / 24.; vec2 sum = vec2(0.), left = vec2(1.);
   for (int i = 0; i < 24; i++) {
-    float t = (float(i) + .5) * h; vec3 p = eye + dir * t; float v = veil(p, t * l * pixel * 4.);
+    float t = (float(i) + .5) * h; vec3 p = eye + dir * t; float v = veil(p, t * l * pixel * 4., t * l);
     if (v <= 0.) continue;
     v *= smoothstep(.0, .22, t);
     vec4 place = textureLod(placeNear, vec3((p.xy - centre(p.z)) * blockNear.xy + .5, p.z * blockNear.z), 0.);
     float light = 0.;
     for (int k = 0; k < 2; k++) { float counts; vec4 star = starFor(p.z, k, counts); vec3 way = star.xyz - p; float r2 = dot(way, way); light += counts * star.w / (r2 + NEAREST) * place[k + 1] * (.8 * towards(dot(way * inversesqrt(r2), dir / l), .5) + .2); }
     vec2 part = clamp((ends - (t - .5 * h)) / h, 0., 1.) * h * l, hold = exp(-v * part);
-    sum += left * light * .22 * (1. - hold); left *= hold;
+    sum += left * light * .26 * exp(-v * .35) * (1. - hold); left *= hold;
   }
   o = vec4(sum.x, left.x, sum.y, left.y);
 }`;

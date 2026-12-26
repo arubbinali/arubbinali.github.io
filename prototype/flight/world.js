@@ -58,12 +58,14 @@ export class World {
     return { at: [cx + Math.cos(to) * far * 1.3, cy + Math.sin(to) * far, z], power: 4 + chance(i, 23) * 2.5, room: 1.1 + chance(i, 24) * 0.5 };
   }
 
-  // Now and then a thin veil hangs across the way, between two stars.
+  // Now and then a thin veil hangs across the way, between two stars: a long band, a little off to one side.
   veils(i) {
     const { chance } = this;
     if (chance(i, 60) > 0.7) return [];
     const z = (i + 0.45) * APART + (chance(i, 61) - 0.5) * 2, a = chance(i, 62) * TURN, lean = 0.2 + chance(i, 63) * 0.4, l = Math.hypot(lean, 1);
-    return [{ at: [...this.centre(z), z], across: [(Math.cos(a) * lean) / l, (Math.sin(a) * lean) / l, 1 / l], much: 0.7 + chance(i, 64) * 0.5 }];
+    const across = [(Math.cos(a) * lean) / l, (Math.sin(a) * lean) / l, 1 / l], roll = chance(i, 65) * TURN, tilt = Math.cos(roll) * across[0] + Math.sin(roll) * across[1];
+    const along = [Math.cos(roll) - across[0] * tilt, Math.sin(roll) - across[1] * tilt, -across[2] * tilt], long = Math.hypot(...along), off = (chance(i, 66) - 0.5) * 0.7, [x, y] = this.centre(z);
+    return [{ at: [x - Math.sin(roll) * off, y + Math.cos(roll) * off, z], across, along: along.map((v) => v / long), much: 0.8 + chance(i, 64) * 0.5 }];
   }
 }
 

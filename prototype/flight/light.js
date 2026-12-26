@@ -1,24 +1,25 @@
 // What a camera sees of the dust: a ray for every point of the picture, and the light along it.
 import { HEAD, PLACE } from "./dust.js";
 
-// Now and then a thin veil hangs across the way: a slab of torn gauze with an inside of its own, so that
-// its threads move against each other when we go through.
+// Now and then a thin veil hangs across the way: a long, torn band of dust with an inside of its own, so
+// that its parts move against each other when we go through. From far away nobody sees it.
 export const VEIL = `
-uniform vec4 veilAt[2], veilAcross[2]; uniform float veils;
-const float THICK = .3;
-float veil(vec3 p, float foot) {
+uniform vec4 veilAt[2], veilAcross[2], veilAlong[2]; uniform float veils;
+const float THICK = .34;
+float veil(vec3 p, float foot, float away) {
   float sum = 0.;
   for (int i = 0; i < 2; i++) {
     if (veilAcross[i].w <= 0.) continue;
     vec3 n = veilAcross[i].xyz, from = p - veilAt[i].xyz; float off = dot(from, n); if (abs(off) > THICK * 2.) continue;
-    vec3 u = p + (textureLod(bend, p * .37, 0.).rgb - .5) * .5; float level = log2(foot * 128.);
-    off += (textureLod(bend, p * .21 + .3, 0.).r - .5) * 1.1;
-    float side = length(from - n * dot(from, n)) + (textureLod(bend, p * .3 + .6, 0.).g - .5) * 2.;
-    vec4 a = textureLod(rough, u * .31, max(0., level - 1.7)), b = textureLod(rough, u.yzx * .87 + .2, max(0., level - .2)), c = textureLod(rough, u.zxy * 2.3, max(0., level + 1.2));
-    float gauze = smoothstep(.46, .95, a.g * .55 + a.r * .45 + (b.g - .5) * .5 + (c.g - .5) * .22);
-    sum += veilAcross[i].w * gauze * exp(-off * off / (THICK * THICK) * 9.) * smoothstep(2.4, 1., side);
+    float level = log2(foot * 128.), a = dot(from, veilAlong[i].xyz), b = dot(from, cross(n, veilAlong[i].xyz));
+    vec4 slow = textureLod(bend, p * .19 + .3, 0.) - .5, quick = textureLod(bend, p * .61, 0.) - .5;
+    off += slow.r * .9 + quick.r * .16; b += slow.g * 1.5 + quick.g * .3; a += slow.b * .8;
+    vec3 u = vec3(a * .62, b, off);
+    float cloth = textureLod(rough, u * .5 + .1, max(0., level - 1.)).r * .56 + textureLod(rough, u.yzx * 1.4 + .7, max(0., level + .5)).b * .16 + textureLod(rough, u.zxy * 2.1 + .3, max(0., level + 1.1)).r * .18 + textureLod(rough, p * 5.3, max(0., level + 2.4)).a * .1;
+    float torn = abs(b) / .85, ends = abs(a) / 3.2;
+    sum += veilAcross[i].w * smoothstep(.0, .3, cloth - .4 - .16 * torn * torn - .2 * ends * ends) * exp(-off * off / (THICK * THICK) * 7.);
   }
-  return sum * veils;
+  return sum * veils * smoothstep(4.2, 1.8, away);
 }
 `;
 
@@ -27,7 +28,7 @@ uniform sampler3D rough, bend, placeClose, placeNear, placeWide, airClose, airNe
 uniform vec4 blockClose, blockNear, blockWide; uniform vec2 closeFrom, nearFrom, wideFrom; uniform vec3 cells;
 uniform vec3 eye, right, up, ahead; uniform vec2 screen, shift; uniform float pixel;
 uniform vec4 cuts; // where the first layer begins and where each of the three ends, in front of the camera
-uniform float thread, curtains, plain, uneven, nearer, brushed, finest, wisps, hollow, still, haze, catching, dense, rim, skin, body, glow, aura, dark, fibres, grain, relief, stride, reach, inner, enough, longest; uniform vec4 sizes, folds;
+uniform float growing, leap, widest, inward, dim, weave, tearing, passing, thread, curtains, plain, uneven, nearer, brushed, finest, wisps, hollow, still, haze, catching, dense, rim, skin, body, glow, aura, dark, fibres, grain, relief, stride, reach, inner, enough, longest; uniform vec4 sizes, folds;
 layout(location = 0) out vec4 layer0; layout(location = 1) out vec4 layer1; layout(location = 2) out vec4 layer2; // light, what is left of the light from behind, distance
 ${VEIL}
 vec3 starAt[2]; // for the fibres: where the stars are, and how much each counts
@@ -68,13 +69,13 @@ vec4 placeAt(vec3 p, vec2 finer) {
   }
   return s;
 }
-// The corona there, in the same way.
-float airAt(vec3 p, vec2 finer) {
-  float s = 0.;
-  if (finer.x > 0.) s += finer.x * textureLod(airClose, inBlock(p, blockClose), 0.).r;
+// The corona and the sky there, in the same way.
+vec2 airAt(vec3 p, vec2 finer) {
+  vec2 s = vec2(0.);
+  if (finer.x > 0.) s += finer.x * textureLod(airClose, inBlock(p, blockClose), 0.).rg;
   if (finer.x < 1.) {
-    if (finer.y > 0.) s += (1. - finer.x) * finer.y * textureLod(airNear, inBlock(p, blockNear), 0.).r;
-    if (finer.y < 1.) s += (1. - finer.x) * (1. - finer.y) * textureLod(airWide, inBlock(p, blockWide), 0.).r;
+    if (finer.y > 0.) s += (1. - finer.x) * finer.y * textureLod(airNear, inBlock(p, blockNear), 0.).rg;
+    if (finer.y < 1.) s += (1. - finer.x) * (1. - finer.y) * textureLod(airWide, inBlock(p, blockWide), 0.).rg;
   }
   return s;
 }
@@ -98,13 +99,13 @@ void main() {
   vec2 point = gl_FragCoord.xy + shift; float stagger = 1. + uneven * (fract(52.9829189 * fract(dot(point, vec2(.06711056, .00583715)))) - .5);
   // Where the ray is inside a veil: there the steps are small.
   vec4 hung = vec4(1e3);
-  for (int i = 0; i < 2; i++) if (veilAcross[i].w > 0.) { float d = dot(dir, veilAcross[i].xyz), m = dot(veilAt[i].xyz - eye, veilAcross[i].xyz); vec2 w = vec2(m - THICK * 2., m + THICK * 2.) / (abs(d) < .05 ? .05 : d); if (i == 0) hung.xy = vec2(min(w.x, w.y), max(w.x, w.y)); else hung.zw = vec2(min(w.x, w.y), max(w.x, w.y)); }
-  float left = 1., sum = 0., was = -1., h = 0., steps = 0., mistWas = 0., thinWas = 0., gasWas = 0., stream = 0., streamWas = 0.; vec2 past = vec2(0.), far = vec2(0.); int back = 0; bool fresh = true, finished = false;
+  for (int i = 0; i < 2; i++) if (veilAcross[i].w > 0. && veilAt[i].z - eye.z < 4.6) { float d = dot(dir, veilAcross[i].xyz), m = dot(veilAt[i].xyz - eye, veilAcross[i].xyz); vec2 w = vec2(m - THICK * 2., m + THICK * 2.) / (abs(d) < .05 ? .05 : d); if (i == 0) hung.xy = vec2(min(w.x, w.y), max(w.x, w.y)); else hung.zw = vec2(min(w.x, w.y), max(w.x, w.y)); }
+  float left = 1., sum = 0., was = -1., h = 0., steps = 0., mistWas = 0., thinWas = 0., gasWas = 0., lightWas = 0., baseWas = -1., stream = 0., streamWas = 0.; vec2 past = vec2(0.), far = vec2(0.); int back = 0; bool fresh = true, finished = false;
   for (int i = 0; i < 260; i++) {
     vec3 p = eye + dir * t; vec2 finer = blocksAt(p), side = abs((p.xy - centre(p.z)) * blockWide.xy * 2.);
-    float inside = 1. - smoothstep(.8, .99, max(side.x, side.y));
     vec4 place = placeAt(p, finer);
-    float s = place.x, gas = place.w, loose = smoothstep(.42, .8, gas);
+    // The world ends at the sides, but never with a straight border.
+    float s = place.x, gas = place.w, inside = 1. - smoothstep(.74, .97, max(side.x, side.y) + (gas - .5) * .3), loose = smoothstep(.42, .8, gas);
     float fade = inside * (1. - smoothstep(wideFrom.y * .55, wideFrom.y, t));
     s = mix(-1., s, inside);
     // Nothing finer than a point of the picture, nor than the last step can catch.
@@ -118,37 +119,41 @@ void main() {
     share /= power + 1e-5; from = normalize(from);
     float base = s, lit = light / (power + 1e-5), torn = smoothstep(.5, .05, lit), vary = 1., cell = mix(mix(cells.z, cells.y, finer.y), cells.x, finer.x), leftOut = log2(cell * 76.8) + .8;
     vec3 u = p; vec2 detail = vec2(0.);
-    float closer = clamp(t * nearer, .16, 1.), soft = mix(.022, .3, max(torn * .6, loose * loose)) * closer + foot, w = max(skin * clamp(t * .3, .3, 1.), foot), deepest = inner + soft;
+    float closer = clamp(t * nearer, .16, 1.), soft = mix(.022, .3, max(torn * tearing, loose * loose)) * closer + foot, w = max(skin * clamp(t * .3, .3, 1.), foot), deepest = inner + soft;
     bool close = s > -reach && s < deepest;
     if (close) { vec4 v = textureLod(bend, p * .53125, 0.) - .5; u += v.rgb * .22; vary = max(.3 + 1.1 * smoothstep(-.16, .2, v.a), .95 * smoothstep(4.2, 1.5, t)); detail = fine(p, u, level, leftOut, max(torn, loose), vary, soft, false) * (1. - smoothstep(deepest * .4, deepest, s)); s += detail.x; }
     // Jumped too deep into the dust? Back to where it began.
     if (!fresh && was < 0. && s > .3 * soft && h > foot * 3. && back < 3) { back++; float to = max(h * clamp(was / (was - s), .1, .9), foot * 2.); t += to - h; h = to; continue; }
-    back = 0;
+    // The dust came closer than we moved? Then something thin may be in between: look there too.
+    if (!fresh && base > -.7 && base - baseWas > h * 1.25 && h > foot * 4. && back < 3) { back++; h *= .5; t -= h; continue; }
+    back = 0; baseWas = base;
     // How steeply we go into the dust, over about one cell: 0 where we only touch it. That is the outline.
     float steep = fresh ? 1. : (base - past.x) / max(t - past.y, 1e-4), kept = fresh ? 0. : exp(-h / (cell * 1.2)); past = mix(vec2(base, t), past, kept);
     float cosine = dot(from, dir), phase = .8 * towards(cosine, .5) + .2;
     float cloudy = smoothstep(still, .95, gas), mist = (glow * light * cloudy * cloudy * 3. * (.3 + exp(min(base, 0.) * 2.6)) + haze * light * light * (.35 + gas) * smoothstep(0., 6., t)) * fade, thin = 0.;
     bool gauze = (t > hung.x && t < hung.y) || (t > hung.z && t < hung.w);
-    if (gauze) thin = veil(p, foot);
+    if (gauze) thin = veil(p, foot, t);
     stream = 0.;
     if (!fresh) {
       float d = dust(was, s, soft) * dense * inversesqrt(closer) * mix(1., .45, loose) * fade, gone = .5 * (thin + thinWas), full = d + gone;
       // Near a surface: does it look at the star, and is there a fold in between?
-      // Where the star does not get to, ridges still get more light from all around than hollows.
-      float faces = 1., own = 1., around = clamp(1. + detail.y * hollow, .12, 2.8), wide = cell * 1.1, s3 = 0., large = 0., outline = mix(plain, 1.2, smoothstep(.85, .1, abs(steep)));
-      bool bright = light * left > 1e-3;
-      if (bright && s > -.2 && s < soft + .1) { s3 = placeAt(p + from * wide, finer).x; large = (base - s3) / wide; }
+      // Where the star does not get to, there is still the light of the sky, more for ridges than for hollows.
+      vec2 aired = base > -1.1 && left > .02 ? airAt(p, finer) : vec2(0.);
+      float faces = 1., own = 1., around = clamp(1. + mix(detail.x, detail.y, .35) * hollow, .12, 2.8) * aired.y * aired.y * 2.6, wide = cell * 1.1, s3 = 0., large = 0., outline = mix(plain, 1.2, smoothstep(.85, .1, abs(steep)));
+      // What we see of the dust is where the ray gets into it, however deep the step went.
+      float entry = s > was ? (was < .01 ? clamp((.01 - was) / (s - was), 0., 1.) : .35) : 1., arrives = mix(lightWas, light, entry);
+      bool bright = arrives * left > dim;
+      if (bright && s > -.2) { s3 = placeAt(p + from * wide, finer).x; large = (base - s3) / wide; own = 1. / (1. + 6. * smoothstep(-.02, .07, s3)); faces = clamp(.12 + large, 0., 1.6) * smoothstep(-.75, .15, large); }
       // Gas streams away from the edges that the star shines on, in fine rays. They are only seen from the
       // side: along them there is nothing but an even glow.
       if (base > -1.1 && s < .02 && left > .02) {
         vec3 d = p - starAt[share.x > share.y ? 0 : 1]; float r = length(d), sight = dot(d, dir) / r;
-        stream = airAt(p, finer) * (.25 + 1.5 * mix(.4, 1., smoothstep(.05, .4, 1. - sight * sight)) * smoothstep(.32, .75, textureLod(rough, d / r * 3.1 + u * .1, max(0., log2(3.1 / max(r, .3) * max(foot, h * .8) * 128.))).r)) * fade;
+        if (aired.x > 1e-4) stream = aired.x * (.25 + 1.5 * mix(.4, 1., smoothstep(.05, .4, 1. - sight * sight)) * smoothstep(.32, .75, textureLod(rough, d / r * 3.1 + u * .1, max(0., log2(3.1 / max(r, .3) * max(foot, h * .8) * 128.))).r)) * mix(1., smoothstep(.75, .1, steep), passing) * fade;
       }
       if (close && s > -4. * w && bright) {
         float e = clamp(foot * 6., .006, .018), small = (detail.y - fine(p + from * e, u + from * e, level, leftOut, max(torn, loose), vary, soft, true).y) / e;
         // A small fold can't shine where the whole slope looks away from the star.
         faces = clamp(.12 + large + small * relief, 0., 1.6) * smoothstep(-.75, .15, large);
-        own = 1. / (1. + 6. * smoothstep(-.02, .07, s3));
         // A bright edge needs dust behind it. A thin sheet has none, and is only a wisp.
         outline *= mix(thread, 1., smoothstep(-.12, .14, placeAt(p - from * .3, finer).x));
       }
@@ -156,8 +161,8 @@ void main() {
       float half1 = h > .1 ? placeAt(p - dir * h * .5, finer).w : gas;
       float torn2 = sin(p.x * 1.1 + 1.7 * sin(p.z * .6 + p.y * .8)) * sin(p.y * 1.3 + 1.9 * sin(p.x * .7 - p.z * .5)) + .4 * sin(p.z * 1.7 + p.x);
       float sheet = curtains * .12 * (h > .1 ? .5 * (edge(gasWas - .56, half1 - .56, .06) + edge(half1 - .56, gas - .56, .06)) : edge(gasWas - .56, gas - .56, .06)) * smoothstep(-.35, .9, torn2) * smoothstep(1., 5., t) * fade;
-      float shine = light * (edge(was, s, w) * rim * outline * faces * own * fade + sheet) + .5 * (stream + streamWas) * aura + .5 * (mist + mistWas)
-        + d * (body * light * phase * own * (.12 * around + .88 * faces) * mix(.45, 1.25, gas) + dark * power * around) + gone * light * phase * .22;
+      float shine = arrives * edge(was, s, w) * rim * outline * faces * own * fade + light * sheet + .5 * (stream + streamWas) * aura + .5 * (mist + mistWas)
+        + d * (body * arrives * phase * own * (.12 * around + .88 * faces) * mix(.45, 1.25, gas) + dark * power * around) + gone * light * phase * .26 * exp(-gone * .35);
       if (shine > 0. || full > 0.) {
         float hold = exp(-full * h), came = left * shine * (full * h > 1e-3 ? (1. - hold) / full : h);
         sum += came; far += vec2(t, 1.) * (came + .3 * left * (1. - hold));
@@ -165,7 +170,7 @@ void main() {
       }
     }
     steps += 1.;
-    was = s; mistWas = mist; thinWas = thin; gasWas = gas; streamWas = stream; fresh = false;
+    was = s; mistWas = mist; thinWas = thin; gasWas = gas; lightWas = light; streamWas = stream; fresh = false;
     // The end of a layer, or nothing left to see behind this: on to the next one.
     if (left < enough || t >= end - 1e-4) {
       done[which] = vec4(sum, left < enough ? 0. : left, far.y > 1e-9 ? far.x / far.y / along : 0., steps);
@@ -175,8 +180,8 @@ void main() {
     }
     // Large steps where there is nothing, small ones at the surface.
     float room = -base - reach;
-    h = room > 0. ? clamp(room * stride + foot * 3., foot * 4., clamp(t * longest, .12, .8)) : clamp(abs(s) * .65, max(foot * 1.5, .004 + soft * .035), .04) * (1. + float(i) * .006);
-    if (gauze) h = min(h, .045); else if (t < hung.x) h = min(h, max(hung.x - t, .01)); else if (t < hung.z) h = min(h, max(hung.z - t, .01));
+    h = room > 0. ? clamp(room * stride + foot * 3., foot * 4., clamp(t * longest, leap, .8)) : clamp(abs(s) * .65, max(foot * (s > 0. ? inward : 1.5), .004 + soft * .035), widest) * (1. + max(float(i) - growing, 0.) * .015);
+    if (gauze) h = min(h, clamp(t * weave, .045, .16)); else if (t < hung.x) h = min(h, max(hung.x - t, .01)); else if (t < hung.z) h = min(h, max(hung.z - t, .01));
     h = min(room > 0. ? h : h * stagger, max(end - t, 1e-4));
     t += h;
   }
