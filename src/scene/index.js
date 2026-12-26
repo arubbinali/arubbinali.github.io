@@ -36,7 +36,7 @@ function sceneUniforms() {
     bloom: n(0.06), flash: n(), paper: n(9), dark: n(-9), light: n(), still: n(),
     screen: v2(), pixel: n(0.001), shift: v2(), plane: v2(), dot: n(1), fine: n(0.35), focus: n(50), aperture: n(0), widest: n(30), longest: n(90),
     share: n(1), hush: n(0.06), gap: n(0), grain: n(1), toss: v2(), looks: uniform(2, "int"), exposure: n(1), hair: n(0.05), bar: n(90), room: n(110), calm: n(),
-    threads: n(4), points: n(1), pitch: n(2.6), beside: n(0.8), wide: n(5), tiny: n(1), largest: n(1e3),
+    threads: n(4), pitch: n(2.6), beside: n(0.8), wide: n(5), tiny: n(1), largest: n(1e3),
   };
 }
 
@@ -153,7 +153,7 @@ export class LivingScene {
     this.share = FULL / this.count;
     this.many = (this.count / 65536) ** 0.14;
     u.threads.value = this.count > 400000 ? 4 : this.count > 200000 ? 3 : 2;
-    this.hair = [Math.min(0.2, 48000 / this.count), Math.min(0.3, 0.15 * Math.sqrt(720896 / this.count))]; // half a stroke: so long that those of one fibre meet, and at home
+    this.hair = [Math.min(0.3, 0.15 * Math.sqrt(720896 / this.count)), Math.min(0.2, 48000 / this.count)]; // half a stroke: so long that those of one fibre meet, at home and in the spiral
     this.room = 110 * Math.min(4, Math.max(0.5, 262144 / this.count)); // how much one stroke may cover, in pixels
   }
 
@@ -286,19 +286,16 @@ export class LivingScene {
     const turned = sway(t), [x, y, near] = wander(t), seen = Math.max(0, Math.min(1, this.sky.value));
     this.cosmos.show(seen, t, [x - turned.yaw * DEG * 0.2, y + turned.tilt * DEG * 0.2, near - 0.09 * (1 - seen)]);
     u.focus.value = shot.distance;
-    // At home the strokes of the dust are rows of points. While they are wound up they become lines.
-    u.points.value = 1 - ease(0.42, 0.8, p);
-    u.hair.value = this.hair[0] + (this.hair[1] - this.hair[0]) * u.points.value;
+    const close = ease(0.42, 0.8, p); // in the spiral the strokes lie close together, and fewer and shorter ones will do
+    u.hair.value = this.hair[0] + (this.hair[1] - this.hair[0]) * close;
     // On a tall screen the forms are smaller and the grains are not, so each gives less light.
     // And many faint points look darker than a few bright ones with the same light.
-    u.share.value = this.share * (1 - (0.55 - 0.15 * u.points.value) * shot.tall) * shot.dust * (1 + (this.many - 1) * u.points.value);
+    u.share.value = this.share * (1 - 0.4 * shot.tall) * this.many * shot.dust;
     const h = u.screen.value.y;
     u.dot.value = h / 900;
-    const finer = 1 - ease(0.5, 1.4, p); // the dust is finer than what is wound of it
-    u.fine.value = 0.55 - 0.2 * finer;
-    u.room.value = this.room * u.dot.value ** 2;
-    u.aperture.value = 0.03 * Math.min(1, shot.distance / 20) * (1 - 0.8 * finer);
-    u.widest.value = (h / 26) * (1 - 0.95 * u.points.value); u.largest.value = h * (0.05 - 0.0491 * u.points.value ** 0.25);
+    u.room.value = this.room * u.dot.value ** 2 * (1 - 0.55 * close);
+    u.aperture.value = 0.006 * Math.min(1, shot.distance / 20);
+    u.widest.value = h / 520; u.largest.value = h * 0.0009;
     u.beside.value = u.dot.value * 0.4; u.wide.value = u.dot.value * 2.2; u.longest.value = h / 8;
     const toss = Math.imul(Math.floor(t * 24) + 1, 2654435761) >>> 16;
     u.toss.value.set(toss & 255, toss >>> 8);
