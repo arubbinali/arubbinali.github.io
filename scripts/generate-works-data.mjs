@@ -28,7 +28,14 @@ while ((match = pattern.exec(source))) {
   snippets.push({ id: `code-${snippets.length + 1}`, title, section: (ids.at(-1)?.[1] || "documentation").replace(/-/g, " "), language, code });
 }
 
+// The scripts of the Discord project lie in files of their own.
+const scripts = resolve(root, "src", "works", "source", "dank-memer");
+for (const title of ["dank_app.py", "dank_bot.py", "dashboard.html", "lottery_sim_webapp.py", "fight_sim_webapp.py"]) {
+  const code = (await readFile(resolve(scripts, title), "utf8")).replace(/\r\n/g, "\n").trimEnd();
+  snippets.push({ id: `code-${snippets.length + 1}`, title, section: "discord docs", language: title.endsWith(".py") ? "python" : "html", code });
+}
+
 const outputPath = resolve(root, "src", "generated", "worksData.js");
 await mkdir(dirname(outputPath), { recursive: true });
-await writeFile(outputPath, `// Generated from old/Docs.html. Do not edit by hand.\nexport const WORKS_CODE_SNIPPETS = ${JSON.stringify(snippets, null, 2)};\n`, "utf8");
+await writeFile(outputPath, `// Generated from old/Docs.html and src/works/source. Do not edit by hand.\n/* eslint-disable no-template-curly-in-string */\nexport const WORKS_CODE_SNIPPETS = ${JSON.stringify(snippets, null, 2)};\n`, "utf8");
 console.log(`Generated ${snippets.length} portfolio code snippets.`);

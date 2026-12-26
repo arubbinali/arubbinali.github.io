@@ -68,7 +68,7 @@ function Code({ item, preview }) {
 }
 
 const CHAPTERS = [["project-docs", "Projects", DOC_GROUPS.filter((group) => group.project.includes("projects"))], ["certification-docs", "Certifications", DOC_GROUPS.filter((group) => group.project.includes("certifications"))]];
-const SHORT = { "school-docs": "School site", "inheritance-docs": "Inheritance", "gui-docs": "MathLab GUI", "mysql-docs": "Query Executor", "pcap-docs": "PCAP", "pcep-docs": "PCEP" };
+const SHORT = { "mysql-docs": "Query Visualizer", "inheritance-docs": "Inheritance", "gui-docs": "MathLab GUI", "school-docs": "School website", "discord-docs": "Discord bots", "pcap-docs": "PCAP", "pcep-docs": "PCEP" };
 const TREE = CHAPTERS.map(([id, name, groups]) => ({ id, name, children: groups.map((group) => ({ id: group.id, name: SHORT[group.id] })) }));
 const TITLES = { "pcap-docs": "PCAP notes", "pcep-docs": "PCEP notes" };
 

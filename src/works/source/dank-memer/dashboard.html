@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>Dank Memer Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  /* ================= DESIGN TOKENS — doaor.com elite dark ================= */
+  :root {
+    color-scheme: dark;
+    --bg: #000000;
+    --fg: #f5f7f7;
+    --fg-soft: #c1c7ca;
+    --muted: #929a9e;
+    --line: rgba(255, 255, 255, 0.14);
+    --line-soft: rgba(255, 255, 255, 0.08);
+    --panel: rgba(4, 7, 8, 0.55);
+    --panel-hi: rgba(0, 255, 238, 0.045);
+    --cyan: #00ffee;
+    --cyan-glow: rgba(0, 255, 238, 0.38);
+    --cyan-fill: rgba(0, 255, 238, 0.07);
+    --violet: #9ba5ff;
+    --violet-glow: rgba(155, 165, 255, 0.45);
+    --violet-fill: rgba(155, 165, 255, 0.09);
+    --rose: #ff7a8a;
+    --rose-glow: rgba(255, 122, 138, 0.4);
+    --rose-fill: rgba(255, 122, 138, 0.08);
+    --gold: #ffd77a;
+    --gold-glow: rgba(255, 215, 122, 0.4);
+    --gold-fill: rgba(255, 215, 122, 0.08);
+    --font: "Montserrat", "Helvetica Neue", Arial, sans-serif;
+    --font-num: "Montserrat", "Helvetica Neue", sans-serif;
+    --gap: 18px;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); }
+  body {
+    color: var(--fg);
+    font: 400 13px/1.55 var(--font);
+    padding: 0 clamp(16px, 4vw, 60px) 64px;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+  ::selection { background: var(--cyan-fill); color: #fff; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.26); }
+  :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 2px; }
+  .wrap { max-width: 1800px; margin: 0 auto; }
+  .tabnums, .v, td.num, .pill { font-variant-numeric: tabular-nums; }
+
+  /* ================= HEADER ================= */
+  .site-header {
+    display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
+    padding: 26px 0 20px;
+    border-bottom: 1px solid var(--line-soft);
+    margin-bottom: var(--gap);
+  }
+  .brand {
+    font-weight: 300;
+    font-size: clamp(26px, 3vw, 38px);
+    letter-spacing: -0.045em;
+    color: var(--fg);
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .brand span { color: #a3aaad; }
+  .hdr-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 9px;
+    background: rgba(0, 0, 0, 0.22);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+    transition: border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  }
+  .chip:hover { border-color: var(--cyan-glow); color: #fff; }
+  .chip b {
+    color: #e5e9ea;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .chip.updated b { color: var(--muted); font-weight: 400; }
+  .chip.updated { display: none; }
+  .live-dot {
+    width: 6px; height: 6px; border-radius: 50%; flex: none;
+    background: var(--cyan);
+    box-shadow: 0 0 12px rgba(0, 255, 238, 0.75);
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  #status:empty { display: none; }
+  #status[data-state="starting"] { border-color: var(--gold-glow); }
+  #status[data-state="starting"] b { color: var(--gold); }
+  #status[data-state="error"] { border-color: var(--rose-glow); }
+  #status[data-state="error"] b { color: var(--rose); }
+  .hdr-actions { margin-left: auto; min-width: 140px; height: 24px; }
+
+  /* ================= VIEW SELECTOR ================= */
+  .view-bar { display: flex; align-items: center; gap: 14px; margin: 4px 0 var(--gap); flex-wrap: wrap; position: relative; z-index: 50; }
+  .view-bar > label {
+    color: var(--muted);
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 0.2em; text-transform: uppercase;
+  }
+  /* custom animated dropdown (replaces native select) */
+  .select-shell { position: relative; display: inline-block; }
+  .dd-trigger {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: rgba(0, 0, 0, 0.18);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    font: 500 13px var(--font);
+    letter-spacing: -0.02em;
+    padding: 9px 18px;
+    cursor: pointer;
+    transition: border-color 0.3s, color 0.3s, box-shadow 0.3s, background 0.3s;
+    user-select: none;
+  }
+  .dd-trigger:hover, .select-shell.open .dd-trigger {
+    border-color: var(--cyan-glow);
+    background: var(--cyan-fill);
+    color: #fff;
+  }
+  .select-shell.open .dd-trigger { box-shadow: 0 0 22px rgba(0, 255, 238, 0.1); }
+  .dd-dot {
+    width: 6px; height: 6px; border-radius: 50%; flex: none;
+    background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan-glow);
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+  .dd-arrow {
+    width: 9px; height: 9px; flex: none;
+    border-right: 1.4px solid var(--muted);
+    border-bottom: 1.4px solid var(--muted);
+    transform: rotate(45deg) translateY(-2px);
+    transition: transform 0.35s var(--ease), border-color 0.3s;
+    margin-left: 4px;
+  }
+  .select-shell.open .dd-arrow { transform: rotate(225deg) translateY(-2px); border-color: var(--cyan); }
+  .dd-menu {
+    position: absolute; top: calc(100% + 8px); left: 0; z-index: 60;
+    min-width: 240px;
+    background: rgba(6, 9, 10, 0.92);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px;
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+    transform-origin: top left;
+    pointer-events: none;
+    transition: opacity 0.28s var(--ease), transform 0.35s var(--ease), box-shadow 0.35s;
+  }
+  .select-shell.open .dd-menu {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(0, 255, 238, 0.05);
+  }
+  .dd-item {
+    display: flex; align-items: center; gap: 11px;
+    padding: 10px 14px;
+    border-radius: 4px;
+    color: var(--muted);
+    font: 500 13px var(--font);
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateX(-8px);
+    transition: background 0.25s, color 0.25s;
+    animation: ddItemIn 0.4s var(--ease) forwards;
+    animation-play-state: paused;
+  }
+  .select-shell.open .dd-item { animation-play-state: running; }
+  @keyframes ddItemIn { to { opacity: 1; transform: none; } }
+  .dd-item:hover { background: var(--cyan-fill); color: #fff; }
+  .dd-item.selected { color: var(--cyan); background: rgba(0, 255, 238, 0.06); }
+  .dd-item .dd-dot { background: currentColor; box-shadow: 0 0 8px currentColor; }
+  .dd-item .dd-val {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+    color: var(--fg-soft);
+    font-size: 12px;
+  }
+  .dd-item.selected .dd-val { color: var(--cyan); }
+
+  /* ================= PANELS ================= */
+  .panel {
+    position: relative;
+    background: linear-gradient(145deg, rgba(4, 7, 8, 0.38), rgba(0, 0, 0, 0.52));
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 20px 22px;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition: border-color 0.35s, box-shadow 0.45s var(--ease);
+  }
+  .panel:hover {
+    border-color: rgba(255, 255, 255, 0.24);
+    box-shadow: 0 0 34px rgba(0, 255, 238, 0.045);
+  }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .panel h2 {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .h2-info {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 1px solid var(--line);
+    color: var(--muted); font: 500 10px/14px var(--font);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: help;
+    transition: color 0.3s, border-color 0.3s;
+  }
+  .h2-info:hover { color: var(--cyan); border-color: var(--cyan-glow); }
+  .refresh-ring {
+    width: 11px; height: 11px; border-radius: 50%; flex: none;
+    border: 1px solid var(--line);
+    border-top-color: var(--cyan);
+    animation: spin 120s linear infinite;
+    opacity: 0.7;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ================= KPI CARDS ================= */
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
+  .card .label {
+    color: var(--cyan);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 9px;
+  }
+  .label-key {
+    width: 6px; height: 6px; border-radius: 50%; flex: none;
+    background: currentColor;
+    box-shadow: 0 0 12px currentColor;
+  }
+  .card.green .label { color: var(--cyan); }
+  .card.blue .label { color: var(--violet); }
+  .card.yellow .label { color: var(--gold); }
+  .card .value {
+    font-weight: 300;
+    font-size: clamp(34px, 3.4vw, 56px);
+    line-height: 1;
+    letter-spacing: -0.055em;
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+    min-height: 56px;
+    cursor: default;
+  }
+  .card.green .value { color: var(--cyan); text-shadow: 0 0 24px rgba(0, 255, 238, 0.3); }
+  .card.blue .value { color: var(--violet); text-shadow: 0 0 24px rgba(155, 165, 255, 0.28); }
+  .card.yellow .value { color: var(--gold); text-shadow: 0 0 24px rgba(255, 215, 122, 0.26); }
+  .card .value.bump { animation: bump 0.6s var(--ease); }
+  @keyframes bump { 30% { filter: brightness(1.3); } }
+  .card .sub {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    margin-top: 14px;
+    min-height: 26px;
+    display: flex; align-items: center;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.015em;
+  }
+  .sub.pos, .sub.neg {
+    width: fit-content;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid;
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+  .sub.pos { color: var(--cyan); border-color: rgba(0, 255, 238, 0.3); background: var(--cyan-fill); }
+  .sub.neg { color: var(--rose); border-color: rgba(255, 122, 138, 0.3); background: var(--rose-fill); }
+  .sub.pos::before, .sub.neg::before { font-size: 8px; margin-right: 6px; }
+  .sub.pos::before { content: "▲"; }
+  .sub.neg::before { content: "▼"; }
+  .pos { color: var(--cyan) !important; }
+  .neg { color: var(--rose) !important; }
+
+  /* ================= MAIN GRID ================= */
+  .main-grid { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: var(--gap); margin-bottom: var(--gap); }
+  .stats-col { display: flex; flex-direction: column; gap: var(--gap); }
+  .stats-col > .panel { flex: 1 1 auto; }
+
+  /* ================= LIST ROWS ================= */
+  .stat-row, .proj-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid transparent;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 13px;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .stat-row:last-child, .proj-row:last-child { border-bottom-color: transparent; }
+  .stat-row .k, .proj-row .k { color: var(--muted); font-weight: 500; display: flex; align-items: center; gap: 9px; letter-spacing: -0.01em; }
+  .stat-row .v, .proj-row .v {
+    font-weight: 500;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    color: var(--fg-soft);
+    white-space: nowrap;
+  }
+  .stat-row .v.pos { color: var(--cyan); }
+  .stat-row .v.neg { color: var(--rose); }
+  .stat-row .v.pos::before, .stat-row .v.neg::before { font-size: 8px; margin-right: 5px; }
+  .stat-row .v.pos::before { content: "▲"; }
+  .stat-row .v.neg::before { content: "▼"; }
+  .stat-row:hover, .proj-row:hover { background: rgba(0, 255, 238, 0.03); }
+
+  /* ================= PROJECTIONS ================= */
+  .proj-row { min-height: 24px; }
+  .proj-row .v {
+    color: var(--violet);
+    text-shadow: 0 0 14px rgba(155, 165, 255, 0.3);
+    font-weight: 500;
+  }
+  .proj-row.big .v { font-size: 15px; }
+  .proj-est {
+    color: var(--gold);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    border: 1px solid rgba(255, 215, 122, 0.35);
+    background: var(--gold-fill);
+    border-radius: 999px;
+    padding: 2px 8px;
+    cursor: help;
+  }
+  .proj-bar-wrap { position: relative; flex: 1; max-width: 220px; height: 14px; display: flex; align-items: flex-end; }
+  .proj-row { padding-bottom: 20px; }
+  /* thin progress line — doaor scan-line style */
+  .xbar { position: relative; height: 2px; background: rgba(255, 255, 255, 0.1); border-radius: 1px; overflow: hidden; width: 100%; }
+  .xbar .fill {
+    display: block; height: 100%; width: 0;
+    background: linear-gradient(90deg, rgba(0, 255, 238, 0.35), var(--cyan));
+    box-shadow: 0 0 8px rgba(0, 255, 238, 0.5);
+    transition: width 0.5s var(--ease);
+  }
+  .xbar.refresh .fill { animation: refresh120 120s linear infinite; }
+  @keyframes refresh120 { 0% { width: 0; } 100% { width: 100%; } }
+  .refresh-note { color: var(--muted); font-size: 10.5px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 8px; }
+
+  /* ================= CHART ================= */
+  .chart-panel { display: flex; flex-direction: column; }
+  .chart-wrap { position: relative; height: 320px; flex: 1 1 auto; min-height: 280px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 7px; }
+  .legend-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(0, 0, 0, 0.18);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 5px 14px;
+    color: var(--muted);
+    font: 500 12px var(--font);
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    transition: border-color 0.3s, color 0.3s, box-shadow 0.3s, opacity 0.3s;
+  }
+  .legend-pill:hover { border-color: var(--cyan-glow); color: #fff; }
+  .legend-pill.dim { opacity: 0.38; }
+  .legend-swatch {
+    width: 6px; height: 6px; border-radius: 50%; flex: none;
+    background: currentColor;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.4);
+  }
+
+  /* ================= COMMANDS TABLE ================= */
+  .bottom-strip { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--gap); }
+  .bottom-col { display: flex; flex-direction: column; gap: var(--gap); }
+  .bottom-col > .panel { flex: 1 1 auto; }
+  .table-scroll { max-height: 320px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    position: sticky; top: 0; z-index: 2;
+    background: rgba(0, 0, 0, 0.85);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    text-align: left;
+    color: var(--muted);
+    font-weight: 600;
+    padding: 8px 10px 10px;
+    border-bottom: 1px solid var(--line);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+  }
+  th:last-child, td:last-child { text-align: right; }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--line-soft); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr { transition: background 0.25s; }
+  tbody tr:hover td { background: rgba(255, 255, 255, 0.03); }
+  .cmd-cell { font-weight: 500; color: var(--fg-soft); letter-spacing: -0.01em; }
+  td.bare-cmd .cmd-cell::before { content: "/ "; color: var(--cyan); opacity: 0.65; }
+  td.num { font-variant-numeric: tabular-nums; position: relative; }
+  .pill {
+    display: inline-block;
+    min-width: 52px;
+    text-align: right;
+    padding: 2px 12px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--fg-soft);
+    font-weight: 500;
+    font-size: 12px;
+    letter-spacing: -0.02em;
+    position: relative;
+  }
+  .cmd-bar-wrap { position: absolute; left: 8px; right: 8px; bottom: 1px; height: 2px; pointer-events: none; }
+  .cmd-bar-wrap .fill { height: 100%; display: block; background: var(--violet); opacity: 0.55; border-radius: 1px; box-shadow: 0 0 6px var(--violet-glow); }
+
+  /* ================= LAST ACTION / FEED ================= */
+  #last-action {
+    display: flex; align-items: center; gap: 11px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--fg-soft);
+    letter-spacing: -0.01em;
+    min-height: 26px;
+  }
+  .status-light {
+    width: 7px; height: 7px; border-radius: 50%; flex: none;
+    background: #3c4347;
+    transition: background 0.4s, box-shadow 0.4s;
+  }
+  #last-action[data-state="running"] .status-light {
+    background: var(--cyan);
+    box-shadow: 0 0 12px rgba(0, 255, 238, 0.75);
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  #last-action.flash { animation: flash 0.7s ease; border-radius: 3px; }
+  @keyframes flash { 0% { background: rgba(0, 255, 238, 0.1); } 100% { background: transparent; } }
+  #feed { max-height: 200px; overflow-y: auto; }
+  #feed > div {
+    padding: 7px 2px;
+    font-size: 12px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line-soft);
+    line-height: 1.5;
+  }
+  #feed > div:last-child { border-bottom: none; }
+
+  /* ================= TOTALS ================= */
+  .k-ic { width: 13px; height: 13px; flex: none; color: var(--muted); }
+  #r-cash-hr { color: var(--violet) !important; }
+  #r-total-hr { color: var(--cyan) !important; }
+
+  /* ================= ENTRANCE — statsPageIn blur-fade ================= */
+  @keyframes pageIn { from { filter: blur(8px); opacity: 0; transform: translateY(16px); } to { filter: none; opacity: 1; transform: none; } }
+  .site-header { animation: pageIn 0.9s var(--ease) both; }
+  .view-bar { animation: pageIn 1s var(--ease) 0.1s both; }
+  .cards > .panel { animation: pageIn 1.05s var(--ease) both; }
+  .cards > .panel:nth-child(1) { animation-delay: 0.16s; }
+  .cards > .panel:nth-child(2) { animation-delay: 0.24s; }
+  .cards > .panel:nth-child(3) { animation-delay: 0.32s; }
+  .main-grid > .panel { animation: pageIn 1.15s var(--ease) 0.4s both; }
+  .main-grid .stats-col > .panel:nth-child(1) { animation: pageIn 1.15s var(--ease) 0.46s both; }
+  .main-grid .stats-col > .panel:nth-child(2) { animation: pageIn 1.15s var(--ease) 0.52s both; }
+  .bottom-strip > .panel { animation: pageIn 1.2s var(--ease) 0.56s both; }
+  .bottom-strip .bottom-col > .panel { animation: pageIn 1.2s var(--ease) 0.62s both; }
+
+  /* ================= RESPONSIVE ================= */
+  @media (max-width: 1100px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .bottom-strip { grid-template-columns: 1fr; }
+    .hdr-actions { display: none; }
+  }
+  @media (max-width: 720px) {
+    body { padding: 0 14px 44px; }
+    .cards { grid-template-columns: 1fr; }
+    .chart-wrap { height: 250px; }
+    .site-header { padding-top: 18px; }
+  }
+
+  /* ================= REDUCED MOTION ================= */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+    .xbar.refresh .fill { animation: none; width: 50%; }
+    .site-header, .view-bar, .panel { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<header class="site-header">
+  <h1 class="brand">Dank Memer <span>Dashboard</span></h1>
+  <div class="hdr-meta">
+    <span class="chip"><span class="live-dot" aria-hidden="true"></span>Uptime <b id="uptime">–</b></span>
+    <span class="chip" id="status" aria-live="polite"></span>
+  </div>
+  <div class="hdr-actions" aria-hidden="true"></div>
+</header>
+
+<div class="view-bar">
+  <label id="view-label">View</label>
+  <div class="select-shell" id="select-shell">
+    <button type="button" class="dd-trigger" id="dd-trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="view-label">
+      <span class="dd-dot" id="dd-dot"></span>
+      <span id="dd-label">All Accounts</span>
+      <span class="dd-arrow" aria-hidden="true"></span>
+    </button>
+    <div class="dd-menu" id="dd-menu" role="listbox" aria-label="Select account view"></div>
+  </div>
+  <!-- hidden native select kept in sync so the existing view logic is untouched -->
+  <select id="account-select" aria-hidden="true" tabindex="-1" style="display:none"></select>
+</div>
+
+<div id="money-view">
+<div class="cards" role="region" aria-label="Key metrics">
+  <div class="panel card green">
+    <div class="label"><span class="label-key"></span>Net Earned · Cash + Items</div>
+    <div class="value" id="total-earned">–</div>
+    <div class="sub" id="inv-change"></div>
+  </div>
+  <div class="panel card blue">
+    <div class="label"><span class="label-key"></span>Cash Earned</div>
+    <div class="value" id="cash-earned">–</div>
+    <div class="sub" id="cash-hr"></div>
+  </div>
+  <div class="panel card yellow">
+    <div class="label"><span class="label-key"></span>Item Value Gained</div>
+    <div class="value" id="item-gain">–</div>
+    <div class="sub" id="inv-now"></div>
+  </div>
+</div>
+
+<div class="main-grid">
+  <section class="panel chart-panel" aria-label="Earnings chart">
+    <div class="panel-head">
+      <h2 id="chart-title">Earnings Over Time</h2>
+      <div class="legend" id="chart-legend" role="group" aria-label="Toggle chart series"></div>
+    </div>
+    <div class="chart-wrap"><canvas id="chart" role="img" aria-label="Line chart of earnings over time in compact units"></canvas></div>
+  </section>
+
+  <div class="stats-col">
+    <section class="panel" aria-label="Projections">
+      <div class="panel-head">
+        <h2>Projections</h2>
+        <span class="h2-info" title="Based on current net/hour" aria-hidden="true">i</span>
+      </div>
+      <div class="proj-row big"><span class="k">Next 7 hours <span class="proj-est" title="Based on current net/hour">EST</span></span><span class="v" id="p-7h">–</span></div>
+      <div class="proj-row"><span class="k">Next 24 hours</span><span class="v" id="p-24h">–</span></div>
+      <div class="proj-row"><span class="k">Next 1 week</span><span class="v" id="p-1w">–</span></div>
+      <div class="proj-row" style="border-bottom:none;">
+        <span class="k"><svg class="k-ic" viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="4" width="9" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5 4V3a2 2 0 014 0v1" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>Inventory Value</span>
+        <span class="v" id="inv-total" style="color:var(--gold);text-shadow:0 0 14px rgba(255,215,122,0.3);">–</span>
+      </div>
+    </section>
+
+    <section class="panel" id="inventory-panel" aria-label="Inventory">
+      <div class="panel-head">
+        <h2>Inventory</h2>
+        <span class="refresh-ring" title="Refreshes every 120 seconds" aria-hidden="true"></span>
+      </div>
+      <div class="stat-row"><span class="k">Current Market Value</span><span class="v" id="inv-cur">–</span></div>
+      <div class="stat-row"><span class="k">Change Since Last Check</span><span class="v" id="inv-chg">–</span></div>
+      <div class="stat-row" id="inv-next-row"><span class="k">Next Check In</span><span class="v" id="inv-next">–</span></div>
+      <div class="xbar refresh" style="margin-top:14px;" title="Refreshes every 120 seconds" role="img" aria-label="Inventory refresh progress, loops every 120 seconds"><span class="fill"></span></div>
+      <div class="refresh-note">refreshes every 120s</div>
+    </section>
+  </div>
+</div>
+</div>
+
+<div class="bottom-strip">
+  <section class="panel cmd-table" aria-label="Commands">
+    <div class="panel-head">
+      <h2>Commands</h2>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>Command</th><th>Sent</th></tr>
+        </thead>
+        <tbody id="cmd-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="bottom-col">
+    <section class="panel" id="last-action-panel" aria-label="Last action">
+      <div class="panel-head"><h2>Last Action</h2></div>
+      <div id="last-action"><span class="status-light" aria-hidden="true"></span><span id="last-action-text">–</span></div>
+    </section>
+    <section class="panel" id="feed-panel" aria-label="Recent bot text">
+      <div class="panel-head"><h2>Recent Bot Text</h2></div>
+      <div id="feed"></div>
+    </section>
+    <section class="panel" aria-label="Totals">
+      <div class="panel-head"><h2>Totals</h2></div>
+      <div class="stat-row">
+        <span class="k"><svg class="k-ic" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 3.5h9M2.5 7h9M2.5 10.5h5.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Commands Sent</span>
+        <span class="v" id="cmds-sent">–</span>
+      </div>
+      <div class="stat-row">
+        <span class="k"><svg class="k-ic" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 4.4v5.2M5.3 5.8h3.4M5.3 8.2h3.4" stroke="currentColor" stroke-width="1"/></svg>Cash / hour</span>
+        <span class="v" id="r-cash-hr">–</span>
+      </div>
+      <div class="stat-row">
+        <span class="k"><svg class="k-ic" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 10.5l3.5-4.5 2.5 2.5 4-5.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>Net / hour</span>
+        <span class="v" id="r-total-hr">–</span>
+      </div>
+    </section>
+  </div>
+</div>
+</div>
+
+<script>
+let chart = null;
+let activeView = "combined";
+let knownOptions = [];
+let lastPointMin = -1;
+let lastActionText = "";
+
+// Animated number counters: tween from previous to new value, per view.
+// An optional prefix (+/−) is baked into the animation, never re-prepended.
+const counters = {};
+const COMPACT_IDS = { "total-earned": 1, "cash-earned": 1, "item-gain": 1, "inv-cur": 1, "inv-chg": 1 };
+function setCounter(id, value, prefix) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const target = (value === null || value === undefined) ? null : Number(value);
+  const key = id + "|" + activeView;
+  const prev = counters[key] === undefined ? 0 : counters[key];
+  const pre = prefix || "";
+  const compact = COMPACT_IDS[id];
+  const show = (n) => pre + (compact ? fmtCoins(n) : fmt(n));
+  if (target === null) { el.textContent = "N/A"; return; }
+  counters[key] = target;
+  el.title = pre + fmt(target);
+  if (prev === target) {
+    if (el.textContent === "–") el.textContent = show(target);
+    return;
+  }
+  const start = performance.now();
+  const dur = 600;
+  function frame(t) {
+    const p = Math.min(1, (t - start) / dur);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = show(Math.round(prev + (target - prev) * eased));
+    if (p < 1) requestAnimationFrame(frame);
+    else {
+      el.textContent = show(target);
+      if (target !== prev) {
+        el.classList.remove("bump");
+        void el.offsetWidth;
+        el.classList.add("bump");
+      }
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+function fmt(n) {
+  if (n === null || n === undefined) return "N/A";
+  return Number(n).toLocaleString("en-US");
+}
+function fmtCoins(n) {
+  if (n === null || n === undefined) return "N/A";
+  n = Number(n);
+  const abs = Math.abs(n);
+  const sign = n < 0 ? "−" : "";
+  if (abs >= 1e12) return sign + (abs / 1e12).toFixed(2) + "T";
+  if (abs >= 1e9) return sign + (abs / 1e9).toFixed(2) + "B";
+  if (abs >= 1e6) return sign + (abs / 1e6).toFixed(2) + "M";
+  if (abs >= 1e3) return sign + (abs / 1e3).toFixed(1) + "k";
+  return n.toLocaleString("en-US");
+}
+function fmtUptime(s) {
+  s = Math.floor(s);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+}
+function setChange(el, v) {
+  if (v === null || v === undefined || v === 0) { el.textContent = ""; el.className = "sub"; el.title = ""; return; }
+  el.textContent = (v > 0 ? "+" : "−") + fmtCoins(Math.abs(v)) + " since last /inventory";
+  el.title = (v > 0 ? "+" : "−") + fmt(Math.abs(v));
+  el.className = "sub " + (v > 0 ? "pos" : "neg");
+}
+
+// Line colors: cyan = net, violet = cash, gold = items (doaor stats accents)
+const LINE = { net: "#00ffee", cash: "#9ba5ff", items: "#ffd77a" };
+const ACCOUNT_COLORS = ["#00ffee", "#9ba5ff", "#ffd77a", "#ff7a8a", "#c084fc", "#2dd4bf", "#a3e635"];
+
+function buildChart() {
+  const ctx = document.getElementById("chart").getContext("2d");
+
+  // Draw-only plugins: shaded negative zone + emphasized zero line + crosshair.
+  const REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const zeroBaseline = {
+    id: "zeroBaseline",
+    beforeDatasetsDraw(chart) {
+      const area = chart.chartArea, y = chart.scales.y;
+      if (!area) return;
+      const zero = y.getPixelForValue(0);
+      if (!isFinite(zero) || zero <= area.top + 1 || zero >= area.bottom - 1) return;
+      const c = chart.ctx;
+      c.save();
+      c.fillStyle = "rgba(255, 122, 138, 0.045)";
+      c.fillRect(area.left, zero, area.right - area.left, area.bottom - zero);
+      c.beginPath();
+      c.setLineDash([4, 5]);
+      c.strokeStyle = "rgba(255, 122, 138, 0.4)";
+      c.lineWidth = 1;
+      c.moveTo(area.left, zero);
+      c.lineTo(area.right, zero);
+      c.stroke();
+      c.restore();
+    },
+  };
+  const crosshair = {
+    id: "crosshair",
+    afterDatasetsDraw(chart) {
+      const active = chart.tooltip && chart.tooltip.getActiveElements && chart.tooltip.getActiveElements();
+      if (!active || !active.length) return;
+      const x = active[0].element.x, area = chart.chartArea;
+      if (!area || x == null) return;
+      const c = chart.ctx;
+      c.save();
+      c.setLineDash([4, 7]);
+      c.strokeStyle = "rgba(255, 255, 255, 0.22)";
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(x, area.top);
+      c.lineTo(x, area.bottom);
+      c.stroke();
+      c.restore();
+    },
+  };
+
+  const base = {
+    type: "line",
+    data: { datasets: [] },
+    plugins: [zeroBaseline, crosshair],
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: REDUCED ? false : { duration: 1100, easing: "easeOutQuart" },
+      interaction: { mode: "index", intersect: false },
+      elements: {
+        line: { borderWidth: 2.5, cubicInterpolationMode: "monotone", borderJoinStyle: "round", borderCapStyle: "round" },
+        point: { radius: 0, hitRadius: 14, hoverRadius: 4, hoverBorderWidth: 2, hoverBackgroundColor: "#050708" },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: "rgba(6, 9, 10, 0.82)",
+          borderColor: "rgba(255, 255, 255, 0.18)",
+          borderWidth: 1,
+          titleColor: "#aeb5b8",
+          titleFont: { family: "Montserrat", weight: "500", size: 11 },
+          bodyColor: "#d6dadd",
+          bodyFont: { family: "Montserrat", weight: "500", size: 12 },
+          padding: 14,
+          boxPadding: 6,
+          cornerRadius: 4,
+          displayColors: true,
+          usePointStyle: true,
+          callbacks: {
+            title: (items) => "Minute " + items[0].parsed.x.toFixed(1),
+            label: (c) => ` ${c.dataset.label}: ${fmt(c.parsed.y)}`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          type: "linear",
+          bounds: "data",
+          title: {
+            display: true, text: "MINUTES", color: "#81898d",
+            font: { family: "Montserrat", size: 10, weight: "500" },
+          },
+          ticks: {
+            color: "#81898d",
+            font: { family: "Montserrat", size: 11, weight: "400" },
+            maxRotation: 0,
+            callback: (v) => Math.round(v) + "m",
+            padding: 8,
+          },
+          grid: { display: false },
+          border: { color: "rgba(255, 255, 255, 0.18)" },
+        },
+        y: {
+          ticks: {
+            color: "#81898d",
+            font: { family: "Montserrat", size: 11, weight: "400" },
+            callback: (v) => fmtCoins(v),
+            padding: 8,
+            maxTicksLimit: 7,
+          },
+          grid: { display: true, color: "rgba(255, 255, 255, 0.06)", lineWidth: 1 },
+          border: { display: false },
+        },
+      },
+    },
+  };
+
+  chart = new Chart(ctx, base);
+}
+
+function renderChart(history, accountHistories, isFreshView) {
+  if (!chart) return;
+  // Per-account tabs: Net + Cash + Items. All Accounts tab: Net + one line per account.
+  const isCombined = activeView === "combined";
+  const datasets = isCombined
+    ? [
+        { label: "Net", data: history.map((p) => ({ x: p.min, y: p.net })), borderColor: LINE.net, backgroundColor: fillFor("0, 255, 238"), fill: true },
+      ]
+    : [
+        { label: "Net", data: history.map((p) => ({ x: p.min, y: p.net })), borderColor: LINE.net, backgroundColor: fillFor("0, 255, 238"), fill: true },
+        { label: "Cash", data: history.map((p) => ({ x: p.min, y: p.cash })), borderColor: LINE.cash, backgroundColor: fillFor("155, 165, 255"), fill: true },
+        { label: "Items", data: history.map((p) => ({ x: p.min, y: p.items })), borderColor: LINE.items, backgroundColor: fillFor("255, 215, 122"), fill: true },
+      ];
+  if (isCombined && accountHistories) {
+    accountHistories.forEach((ah, i) => {
+      datasets.push({
+        label: ah.name,
+        data: ah.history.map((p) => ({ x: p.min, y: p.net })),
+        borderColor: ACCOUNT_COLORS[i % ACCOUNT_COLORS.length],
+        borderWidth: 1.5,
+        borderDash: [6, 4],
+        fill: false,
+        pointRadius: 0,
+      });
+    });
+  }
+  chart.data.datasets = datasets;
+  chart.update(isFreshView ? undefined : "none");
+}
+
+function fillFor(rgb) {
+  const ctx = document.getElementById("chart").getContext("2d");
+  const h = ctx.canvas.height || 320;
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, `rgba(${rgb}, 0.16)`);
+  g.addColorStop(0.6, `rgba(${rgb}, 0.04)`);
+  g.addColorStop(1, `rgba(${rgb}, 0)`);
+  return g;
+}
+
+function renderSelect(accounts) {
+  const sel = document.getElementById("account-select");
+  const names = accounts.map((a) => a.account);
+  const wanted = ["combined", ...names];
+  if (JSON.stringify(wanted) === JSON.stringify(knownOptions)) return;
+  knownOptions = wanted;
+
+  let html = `<option value="combined">All Accounts (${accounts.length})</option>`;
+  for (const a of accounts) {
+    html += `<option value="${a.account}">${a.account} · ${fmtCoins(a.totals.total_earned)}</option>`;
+  }
+  sel.innerHTML = html;
+  sel.value = wanted.includes(activeView) ? activeView : "combined";
+  sel.onchange = () => {
+    activeView = sel.value;
+    lastPointMin = -1;
+    document.getElementById("chart-title").textContent =
+      activeView === "combined" ? "Earnings Over Time" : `Earnings Over Time · ${activeView}`;
+    poll();
+  };
+  if (!wanted.includes(activeView)) activeView = "combined";
+}
+
+function pickView(data) {
+  return activeView === "combined" ? data : (data.accounts || []).find((a) => a.account === activeView) || data;
+}
+
+function render(data) {
+  if (data.status !== "ok") {
+    document.getElementById("status").textContent = "bot starting...";
+    return;
+  }
+  document.getElementById("status").textContent = "";
+  renderSelect(data.accounts || []);
+  const view = pickView(data);
+
+  document.getElementById("uptime").textContent = fmtUptime(view.uptime_seconds);
+
+  const t = view.totals;
+  setCounter("total-earned", t.total_earned);
+  setCounter("cash-earned", t.coins_earned);
+  setCounter("item-gain", t.item_value_gained ?? 0);
+  setChange(document.getElementById("inv-change"), view.inventory.last_change);
+  document.getElementById("inv-now").textContent =
+    view.inventory.current ? "Inventory now " + fmt(view.inventory.current) : "waiting for /inventory";
+
+  // Projections: 7h, 24h, 1 week from the net/hour rate
+  const netHr = view.rates.total_per_hr || 0;
+  document.getElementById("p-7h").textContent = fmtCoins(netHr * 7);
+  document.getElementById("p-24h").textContent = fmtCoins(netHr * 24);
+  document.getElementById("p-1w").textContent = fmtCoins(netHr * 168);
+
+  setCounter("inv-cur", view.inventory.current);
+  const chgEl = document.getElementById("inv-chg");
+  if (view.inventory.last_change === null || view.inventory.last_change === undefined) {
+    chgEl.textContent = "N/A";
+    chgEl.className = "v";
+  } else {
+    const v = view.inventory.last_change;
+    setCounter("inv-chg", Math.abs(v), v >= 0 ? "+" : "−");
+    chgEl.className = "v " + (v >= 0 ? "pos" : "neg");
+  }
+  const nxt = view.inventory.next_check_in;
+  const nxtEl = document.getElementById("inv-next");
+  const nxtRow = document.getElementById("inv-next-row");
+  if (nxtEl) {
+    if (nxtRow) nxtRow.style.display = (activeView === "combined") ? "none" : "flex";
+    if (activeView !== "combined") nxtEl.textContent = (nxt === null || nxt === undefined) ? "–" : nxt + "s";
+  }
+
+  setCounter("cmds-sent", t.commands_sent);
+  document.getElementById("r-cash-hr").textContent = fmtCoins(view.rates.cash_per_hr);
+  document.getElementById("r-total-hr").textContent = fmtCoins(view.rates.total_per_hr);
+  document.getElementById("cash-hr").textContent = fmtCoins(view.rates.cash_per_hr) + " / hour";
+  // Always-visible inventory total (presentation duplicate of inventory.current)
+  document.getElementById("inv-total").textContent = fmtCoins(view.inventory.current ?? 0);
+
+  const cmds = view.commands || [];
+  const rows = cmds.map((c) => `<tr>
+      <td class="cmd-cell">${c.command}</td>
+      <td class="num"><span class="pill">${fmt(c.sent_count)}</span></td>
+    </tr>`);
+  document.getElementById("cmd-rows").innerHTML = rows.join("") || "<tr><td colspan='2' style='color:var(--muted)'>no commands yet</td></tr>";
+
+  const laText = document.getElementById("last-action-text");
+  const laEl = document.getElementById("last-action");
+  if (view.last_action !== lastActionText) {
+    laEl.classList.remove("flash");
+    void laEl.offsetWidth;
+    laText.textContent = view.last_action;
+    laEl.classList.add("flash");
+    lastActionText = view.last_action;
+  }
+
+  const feedPanel = document.getElementById("feed-panel");
+  if (feedPanel) feedPanel.style.display = (activeView === "combined") ? "none" : "flex";
+  // All Accounts view: hide Last Action and Inventory (repeating per-account info)
+  const lastActionPanel = document.getElementById("last-action-panel");
+  if (lastActionPanel) lastActionPanel.style.display = (activeView === "combined") ? "none" : "flex";
+  const inventoryPanel = document.getElementById("inventory-panel");
+  if (inventoryPanel) inventoryPanel.style.display = (activeView === "combined") ? "none" : "flex";
+  const feed = (view.recent_lines || []).map((l) => `<div>${l}</div>`).join("");
+  document.getElementById("feed").innerHTML = feed || "<div>waiting for bot messages...</div>";
+
+  // Items collected data is processed but not rendered (card removed by request).
+  const items = view.items_collected || {};
+  const sorted = Object.entries(items).sort((a, b) => b[1] - a[1]);
+  void sorted;
+
+  const history = view.history || [];
+  let accountHistories = null;
+  if (activeView === "combined") {
+    accountHistories = (data.accounts || []).map((a) => ({ name: a.account, history: a.history || [] }));
+  }
+  if (history.length) {
+    const lastMin = history[history.length - 1].min;
+    if (lastMin !== lastPointMin) {
+      renderChart(history, accountHistories, lastPointMin === -1);
+      lastPointMin = lastMin;
+    }
+  }
+}
+
+async function poll() {
+  try {
+    const res = await fetch("/stats");
+    render(await res.json());
+  } catch (e) {
+    document.getElementById("status").textContent = "connection lost — retrying";
+  }
+}
+
+buildChart();
+poll();
+setInterval(poll, 2000);
+
+/* ================= PRESENTATION LAYER ONLY =================
+   Observes DOM the app code has already rendered and adds purely visual
+   decorations. No data, polling, state, or logic above is modified. */
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const UNITS = { k: 1e3, K: 1e3, M: 1e6, B: 1e9, T: 1e12 };
+  let decorating = false;
+
+  function parseCompact(s) {
+    s = String(s).replace(/,/g, "").replace("−", "-").trim();
+    const m = s.match(/(-?[\d.]+)\s*([kKMBT])/);
+    if (m) return parseFloat(m[1]) * UNITS[m[2]];
+    const n = parseFloat(s);
+    return isNaN(n) ? null : n;
+  }
+
+  function decorateCmdTable() {
+    const tbody = $("cmd-rows");
+    if (!tbody) return;
+    const rows = Array.from(tbody.querySelectorAll("tr"));
+    const cells = rows.map((r) => r.lastElementChild).filter(Boolean);
+    let max = 0;
+    const nums = cells.map((c) => {
+      const pill = c && c.querySelector(".pill");
+      if (!pill) return null;
+      const n = parseFloat((pill.textContent || "").replace(/,/g, ""));
+      if (isNaN(n)) return null;
+      max = Math.max(max, n);
+      return n;
+    });
+    rows.forEach((r, i) => {
+      const c = cells[i];
+      if (!c || nums[i] === null) return;
+      // Decorative "/" prefix only on bare command names (no leading / or pls).
+      const cmd = r.firstElementChild;
+      if (cmd) {
+        const t = (cmd.textContent || "").trim();
+        const bare = !/^[/]/.test(t) && !/^pls\b/i.test(t);
+        cmd.parentElement.classList.toggle("bare-cmd", bare);
+      }
+      if (!c.querySelector(":scope > .cmd-bar-wrap")) {
+        const w = document.createElement("span");
+        w.className = "cmd-bar-wrap";
+        w.innerHTML = '<span class="fill"></span>';
+        c.appendChild(w);
+      }
+      const fill = c.querySelector(".cmd-bar-wrap .fill");
+      if (fill) fill.style.width = max > 0 ? (nums[i] / max * 100).toFixed(1) + "%" : "0%";
+    });
+  }
+
+  function decorateProjections() {
+    const ids = ["p-7h", "p-24h", "p-1w"];
+    const vals = ids.map((id) => {
+      const el = $(id);
+      return el ? parseCompact(el.textContent) : null;
+    });
+    const max = Math.max(1, ...vals.map((v) => (v == null ? 0 : Math.abs(v))));
+    ids.forEach((id, i) => {
+      const fill = document.querySelector(`[data-bar="${id}"]`);
+      if (!fill || vals[i] == null) return;
+      fill.style.width = (Math.abs(vals[i]) / max * 100).toFixed(1) + "%";
+    });
+  }
+
+  function decorateInvNow() {
+    const el = $("inv-now");
+    if (!el) return;
+    const m = (el.textContent || "").match(/^Inventory now ([\d,]+)$/);
+    if (!m) return;
+    const n = parseFloat(m[1].replace(/,/g, ""));
+    if (isNaN(n)) return;
+    const compact = "Inventory now " + fmtCoins(n);
+    if (el.textContent !== compact) {
+      el.textContent = compact;
+      el.title = fmt(n);
+    }
+  }
+
+  function decorateLastAction() {
+    const el = $("last-action");
+    if (!el) return;
+    const t = (el.textContent || "").toLowerCase();
+    const idle = !t.trim() || t === "–" || t.indexOf("not running") !== -1 || t.indexOf("idle") !== -1;
+    el.dataset.state = idle ? "idle" : "running";
+  }
+
+  function decorateStatus() {
+    const el = $("status");
+    if (!el) return;
+    const t = (el.textContent || "").trim();
+    el.dataset.state = !t ? "" : (t.indexOf("connection") !== -1 ? "error" : "starting");
+  }
+
+  // Legend pills: built from the chart's existing datasets; clicking toggles
+  // dataset visibility through the public Chart.js API (config-level only).
+  let legendSig = null;
+  function decorateLegend() {
+    const host = $("chart-legend");
+    if (!host || !chart || !chart.data.datasets) return;
+    const ds = chart.data.datasets;
+    const sig = ds.map((d) => d.label).join("¦");
+    if (sig === legendSig) return;
+    legendSig = sig;
+    host.innerHTML = "";
+    ds.forEach((d, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "legend-pill" + (chart.isDatasetVisible(i) ? "" : " dim");
+      b.setAttribute("aria-pressed", String(chart.isDatasetVisible(i)));
+      const sw = document.createElement("span");
+      sw.className = "legend-swatch";
+      sw.style.background = d.borderColor || "#fff";
+      const tx = document.createElement("span");
+      tx.textContent = d.label;
+      b.append(sw, tx);
+      b.addEventListener("click", () => {
+        const vis = chart.isDatasetVisible(i);
+        chart.setDatasetVisibility(i, !vis);
+        chart.update("none");
+        b.classList.toggle("dim", vis);
+        b.setAttribute("aria-pressed", String(!vis));
+      });
+      host.appendChild(b);
+    });
+  }
+
+  // Coalesce observer callbacks into one decorated pass per render cycle.
+  // setTimeout (not rAF): rAF is throttled to never in hidden/background tabs.
+  const pending = new Set();
+  let scheduled = false;
+  function runSoon(fn) {
+    pending.add(fn);
+    if (scheduled) return;
+    scheduled = true;
+    setTimeout(() => {
+      scheduled = false;
+      const fns = Array.from(pending);
+      pending.clear();
+      decorating = true;
+      fns.forEach((f) => f());
+      decorating = false;
+    }, 0);
+  }
+  function observe(el, fn) {
+    if (!el) return;
+    new MutationObserver(() => { if (!decorating) runSoon(fn); })
+      .observe(el, { childList: true, characterData: true, subtree: true });
+  }
+
+  observe($("cmd-rows"), decorateCmdTable);
+  observe($("last-action"), decorateLastAction);
+  observe($("inv-now"), decorateInvNow);
+  observe($("status"), decorateStatus);
+  ["p-7h", "p-24h", "p-1w"].forEach((id) => observe($(id), decorateProjections));
+
+  // Chart datasets change without DOM mutations; refreshed on a short timer.
+  setInterval(() => {
+    if (decorating) return;
+    decorateLegend();
+  }, 1200);
+
+  // Custom dropdown: mirrors the hidden native select (original view logic
+  // untouched — renderSelect still drives it, we render its state and
+  // forward clicks back through sel.value + dispatching change).
+  const shell = $("select-shell");
+  const trigger = $("dd-trigger");
+  const menu = $("dd-menu");
+  const ddDot = $("dd-dot");
+  const ddLabel = $("dd-label");
+  let ddRefreshTimer = null;
+
+  function accountColor(idx) {
+    // combined = cyan; accounts follow the chart series colors
+    return idx <= 0 ? "#00ffee" : ACCOUNT_COLORS[(idx - 1) % ACCOUNT_COLORS.length];
+  }
+
+  function syncDropdown() {
+    const sel = $("account-select");
+    if (!sel || !menu) return;
+    const opts = Array.from(sel.options);
+    if (!opts.length) return;
+    // rebuild menu only when the option set changed
+    const sig = opts.map((o) => o.value + "|" + o.textContent).join("¦") + "#" + sel.value;
+    if (menu.dataset.sig !== sig) {
+      menu.dataset.sig = sig;
+      menu.innerHTML = "";
+      opts.forEach((o, i) => {
+        const item = document.createElement("div");
+        item.className = "dd-item" + (o.selected ? " selected" : "");
+        item.setAttribute("role", "option");
+        item.setAttribute("aria-selected", String(o.selected));
+        const dot = document.createElement("span");
+        dot.className = "dd-dot";
+        const name = document.createElement("span");
+        name.textContent = o.value === "combined" ? o.textContent : o.value;
+        const val = document.createElement("span");
+        val.className = "dd-val";
+        if (o.value !== "combined") {
+          const parts = (o.textContent || "").split("·");
+          val.textContent = parts.length > 1 ? parts[1].trim() : "";
+        } else {
+          val.textContent = opts.length - 1 + " account" + (opts.length - 1 === 1 ? "" : "s");
+        }
+        item.append(dot, name, val);
+        item.addEventListener("click", () => {
+          sel.value = o.value;
+          sel.dispatchEvent(new Event("change"));
+          closeDropdown();
+          syncDropdown();
+        });
+        menu.appendChild(item);
+      });
+    }
+    // sync trigger label + dot with the current selection
+    const selIdx = sel.selectedIndex;
+    const selOpt = opts[selIdx];
+    if (selOpt) {
+      ddLabel.textContent = selOpt.value === "combined" ? selOpt.textContent : selOpt.value;
+      const c = accountColor(selIdx);
+      ddDot.style.background = c;
+      ddDot.style.boxShadow = "0 0 10px " + c + "66";
+    }
+  }
+
+  function openDropdown() {
+    shell.classList.add("open");
+    trigger.setAttribute("aria-expanded", "true");
+    // restart stagger animation
+    menu.querySelectorAll(".dd-item").forEach((it, i) => {
+      it.style.animationDelay = (0.03 * i) + "s";
+    });
+  }
+  function closeDropdown() {
+    shell.classList.remove("open");
+    trigger.setAttribute("aria-expanded", "false");
+  }
+  if (trigger && shell) {
+    trigger.addEventListener("click", (e) => {
+      e.stopPropagation();
+      shell.classList.contains("open") ? closeDropdown() : (syncDropdown(), openDropdown());
+    });
+    document.addEventListener("click", (e) => {
+      if (!shell.contains(e.target)) closeDropdown();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeDropdown();
+    });
+    // keep the trigger in sync while polls update the option list
+    ddRefreshTimer = setInterval(syncDropdown, 1200);
+    syncDropdown();
+  }
+
+  [decorateCmdTable, decorateProjections, decorateInvNow,
+   decorateLastAction, decorateStatus, decorateLegend].forEach((f) => f());
+})();
+</script>
+</body>
+</html>

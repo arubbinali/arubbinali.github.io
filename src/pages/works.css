@@ -23,7 +23,9 @@
 .stage .demo-app:not(.demo-mathlab) { background: none; }
 @keyframes stageIn { from { opacity: 0; transform: translateY(14px); } }
 .stage.is-site { aspect-ratio: 16 / 10; }
-.stage.is-site iframe { background: #fff; border: 0; display: block; height: calc(100% / var(--fit, 1)); pointer-events: none; transform: scale(var(--fit, 1)); transform-origin: 0 0; width: calc(100% / var(--fit, 1)); }
+.stage-window { aspect-ratio: 16 / 9; overflow: hidden; }
+:is(.stage.is-site, .stage-window) iframe { background: #000; border: 0; display: block; height: calc(100% / var(--fit, 1)); transform: scale(var(--fit, 1)); transform-origin: 0 0; width: calc(100% / var(--fit, 1)); }
+.stage.is-site iframe { background: #fff; pointer-events: none; }
 .stage.is-site[data-live] { border-color: var(--accent); }
 .stage.is-site[data-live] iframe { pointer-events: auto; }
 
@@ -40,6 +42,22 @@
 .part-pair h3 { font-size: 1.22rem; }
 .part-pair p { color: var(--ink-soft); margin: 12px 0 22px; }
 .part > .pills { margin-top: 44px; }
+
+/* A project with several scripts in it, sorted by what they are for. */
+.part > header + .part-text { margin-top: 0; }
+.part-group { border-top: 1px solid var(--rule); margin-top: 56px; padding-top: 40px; scroll-margin-top: calc(var(--land) - 22px); }
+.part .part-group h3 { font-size: clamp(1.4rem, 2.2vw, 1.95rem); line-height: 1.2; }
+.part-group > header p { color: var(--ink-soft); margin-top: .7rem; max-width: 62ch; }
+.part-scripts { display: grid; gap: 58px clamp(28px, 3vw, 48px); grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 38px; }
+.part-scripts > section { min-width: 0; }
+.part-scripts > :not([data-sim]) { grid-column: 1 / -1; }
+.part-scripts > [data-sim] { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
+.part-scripts h4 { font-size: 1.22rem; font-weight: 600; letter-spacing: -.01em; line-height: 1.35; margin: 0; }
+.part-scripts > section > header { margin-bottom: 18px; }
+.part-scripts > section > header p { color: var(--ink-dim); font-size: .95rem; font-weight: 500; }
+.part-scripts > [data-sim] .prose { margin-bottom: 22px; }
+.part-scripts > [data-sim] .stage { display: grid; }
+@media (max-width: 1100px) { .part-scripts { grid-template-columns: minmax(0, 1fr); } }
 
 /* The videos from back then. */
 .recordings { margin-top: 52px; }
@@ -144,8 +162,9 @@
   .recording-picture svg { height: 14px; width: 14px; }
   .stage { border-radius: 12px; }
   .stage-start { background: none; border-top: 1px solid var(--rule); padding: 14px; position: static; }
-  .stage.is-site { aspect-ratio: auto; }
-  .stage.is-site iframe { height: 118vw; max-height: 560px; transform: none; width: 100%; }
+  .stage.is-site, .stage-window { aspect-ratio: auto; }
+  :is(.stage.is-site, .stage-window) iframe { height: 118vw; max-height: 560px; transform: none; width: 100%; }
+  .stage-window iframe { height: 160vw; max-height: 70svh; }
   .file > summary { gap: 3px 16px; grid-template: "name sign" auto "kind sign" auto / minmax(0, 1fr) 13px; padding: 14px 0; }
   .file > summary > strong { grid-area: name; }
   .file > summary > span { grid-area: kind; }

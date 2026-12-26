@@ -20,7 +20,7 @@ const SITE = "https://doaor.com";
 const ROUTES = [
   ["index.html", "/", "doaor | Arub bin Ali", "The portfolio of Arub bin Ali, a Software Engineering student at Monash University Malaysia. Projects, docs, certifications and software."],
   ["works/index.html", "/works/", "My Works | doaor", "Projects, docs, certifications and learning sources by Arub bin Ali."],
-  ["works/projects.html", "/works/projects.html", "Projects | doaor", "Software projects by Arub bin Ali: Python GUI apps, a MySQL query visualizer, a school website revamp and more."],
+  ["works/projects.html", "/works/projects.html", "Projects | doaor", "Software projects by Arub bin Ali: a MySQL query visualizer, Python apps, a school website revamp, Discord bot scripts and more."],
   ["works/docs.html", "/works/docs.html", "Docs | doaor", "Source code and technical documentation for Arub bin Ali's projects and certifications."],
   ["works/certifications.html", "/works/certifications.html", "Certifications | doaor", "IBM AI Developer, PCAP, PCEP and Linux Unhatched certifications held by Arub bin Ali."],
   ["works/learningsources.html", "/works/learningsources.html", "Learning Sources | doaor", "The languages, platforms and tools that shaped how Arub bin Ali builds."],

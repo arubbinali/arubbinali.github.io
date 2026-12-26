@@ -4,8 +4,9 @@ import "./demos.css";
 
 const DEMOS = {
   inheritance: { load: lazy(() => import("./InheritanceDemo")), label: "Run it in your browser", hint: "Downloads Python the first time, so give it a few seconds." },
-  mathlab: { load: lazy(() => import("./MathLabDemo")), label: "Try it in your browser", hint: "Opens instantly, works on phones too." },
+  mathlab: { load: lazy(() => import("./MathLabDemo")), label: "Try it in your browser", hint: "Opens instantly, works on phones too.", asTaken: true },
   mysql: { load: lazy(() => import("./SqlDemo")), label: "Try it in your browser", hint: "Comes with two sample databases to query." },
+  dank: { load: lazy(() => import("./DankApp")), label: "Try it in your browser", hint: "The real window, with a pretend bot behind it.", asTaken: true, picture: "/demos/dank.webp" },
 };
 
 const RELEASES = "https://api.github.com/repos/arubbinali/arubbinali.github.io/releases?per_page=20";
@@ -56,14 +57,14 @@ export function DemoClip({ name, label }) {
 // The preview of a project, and the project itself in its place as soon as someone wants to try it.
 export default function ProjectDemo({ id, clip }) {
   const [open, setOpen] = useState(false), stage = useRef(null);
-  const { load: Demo, label, hint } = DEMOS[id];
+  const { load: Demo, label, hint, asTaken, picture } = DEMOS[id];
   const turn = (to) => { setOpen(to); window.requestAnimationFrame(() => stage.current?.querySelector("button")?.focus({ preventScroll: true })); };
   return <div className="stage" ref={stage} data-open={open || undefined}>
     {open ? <>
       <div className="stage-bar"><span>Running in your browser</span><button type="button" onClick={() => turn(false)}><FiX aria-hidden="true" />Close</button></div>
-      <div className={id === "mathlab" ? "as-taken" : "in-colour"}><DemoBoundary><Suspense fallback={<p className="stage-wait" role="status">Opening…</p>}><Demo /></Suspense></DemoBoundary></div>
+      <div className={asTaken ? "as-taken" : "in-colour"}><DemoBoundary><Suspense fallback={<p className="stage-wait" role="status">Opening…</p>}><Demo /></Suspense></DemoBoundary></div>
     </> : <>
-      <DemoClip name={id} label={clip} />
+      {picture ? <img className="demo-clip as-taken" src={picture} alt={clip} width="1600" height="900" loading="lazy" /> : <DemoClip name={id} label={clip} />}
       <div className="stage-start"><button type="button" className="pill" onClick={() => turn(true)}><FiPlay aria-hidden="true" />{label}</button><span>{hint}</span></div>
     </>}
   </div>;

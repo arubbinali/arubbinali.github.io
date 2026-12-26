@@ -1,7 +1,6 @@
 // The pages of this site, as the directory of the main page shows them. Everything comes from
 // the lists the pages themselves use: a new project, certificate or game is in there by itself,
 // and what needs the password has a lock.
-import { PROFILE } from "../terminal/site.mjs";
 import { LOCKED, lockName, lockRoute } from "./locks.mjs";
 import { CERTIFICATIONS, PROJECT_ENTRIES, WORKS_PAGES } from "./works.mjs";
 
@@ -20,10 +19,7 @@ export const lockedPlaces = () => LOCKED.map((id) => ({ id, name: lockName(id), 
 // `games` is what /games/games.json holds.
 export function placesOf(games = []) {
   const works = (key) => ({ id: key, name: worksPage(key).title, line: worksPage(key).summary, route: `/works/${worksPage(key).id}`, parent: "works" });
-  const projects = PROJECT_ENTRIES.map((entry) => {
-    const id = entry.id.split("#")[1];
-    return { id, name: PROFILE.projects.find((project) => project.id === id)?.title || entry.title, short: entry.short, line: entry.summary, route: `/works/${entry.id}`, parent: "projects" };
-  });
+  const projects = PROJECT_ENTRIES.map((entry) => ({ id: entry.id.split("#")[1], name: entry.title, short: entry.short, line: entry.summary, route: `/works/${entry.id}`, parent: "projects" }));
   const certificates = [...CERTIFICATIONS].reverse().map((item) => ({
     id: item.id, name: item.title.split(" – ")[0], short: item.short, line: shorten(item.body), route: `/works/certifications.html#${item.id}`, parent: "certifications",
   }));
