@@ -11,7 +11,7 @@ import { Cosmos } from "./cosmos.js";
 import { wander } from "./nebula.js";
 import { FULL, Particles } from "./particles.js";
 import { Glow, film, target } from "./post.js";
-import { chance, paperAt, paperFibre, paperThere, quietSpots } from "./paper.js";
+import { chance, paperAt, paperFibre, paperThere } from "./paper.js";
 import { CLEAR, FLASH, ease, fronts, shotAt, wound } from "./timeline.js";
 
 const DEG = Math.PI / 180;
@@ -56,7 +56,6 @@ export class LivingScene {
     this.time = 0;
     this.moves = moves;
     this.width = this.height = 0;
-    this.quiet = quietSpots();
     this.turnTo(light);
   }
 
@@ -98,17 +97,15 @@ export class LivingScene {
       const raw = texture(this.main.texture, screenUV).x.toVar(), halo = texture(this.glow.texture, screenUV).x.toVar();
       const ndc = screenUV.mul(2).sub(1), edge = dot(ndc, ndc).toVar();
       const vignette = float(1).sub(edge.mul(0.16));
-      // Calmer along the top and the bottom, where the page has its words.
+      // At home it is calmer along the top and the bottom.
       const y = screenCoordinate.y;
-      const calm = float(1).sub(max(smoothstep(u.bar, u.bar.mul(0.3), y), smoothstep(u.bar, u.bar.mul(0.3), u.screen.y.sub(y))).mul(0.62));
-      const pixel = screenCoordinate.xy, place = screenUV.mul(u.screen), at = place.div(u.dot);
-      const word = vec2(0).toVar();
-      If(u.calm.greaterThan(0), () => { word.assign(this.quiet.at(place, u.dot.mul(46))); });
-      const seen = pow(film(raw.add(halo.mul(u.bloom)).mul(u.exposure).mul(vignette).mul(calm)), 1 / 2.2).mul(word.y.oneMinus()).toVar();
+      const calm = float(1).sub(max(smoothstep(u.bar, u.bar.mul(0.3), y), smoothstep(u.bar, u.bar.mul(0.3), u.screen.y.sub(y))).mul(u.calm));
+      const pixel = screenCoordinate.xy;
+      const seen = pow(film(raw.add(halo.mul(u.bloom)).mul(u.exposure).mul(vignette).mul(calm)), 1 / 2.2).toVar();
       const shown = seen.toVar();
       If(u.light.greaterThan(0).or(u.flash.greaterThan(0)), () => {
         const paper = float(0).toVar();
-        If(u.flash.greaterThan(0), () => { paper.assign(paperAt(around().div(length(u.plane)), at, u, texture(this.cosmos.flare.texture, screenUV).level(0).x, word.x, specks)); });
+        If(u.flash.greaterThan(0), () => { paper.assign(paperAt(around().div(length(u.plane)), pixel.div(u.dot), u, texture(this.cosmos.flare.texture, screenUV).level(0).x, specks)); });
         paper.assign(mix(paper, paper.oneMinus(), u.light)); // light mode is the same picture as a negative
         // The negative: the same light, printed dark on paper. While ink runs over the page it is
         // the plain negative instead, because that is what the ink makes of the dark one.
@@ -155,13 +152,6 @@ export class LivingScene {
     u.threads.value = this.count > 400000 ? 4 : this.count > 200000 ? 3 : 2;
     this.hair = [Math.min(0.3, 0.15 * Math.sqrt(720896 / this.count)), Math.min(0.2, 48000 / this.count)]; // half a stroke: so long that those of one fibre meet, at home and in the spiral
     this.room = 110 * Math.min(4, Math.max(0.5, 262144 / this.count)); // how much one stroke may cover, in pixels
-  }
-
-  // Keeps it quiet behind a word on the page. Its place is in CSS pixels from the middle of
-  // the screen. `lean` is above 0 for paper and below for black, `calm` goes from 0 to 1.
-  keepQuiet(i, { x, y, w, h }, lean, calm) {
-    const { x: across, y: down } = this.u.screen.value, k = down / this.height;
-    this.quiet.set(i, across / 2 + x * k, down / 2 + y * k, w * k, h * k, lean, calm);
   }
 
   // How much of the paper of the flash is there, from 0 to 1. x and y are pixels from the middle.
@@ -286,6 +276,7 @@ export class LivingScene {
     const turned = sway(t), [x, y, near] = wander(t), seen = Math.max(0, Math.min(1, this.sky.value));
     this.cosmos.show(seen, t, [x - turned.yaw * DEG * 0.2, y + turned.tilt * DEG * 0.2, near - 0.09 * (1 - seen)]);
     u.focus.value = shot.distance;
+    u.calm.value = 0.62 * (1 - ease(0.45, 0.85, p));
     const close = ease(0.42, 0.8, p); // in the spiral the strokes lie close together, and fewer and shorter ones will do
     u.hair.value = this.hair[0] + (this.hair[1] - this.hair[0]) * close;
     // On a tall screen the forms are smaller and the grains are not, so each gives less light.

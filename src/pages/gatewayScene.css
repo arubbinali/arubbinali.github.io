@@ -72,9 +72,9 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
 .gateway-page .gateway-stats:not(.is-open) .gateway-stats-panel *::after { transition: none !important; }
 .mg-mode[data-tone="paper"] button { color: var(--tone-ink); }
 .mg-mode[data-tone="paper"] button[aria-pressed="false"] { color: rgb(var(--tone-rgb) / .57); }
-.mg-mode button, .gateway-visit-counters { text-shadow: var(--scene-halo); }
-/* The word Menu is cut off just around its letters, and so would its halo be. */
-.gateway-page .primary-menu .sm-toggle-textWrap { filter: drop-shadow(0 0 3px rgb(var(--ground-rgb) / .8)) drop-shadow(0 0 9px rgb(var(--ground-rgb) / .8)); }
+.mg-mode button, .gateway-visit-counters, .gateway-stats-toggle:not(:hover, :focus-visible) { text-shadow: var(--scene-halo); }
+/* The word Menu is cut off just around its letters, and so would its halo be. And signs have none. */
+.gateway-page :is(.primary-menu .sm-toggle-textWrap, .primary-menu .sm-icon, .theme-toggle svg) { filter: drop-shadow(0 0 3px rgb(var(--ground-rgb))) drop-shadow(0 0 6px rgb(var(--ground-rgb))); }
 .mg-mode[data-tone="paper"] .mg-mode-indicator { background: var(--tone-accent); }
 .mg-mode[data-tone="paper"] button:is(:hover, :focus-visible) { color: var(--tone-accent); }
 /* The menu: closed, it waits beside the screen, where its shadow would fall on the paper.
@@ -97,7 +97,9 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
 .mg-brand-wrap[data-tone="paper"] .mg-brand { color: #0b0a07; }
 .mg-brand-wrap[data-tone="paper"]::before { background: radial-gradient(closest-side, rgba(241, 241, 241, .62), rgba(241, 241, 241, .46) 45%, rgba(241, 241, 241, .16) 75%, transparent); }
 .mg-brand-wrap::before { transition: opacity .3s ease; }
-.mg-index.is-docked .mg-brand-wrap::before { animation: none; opacity: 0; }
+/* At the top the word has the same soft edge as all the others there. It is made of dust, so what
+   has the edge are letters under it that nobody sees. */
+.mg-index.is-docked .mg-brand-wrap::before { animation: none; background: none; color: transparent; content: "doaor"; content: "doaor" / ""; display: grid; font: 600 29px/1 "Montserrat", sans-serif; inset: 0; opacity: 1; place-items: center; text-shadow: var(--scene-halo); }
 [data-tone="paper"] .mg-logos { color: rgba(0, 0, 0, .784); }
 .gateway-visit-counters[data-tone="paper"], .gateway-visit-counters[data-tone="paper"] .gateway-stats-toggle { color: var(--tone-ink); }
 .gateway-visit-counters[data-tone="paper"] .gateway-visit-counter > span { color: rgb(var(--tone-rgb) / .84); }
