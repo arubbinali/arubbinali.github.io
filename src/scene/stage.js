@@ -1,6 +1,6 @@
 // The link between the page and the scene. It knows how far the page is scrolled, starts
 // the scene once the page itself is there, and tells everyone who asks about each frame.
-import { CHAPTERS, LENGTH, SPAN } from "./timeline.js";
+import { CHAPTERS, LENGTH, SPAN, WHITE } from "./timeline.js";
 import { Pace, RUNGS, limitsHere, ratioFor, tryOut } from "./quality.js";
 import { buildFirst } from "../idle.js";
 import { jumpTo } from "../smoothScroll.js";
@@ -89,8 +89,8 @@ export class Stage {
     scene.draw();
   }
 
-  // The dark is back after the flash, and it is time for the directory.
-  get landed() { return this.p > LENGTH - 0.36; }
+  // The directory is there. Its words come out of the light by themselves.
+  get landed() { return this.p > WHITE; }
 
   // To the beginning at once, without the way back being seen.
   restart() {
@@ -105,7 +105,7 @@ export class Stage {
 
   // The words over the scene. Keeps data-tone on each part of the page in step with what is
   // behind it: "dark", or "paper" while the flash is there. `look` says which elements have the
-  // words, if not the marked one.
+  // words, if not the marked one, and `stays` that the flash does not concern them.
   tint(root, parts) {
     const marks = parts.map((part) => ({ look: part.mark, ...part, tone: "", at: null }));
     let fresh = 0; // seconds until the words are looked for again, because they can move
@@ -113,7 +113,7 @@ export class Stage {
       const { width, height } = this.scene;
       for (const m of marks) m.at = null;
       for (const m of marks) {
-        const seen = [...root.querySelectorAll(m.look)].filter((node) => window.getComputedStyle(node).visibility !== "hidden");
+        const seen = m.stays ? [] : [...root.querySelectorAll(m.look)].filter((node) => window.getComputedStyle(node).visibility !== "hidden");
         const boxes = seen.map((node) => node.getBoundingClientRect()).filter((box) => box.width);
         if (!boxes.length) continue;
         const [left, top] = ["left", "top"].map((side) => Math.min(...boxes.map((box) => box[side])));

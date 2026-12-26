@@ -25,7 +25,7 @@ function PlaceList({ places, at, onAt, open }) {
   ];
   const watch = (id) => ({ onPointerEnter: () => onAt(id), onFocus: () => onAt(id), "data-at": id === at || undefined });
   return <div className="place-list" data-pointed={at ? "" : undefined} onPointerLeave={() => onAt(null)} onBlur={() => onAt(null)}>
-    {groups.filter(([, , list]) => list.length).map(([title, head, list], i) => <section key={head?.id || i} style={{ "--i": i }}
+    {groups.filter(([, , list]) => list.length).map(([title, head, list]) => <section key={title}
       data-here={at && (head?.id === at || list.some((place) => place.id === at)) ? "" : undefined}>
       <h3>{head ? <a href={head.route} {...watch(head.id)}>{title}</a> : title}</h3>
       <ul>{list.map((place) => <li key={place.id}><a href={place.route} {...watch(place.id)}>{place.name}{place.locked && <Lock open={open} label={open ? undefined : "locked"} />}</a></li>)}</ul>
@@ -49,7 +49,7 @@ function Way({ places, at, open }) {
 const Rooms = memo(function Rooms({ places }) { return <div className="place-rooms">{places.map(({ id }) => <Way key={id} places={places} at={id} />)}</div>; });
 
 // The second part of the main page: all pages of the site. It lies at the end of the scroll and
-// waits there, out of sight, until the dust has gone. `away` lets it sink out of the way of the
+// waits there, out of sight, until there is only light. `away` lets it sink out of the way of the
 // terminal.
 export default function Directory({ stage, places, away }) {
   const [here, setHere] = useState(false), { open } = useLocks();
@@ -74,7 +74,7 @@ export default function Directory({ stage, places, away }) {
         <PlaceList places={places} at={at} onAt={setAt} open={open} />
         <div className="place-path" aria-hidden="true"><Rooms places={places} /><Way places={places} at={at} open={open} /></div>
       </div>
-      <SiteTree places={places} at={at} onAt={setAt} open={shown} unlocked={open} />
+      <SiteTree places={places} at={at} onAt={setAt} unlocked={open} />
     </div></div>
   </section>;
 }
