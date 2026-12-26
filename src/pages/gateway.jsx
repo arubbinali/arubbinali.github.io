@@ -152,6 +152,8 @@ export default function Gateway() {
 
   return <main className="gateway-page" data-mode={mode} data-scene={kind} data-word={word} data-rest={waits ? (word === "dust" ? "wait" : "come") : undefined}
     ref={page} style={{ "--span": SPANS[kind] }}>
+    {/* The way down to the directory. It comes first: the scene watches how long it is. */}
+    <div className="scene-track" ref={(node) => { stage.track = node; }} />
     {/* One background for both modes: mounted here, never remounted on a switch. */}
     <LivingScene stage={stage} behind={mode === "developer"} />
     <WordOfDust stage={stage} waited={waits} away={asked === "developer"} onStand={wordStands} />
@@ -178,8 +180,6 @@ export default function Gateway() {
     <SceneGuide stage={stage} />
     <VisitCounter />
 
-    {/* The way down, and what is at the end of it. */}
-    <div className="scene-track" ref={(node) => { stage.track = node; }} />
     <Directory stage={stage} places={places} away={asked === "developer"} />
   </main>;
 }
