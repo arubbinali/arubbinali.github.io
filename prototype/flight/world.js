@@ -65,7 +65,7 @@ export class World {
     const z = (i + 0.45) * APART + (chance(i, 61) - 0.5) * 2, a = chance(i, 62) * TURN, lean = 0.2 + chance(i, 63) * 0.4, l = Math.hypot(lean, 1);
     const across = [(Math.cos(a) * lean) / l, (Math.sin(a) * lean) / l, 1 / l], roll = chance(i, 65) * TURN, tilt = Math.cos(roll) * across[0] + Math.sin(roll) * across[1];
     const along = [Math.cos(roll) - across[0] * tilt, Math.sin(roll) - across[1] * tilt, -across[2] * tilt], long = Math.hypot(...along), off = (chance(i, 66) - 0.5) * 0.7, [x, y] = this.centre(z);
-    return [{ at: [x - Math.sin(roll) * off, y + Math.cos(roll) * off, z], across, along: along.map((v) => v / long), much: 0.8 + chance(i, 64) * 0.5 }];
+    return [{ at: [x - Math.sin(roll) * off, y + Math.cos(roll) * off, z], across, along: along.map((v) => v / long), much: 0.75 + chance(i, 64) * 0.35 }];
   }
 }
 
@@ -86,7 +86,7 @@ export function starsOf(seed, many = 9000) {
   for (let i = 0; i < many; i += 1) {
     // Only what can come into view: the way never turns back.
     const x = (chance(i, 1) - 0.5) * 3.4, y = (chance(i, 2) - 0.5) * 2.6, l = Math.hypot(x, y, 1);
-    all.set([x / l, y / l, 1 / l, Math.min(24, 0.022 * (chance(i, 3) + 0.0001) ** -0.88)], i * 4);
+    all.set([x / l, y / l, 1 / l, Math.min(24, 0.034 * (chance(i, 3) + 0.0001) ** -0.88)], i * 4);
   }
   return all;
 }

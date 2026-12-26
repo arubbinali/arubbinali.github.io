@@ -11,13 +11,15 @@ float veil(vec3 p, float foot, float away) {
   for (int i = 0; i < 2; i++) {
     if (veilAcross[i].w <= 0.) continue;
     vec3 n = veilAcross[i].xyz, from = p - veilAt[i].xyz; float off = dot(from, n); if (abs(off) > THICK * 2.) continue;
-    float level = log2(foot * 128.), a = dot(from, veilAlong[i].xyz), b = dot(from, cross(n, veilAlong[i].xyz));
+    float level = log2(foot * 128.), deep = off, a = dot(from, veilAlong[i].xyz), b = dot(from, cross(n, veilAlong[i].xyz));
     vec4 slow = textureLod(bend, p * .19 + .3, 0.) - .5, quick = textureLod(bend, p * .61, 0.) - .5;
-    off += slow.r * .9 + quick.r * .16; b += slow.g * 1.5 + quick.g * .3; a += slow.b * .8;
-    vec3 u = vec3(a * .62, b, off);
-    float cloth = textureLod(rough, u * .5 + .1, max(0., level - 1.)).r * .56 + textureLod(rough, u.yzx * 1.4 + .7, max(0., level + .5)).b * .16 + textureLod(rough, u.zxy * 2.1 + .3, max(0., level + 1.1)).r * .18 + textureLod(rough, p * 5.3, max(0., level + 2.4)).a * .1;
+    off += slow.r * .9 + quick.r * .16; b += slow.g * .5 + quick.g * .1; a += slow.b * .8;
+    // Long along the band and narrow across it, so that the noise makes streaks and never rings. (Bent more
+    // than this, they would close to rings.) And each veil is cut from another piece of it.
+    vec3 u = vec3(a, b, deep * .45) + fract(veilAt[i].z * vec3(.7373, .1719, .6371)) * 16.;
+    float cloth = textureLod(rough, u * vec3(.17, .5, .5), max(0., level - 1.)).r * .56 + textureLod(rough, u.yzx * vec3(1.4, 1.4, .44), max(0., level + .5)).b * .16 + textureLod(rough, u.zxy * vec3(2.9, .8, 2.9), max(0., level + 1.54)).r * .18 + textureLod(rough, p * 5.3, max(0., level + 2.4)).a * .1;
     float torn = abs(b) / .85, ends = abs(a) / 3.2;
-    sum += veilAcross[i].w * smoothstep(.0, .3, cloth - .4 - .16 * torn * torn - .2 * ends * ends) * exp(-off * off / (THICK * THICK) * 7.);
+    sum += veilAcross[i].w * smoothstep(.0, .21, cloth - .42 - .16 * torn * torn - .2 * ends * ends) * exp(-off * off / (THICK * THICK) * 7.);
   }
   return sum * veils * smoothstep(4.2, 1.8, away);
 }
@@ -28,7 +30,7 @@ uniform sampler3D rough, bend, placeClose, placeNear, placeWide, airClose, airNe
 uniform vec4 blockClose, blockNear, blockWide; uniform vec2 closeFrom, nearFrom, wideFrom; uniform vec3 cells;
 uniform vec3 eye, right, up, ahead; uniform vec2 screen, shift; uniform float pixel;
 uniform vec4 cuts; // where the first layer begins and where each of the three ends, in front of the camera
-uniform float growing, leap, widest, inward, dim, weave, tearing, passing, thread, curtains, plain, uneven, nearer, brushed, finest, wisps, hollow, still, haze, catching, dense, rim, skin, body, glow, aura, dark, fibres, grain, relief, stride, reach, inner, enough, longest; uniform vec4 sizes, folds;
+uniform float folded, growing, leap, widest, inward, dim, weave, tearing, passing, thread, curtains, plain, uneven, nearer, brushed, finest, wisps, hollow, still, haze, catching, dense, rim, skin, body, glow, aura, dark, fibres, grain, relief, stride, reach, inner, enough, longest; uniform vec4 sizes, folds;
 layout(location = 0) out vec4 layer0; layout(location = 1) out vec4 layer1; layout(location = 2) out vec4 layer2; // light, what is left of the light from behind, distance
 ${VEIL}
 vec3 starAt[2]; // for the fibres: where the stars are, and how much each counts
@@ -156,13 +158,15 @@ void main() {
         faces = clamp(.12 + large + small * relief, 0., 1.6) * smoothstep(-.75, .15, large);
         // A bright edge needs dust behind it. A thin sheet has none, and is only a wisp.
         outline *= mix(thread, 1., smoothstep(-.12, .14, placeAt(p - from * .3, finer).x));
+        // Nor is it that bright where it is only a fold and the same dust goes on right behind it.
+        outline *= mix(folded, 1., smoothstep(-.01, -.11, placeAt(p + dir * .32, finer).x));
       }
       // Thin gas also gathers in sheets, never whole ones. Where we look along one, it is a bright thread.
       float half1 = h > .1 ? placeAt(p - dir * h * .5, finer).w : gas;
       float torn2 = sin(p.x * 1.1 + 1.7 * sin(p.z * .6 + p.y * .8)) * sin(p.y * 1.3 + 1.9 * sin(p.x * .7 - p.z * .5)) + .4 * sin(p.z * 1.7 + p.x);
       float sheet = curtains * .12 * (h > .1 ? .5 * (edge(gasWas - .56, half1 - .56, .06) + edge(half1 - .56, gas - .56, .06)) : edge(gasWas - .56, gas - .56, .06)) * smoothstep(-.35, .9, torn2) * smoothstep(1., 5., t) * fade;
       float shine = arrives * edge(was, s, w) * rim * outline * faces * own * fade + light * sheet + .5 * (stream + streamWas) * aura + .5 * (mist + mistWas)
-        + d * (body * arrives * phase * own * (.12 * around + .88 * faces) * mix(.45, 1.25, gas) + dark * power * around) + gone * light * phase * .26 * exp(-gone * .35);
+        + d * (body * arrives * phase * own * (.12 * around + .88 * faces) * mix(.45, 1.25, gas) + dark * power * around) + gone * light * phase * .21 * exp(-gone * .35);
       if (shine > 0. || full > 0.) {
         float hold = exp(-full * h), came = left * shine * (full * h > 1e-3 ? (1. - hold) / full : h);
         sum += came; far += vec2(t, 1.) * (came + .3 * left * (1. - hold));
@@ -178,9 +182,9 @@ void main() {
       bool jump = t < end - 1e-4; float to = end; end = cuts[which + 1] * along; left = 1.; sum = 0.; far = vec2(0.);
       if (jump) { t = to; fresh = true; continue; }
     }
-    // Large steps where there is nothing, small ones at the surface.
-    float room = -base - reach;
-    h = room > 0. ? clamp(room * stride + foot * 3., foot * 4., clamp(t * longest, leap, .8)) : clamp(abs(s) * .65, max(foot * (s > 0. ? inward : 1.5), .004 + soft * .035), widest) * (1. + max(float(i) - growing, 0.) * .015);
+    // Large steps where there is nothing, small ones at the surface, and smaller ones right in front of us.
+    float room = -base - reach, near = min(t * .7, 1.);
+    h = room > 0. ? clamp(room * stride + foot * 3., foot * 4., clamp(t * longest, leap * near, .8)) : clamp(abs(s) * .65, max(foot * (s > 0. ? inward : 1.5), (.004 + soft * .035) * near), widest * near) * (1. + max(float(i) - growing, 0.) * .015);
     if (gauze) h = min(h, clamp(t * weave, .045, .16)); else if (t < hung.x) h = min(h, max(hung.x - t, .01)); else if (t < hung.z) h = min(h, max(hung.z - t, .01));
     h = min(room > 0. ? h : h * stagger, max(end - t, 1e-4));
     t += h;

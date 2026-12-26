@@ -7,8 +7,8 @@ export class Graphics {
     if (!gl) throw new Error("WebGL 2 is needed");
     if (!gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float")) throw new Error("No half floats to draw into");
     this.plain = gl.createVertexArray(); gl.bindVertexArray(this.plain);
-    this.later = gl.getExtension("KHR_parallel_shader_compile");
-    this.frames = new Map(); this.named = 0; this.asked = [];
+    this.later = gl.getExtension("KHR_parallel_shader_compile"); this.clock = gl.getExtension("EXT_disjoint_timer_query_webgl2");
+    this.frames = new Map(); this.named = 0; this.asked = []; this.timing = [];
   }
 
   program(fragment, vertex = VERTEX) {
@@ -66,7 +66,13 @@ export class Graphics {
   block(size, format, options) { return this.texture(this.gl.TEXTURE_3D, size, format, options); }
   sheet(w, h, format, options) { return this.texture(this.gl.TEXTURE_2D, [w, h], format, options); }
   pile(w, h, many, format, options) { return this.texture(this.gl.TEXTURE_2D_ARRAY, [w, h, many], format, options); }
-  free(...all) { for (const one of all) if (one) this.gl.deleteTexture(one.id); }
+  free(...all) {
+    for (const one of all) {
+      if (!one) continue;
+      for (const [key, frame] of this.frames) if (key.split(/[.,]/).includes(one.name)) { this.gl.deleteFramebuffer(frame); this.frames.delete(key); }
+      this.gl.deleteTexture(one.id);
+    }
+  }
 
   // Draw into sheets, or into slices of blocks and piles ([block, slice]). No targets: onto the canvas.
   // `where` is the part to draw to: x, y, width, height.
@@ -85,6 +91,17 @@ export class Graphics {
 
   draw() { this.gl.drawArrays(this.gl.TRIANGLES, 0, 3); }
 
+  // How long the graphics chip works on something, in thousandths of a second. The answer comes some
+  // frames later, and not in every browser.
+  timed(work, then) {
+    const { gl, clock } = this;
+    if (!clock || this.timing.length > 6) { work(); return; }
+    const query = gl.createQuery(); gl.beginQuery(clock.TIME_ELAPSED_EXT, query); work(); gl.endQuery(clock.TIME_ELAPSED_EXT); this.timing.push([query, then]);
+  }
+
+  // Waits until everything is drawn. Only for measuring.
+  wait() { const { gl } = this; this.into(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }
+
   // The numbers in a small sheet, at once. The page waits for it.
   read(sheet) { const { gl } = this, [w, h] = sheet.size, numbers = new Float32Array(w * h * 4); this.into([sheet]); gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, numbers); return numbers; }
 
@@ -96,7 +113,11 @@ export class Graphics {
     this.asked.push({ store, numbers, then, sign: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) });
   }
   answers() {
-    const { gl } = this;
+    const { gl, clock } = this;
+    while (this.timing.length && gl.getQueryParameter(this.timing[0][0], gl.QUERY_RESULT_AVAILABLE)) {
+      const [query, then] = this.timing.shift(), took = gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(query);
+      if (!gl.getParameter(clock.GPU_DISJOINT_EXT)) then(took);
+    }
     this.asked = this.asked.filter(({ store, numbers, then, sign }) => {
       if (gl.getSyncParameter(sign, gl.SYNC_STATUS) !== gl.SIGNALED) return true;
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, store); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, numbers); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.deleteBuffer(store); gl.deleteSync(sign); then(numbers);

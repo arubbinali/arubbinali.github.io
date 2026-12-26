@@ -1,5 +1,5 @@
 // The test page: the flight on the full screen, a few controls, and text over it to judge how well it
-// can be read. In the address: ?t=20 (a moment, in seconds), &seed=1, &text=1, &panel=0, &pause=1,
+// can be read. In the address: ?t=20 (a moment, in seconds), &seed=13, &text=1, &panel=0, &pause=1,
 // &sharp=1 (fixed sharpness), &brightness=1, &density=0, &speed=1
 export const page = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Nebula flight (test)</title>
@@ -10,7 +10,7 @@ export const page = `<!doctype html>
 html, body { background: #000; color: var(--ink); font-family: Montserrat, "Helvetica Neue", Arial, sans-serif; margin: 0; }
 #sky { height: 100vh; inset: 0; position: fixed; width: 100vw; }
 #say { bottom: 0; color: rgb(244 245 248 / .7); display: grid; font-size: .95rem; inset: 0; pointer-events: none; place-items: center; position: fixed; }
-#panel { background: rgb(8 8 9 / .72); border: 1px solid rgb(244 245 248 / .14); border-radius: 18px; bottom: 18px; display: grid; font-size: .8rem; font-weight: 500; gap: 10px 22px; grid-template-columns: repeat(3, 172px); left: 18px; padding: 16px 20px; position: fixed; z-index: 3; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+#panel { background: rgb(8 8 9 / .72); border: 1px solid rgb(244 245 248 / .14); border-radius: 18px; bottom: 18px; display: grid; font-size: .8rem; font-weight: 500; gap: 10px 22px; grid-template-columns: repeat(3, 186px); left: 18px; padding: 16px 20px; position: fixed; z-index: 3; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 #panel[hidden] { display: none; }
 #panel label { display: grid; gap: 7px; }
 #panel label span { display: flex; justify-content: space-between; }
@@ -63,7 +63,7 @@ import { World } from "/flight/world.js";
 import { Graphics } from "/flight/graphics.js";
 import { Flight, SPEED } from "/flight/flight.js";
 const $ = (id) => document.getElementById(id), asked = new URLSearchParams(location.search), number = (k, usual) => (asked.has(k) ? Number(asked.get(k)) : usual);
-const seed = number("seed", 1), flight = new Flight(new Graphics($("sky")), new World(seed), new World(seed + 1000));
+const seed = number("seed", 13), flight = new Flight(new Graphics($("sky")), new World(seed), new World(seed + 1000));
 window.flight = flight;
 const state = { speed: number("speed", 1), brightness: number("brightness", 1), density: number("density", 0), paused: asked.get("pause") === "1", going: false, wanted: null };
 const say = (text) => { $("say").textContent = text; };

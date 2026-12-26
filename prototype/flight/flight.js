@@ -7,7 +7,7 @@ import { METER, NEARBY, SHOW, STARS, STORE, STORE_DEPTH, SUNS } from "./show.js"
 
 export const LOOKS = {
   // The dust and its light.
-  dense: 34, rim: 0.075, skin: 0.014, body: 0.28, relief: 0.6, glow: 0.03, still: 0.42, haze: 0.012, aura: 0.7, curtains: 0.04, plain: 0.35, thread: 0.1, tearing: 0.2, passing: 1, veils: 9, dark: 0.032, shadows: 26, free: 0.95, fuller: 0, ragged: 1,
+  dense: 34, rim: 0.085, folded: 0.1, skin: 0.014, body: 0.2, relief: 0.6, glow: 0.03, still: 0.42, haze: 0.012, aura: 0.7, curtains: 0.04, plain: 0.35, thread: 0.1, tearing: 0.2, passing: 1, veils: 10.5, dark: 0.032, shadows: 26, free: 0.95, fuller: 0, ragged: 1,
   // How much of each kind of roughness (soft, stirred, knobbly, fine): first in the large, then in the small.
   sizes: [0.18, 0.05, 0.1, 0], folds: [0.02, 0.014, 0.008, 0], fibres: 0.055, brushed: 0.7, nearer: 0.24, grain: 0.005, finest: 0.005, wisps: 12, hollow: 70,
   // How the ray goes: how much of the free way at once, where it begins to look closely, where it stops doing so, and when there is nothing left to see.
@@ -17,8 +17,10 @@ export const LOOKS = {
   exposure: 1.7, contrast: 2, middle: 0.5, backdrop: 0.75, points: 0.75, suns: 0.8,
 };
 const AWAY = 10; // how much larger the world far away is
-const FOV = 52, BEGINS = 0.7, TILE = [192, 144];
-export const SPEED = 0.13; // units a second: a mountain is about one unit high
+const FOV = 52, BEGINS = 0.7, TILE = [160, 120];
+export const SPEED = 0.15; // units a second: a mountain is about one unit high
+const SHARPEST = 1.08, LEAST = 0.45; // the pictures against the screen. A little finer than the screen, or they get softer whenever they are moved by half a point
+const LOAD = 0.3; // how much of the time the graphics chip may spend on new pictures
 
 // One world of dust around the camera, kept in blocks of numbers. Close: the finest, right in front of us.
 // Near: fine. Wide: coarse, and far enough for everything there is to be seen. The world far away has only
@@ -102,17 +104,21 @@ class Surroundings {
 
 // The pictures of one world. Two are shown, and a third one is drawn in the meantime.
 class Pictures {
-  constructor(flight, surroundings, { every, cuts, scale = 1, larger = 1.03, offset = 0 }) { Object.assign(this, { flight, surroundings, every, cuts, scale, larger, offset, slots: [] }); }
+  constructor(flight, surroundings, { every, cuts, scale = 1, larger = 1.03, share = 1, offset = 0 }) { Object.assign(this, { flight, surroundings, every, cuts, scale, larger, share, offset, slots: [] }); }
 
-  size(width, height) {
-    const { g } = this.flight, even = (v) => Math.ceil(v / 2) * 2, layers = this.cuts.length - 1;
-    for (const s of this.slots) g.free(s.light, s.depth);
-    this.width = even(width * this.larger); this.height = even(height * this.larger);
-    this.slots = [0, 1, 2].map(() => ({ z: NaN, tiles: [], light: g.pile(this.width, this.height, layers, "RG16F"), depth: g.pile(this.width / 2, this.height / 2, layers, "R16F") }));
-    this.corners = [];
-    for (let y = 0; y < this.height; y += TILE[1]) for (let x = 0; x < this.width; x += TILE[0]) this.corners.push([x, y]);
+  clear() { for (const s of this.slots) this.flight.g.free(s.light, s.depth); this.slots = [0, 1, 2].map(() => ({ z: NaN, tiles: [], corners: [] })); }
+
+  // Every picture has a size of its own, so the sharpness can change from one to the next. As they fade into
+  // each other, nobody sees it.
+  fit(slot) {
+    const { flight } = this, { g } = flight, sharp = flight.quality * this.share * this.larger, [width, height] = [flight.width, flight.height].map((v) => Math.ceil((v * sharp) / 2) * 2), layers = this.cuts.length - 1;
+    if (slot.width === width && slot.height === height) return;
+    g.free(slot.light, slot.depth);
+    Object.assign(slot, { width, height, light: g.pile(width, height, layers, "RG16F"), depth: g.pile(width / 2, height / 2, layers, "R16F") });
+    const corners = [];
+    for (let y = 0; y < height; y += TILE[1]) for (let x = 0; x < width; x += TILE[0]) corners.push([x, y]);
     // In mixed order, so that every frame gets easy and hard ones.
-    this.corners = this.corners.map((c, i) => [((i + 1) * 0.618034) % 1, c]).sort((a, b) => a[0] - b[0]).map(([, c]) => c);
+    slot.corners = corners.map((c, i) => [((i + 1) * 0.618034) % 1, c]).sort((a, b) => a[0] - b[0]).map(([, c]) => c);
   }
 
   // Where a camera at z is, in the measures of this world.
@@ -123,11 +129,11 @@ class Pictures {
 
   place(z) { return z / this.scale + this.offset; }
 
-  begin(slot, z) { slot.z = z; slot.open = 0; slot.tiles = [...this.corners]; slot.camera = this.camera(z, this.larger); slot.filled = false; slot.values = null; }
+  begin(slot, z) { this.fit(slot); slot.z = z; slot.open = 0; slot.tiles = [...slot.corners]; slot.camera = this.camera(z, this.larger); slot.filled = false; slot.values = null; }
 
   // Works on a picture. Says how many tiles are left.
   work(slot, tiles, slices = 2, wait = false) {
-    const { flight, surroundings, cuts, width, height } = this, { g, programs } = flight, z = this.place(slot.z);
+    const { flight, surroundings, cuts } = this, { g, programs } = flight, { width, height } = slot, z = this.place(slot.z);
     if (!slot.tiles.length) return 0;
     if (!slot.filled && !(slot.filled = surroundings.fill(z, slices))) return slot.tiles.length;
     slot.values ||= [surroundings.seen(z), { ...slot.camera, pixel: (2 * slot.camera.tall) / height, screen: [width, height], cuts: cuts.length === 4 ? cuts : [cuts[0], cuts[1], cuts[1], cuts[1]] }];
@@ -151,9 +157,10 @@ class Pictures {
     const [a, b, c] = this.slots;
     if (z >= b.z && !c.tiles.length && c.z > b.z) { this.slots = [b, c, a]; this.since = Math.max(b.z, z - this.every * 0.2); this.begin(a, c.z + this.every); return 0; }
     if (!(c.z > b.z)) this.begin(c, b.z + this.every);
-    const due = Math.min(1, (z - a.z) / ((b.z - a.z) * 0.85)), want = Math.ceil(this.corners.length * due) - (this.corners.length - c.tiles.length);
+    const due = Math.min(1, (z - a.z) / ((b.z - a.z) * 0.85)), want = Math.ceil(c.corners.length * due) - (c.corners.length - c.tiles.length);
     if (want <= 0 && c.filled) return 0;
-    const n = Math.min(Math.max(want, 0), most); this.work(c, n);
+    const n = Math.min(Math.max(want, 0), most), left = c.tiles.length;
+    this.flight.g.timed(() => this.work(c, n), (took) => { if (this.scale === 1 && n && c.filled && left) this.flight.learn(took / Math.min(n, left)); });
     return n;
   }
 
@@ -190,18 +197,39 @@ export class Flight {
     this.here = new Surroundings(this, this.world); this.there = new Surroundings(this, this.away, { near: false, sway: 0 });
     this.gauge = g.sheet(32, 20, "RGBA16F", { smooth: false });
     this.tiles = [0, 1, 2].map(() => g.sheet(...TILE, "RGBA16F", { smooth: false }));
-    this.pictures = new Pictures(this, this.here, { every: 0.2, cuts: [BEGINS, 1.6, 3.2, 14] });
-    this.backdrop = new Pictures(this, this.there, { every: 1.2, cuts: [0.05, 14], scale: AWAY, larger: 1.07, offset: 40 });
+    this.pictures = new Pictures(this, this.here, { every: 0.28, cuts: [BEGINS, 1.6, 3.2, 14] });
+    this.backdrop = new Pictures(this, this.there, { every: 1.2, cuts: [0.05, 14], scale: AWAY, larger: 1.07, share: 0.85, offset: 40 });
     return this;
   }
 
-  // The size of the screen in its own points, and how sharp the pictures are against it.
-  size(width, height, quality = 1) {
+  // The size of the screen in its own points, and how sharp the pictures are against it. Without that, the
+  // flight finds out for itself what this graphics chip can do.
+  size(width, height, quality) {
     const { g } = this, { gl } = g;
-    for (const frame of g.frames.values()) gl.deleteFramebuffer(frame); g.frames.clear();
-    gl.canvas.width = width; gl.canvas.height = height; this.width = width; this.height = height; this.aspect = width / height; this.quality = quality;
-    this.pictures.size(width * quality, height * quality); this.backdrop.size(width * quality * 0.85, height * quality * 0.85);
+    gl.canvas.width = width; gl.canvas.height = height; this.width = width; this.height = height; this.aspect = width / height;
+    this.fixed = quality !== undefined; this.quality = quality ?? (this.pace ? this.sharpness() : SHARPEST);
+    this.pictures.clear(); this.backdrop.clear();
     g.free(this.nearby); this.nearby = g.sheet(Math.ceil(width / 4), Math.ceil(height / 4), "RGBA16F");
+  }
+
+  // The best sharpness that leaves enough time for everything else. `pace` is how long a tile takes.
+  sharpness() {
+    const { every, larger } = this.pictures, tiles = (this.width * this.height * larger ** 2) / (TILE[0] * TILE[1]);
+    return Math.min(SHARPEST, Math.max(LEAST, Math.sqrt((LOAD * every * 1000) / SPEED / (tiles * this.pace))));
+  }
+
+  // Draws some tiles and waits for them, to see how fast this graphics chip is.
+  measurePace(pictures, slot) {
+    const some = 12; pictures.work(slot, 2, Infinity, true); this.g.wait();
+    const began = performance.now(), before = slot.tiles.length; pictures.work(slot, some, Infinity, true); this.g.wait();
+    this.pace = (performance.now() - began) / Math.max(1, before - slot.tiles.length);
+    if (!this.fixed) this.quality = this.sharpness();
+  }
+
+  // While flying, the pace is measured again and again, as a warm or a tired laptop gets slower.
+  learn(took) {
+    this.pace = this.pace ? this.pace + (took - this.pace) * 0.02 : took;
+    if (!this.fixed) this.quality += Math.min(0.02, Math.max(-0.04, this.sharpness() - this.quality)) * 0.1;
   }
 
   // More dust (up to 1) or less (down to -1). Everything has to be worked out anew for it.
@@ -216,7 +244,12 @@ export class Flight {
 
   ready(tiles = Infinity, slices = Infinity) {
     let left = 0, all = 0;
-    for (const p of [this.pictures, this.backdrop]) for (const s of p.slots.slice(0, 2)) { all += p.corners.length; if (!left && s.tiles.length) p.work(s, tiles, slices, true); left += s.tiles.length; }
+    // The far one first: how bright a picture is on the whole also depends on what is behind it.
+    for (const p of [this.backdrop, this.pictures]) for (const s of p.slots.slice(0, 2)) {
+      if (!left && s.tiles.length) { p.work(s, tiles, slices, true); if (!this.pace && !this.fixed && s.filled) { this.measurePace(p, s); this.start(this.z); left = Infinity; break; } }
+      all += s.corners.length; left += s.tiles.length;
+    }
+    if (left === Infinity) return 0;
     if (!left) this.open = this.pictures.slots[0].open;
     return 1 - left / all;
   }
@@ -249,7 +282,7 @@ export class Flight {
     const p = this.pictures.moved(z, now), b = this.backdrop.moved(z, far), [maps, values] = this.here.seen(z);
     const pictures = { lightA: p.lightA, lightB: p.lightB, depthA: p.depthA, depthB: p.depthB, farLightA: b.lightA, farLightB: b.lightB, farDepthA: b.depthA, farDepthB: b.depthB, nearby: this.nearby };
     const veiled = [0, 1].some((i) => values.veilAcross[i * 4 + 3] > 0 && Math.abs(values.veilAt[i * 4 + 2] - z) < 2.6) ? 1 : 0;
-    const said = { fromA: p.a.from, turnA: p.a.turn, fromB: p.b.from, turnB: p.b.turn, farFromA: b.a.from, farTurnA: b.a.turn, farFromB: b.b.from, farTurnB: b.b.turn, fade: p.fade, farFade: b.fade, grid: [this.pictures.width, this.pictures.height], screen: [width, height], ...looks, exposure: looks.exposure * this.open * this.bright, veiled, black: this.black, moment: this.frame % 64, part };
+    const said = { fromA: p.a.from, turnA: p.a.turn, fromB: p.b.from, turnB: p.b.turn, farFromA: b.a.from, farTurnA: b.a.turn, farFromB: b.b.from, farTurnB: b.b.turn, fade: p.fade, farFade: b.fade, grid: [this.pictures.slots[0].width, this.pictures.slots[0].height], screen: [width, height], ...looks, exposure: looks.exposure * this.open * this.bright, veiled, black: this.black, moment: this.frame % 64, part };
     if (veiled) { g.into([this.nearby]); g.use(programs.nearby, maps, { ...values, ...said, ...now, screen: this.nearby.size, pixel: (2 * now.tall) / height, begins: BEGINS }); g.draw(); }
     g.into(null); g.use(programs.show, pictures, said); g.draw();
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);

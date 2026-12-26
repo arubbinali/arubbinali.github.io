@@ -134,16 +134,17 @@ float towards(float c, float g) { float g2 = g * g; return (1. - g2) / pow(1. + 
 void main() {
   vec3 at = vec3(gl_FragCoord.xy / screen * 2. - 1., 1.), dir = ahead + right * at.x + up * at.y; float l = length(dir);
   vec2 ends = vec2((begins - fromA.z) / (turnA * at).z, (begins - fromB.z) / (turnB * at).z);
-  float last = max(ends.x, ends.y), h = last / 24.; vec2 sum = vec2(0.), left = vec2(1.);
-  for (int i = 0; i < 24; i++) {
-    float t = (float(i) + .5) * h; vec3 p = eye + dir * t; float v = veil(p, t * l * pixel * 4., t * l);
+  // The steps are places that stay where they are while we fly past them, or the veil would flicker.
+  float last = max(ends.x, ends.y), h = .034 / dir.z, first = (.5 - fract(eye.z / .034)) * h; vec2 sum = vec2(0.), left = vec2(1.);
+  for (int i = 0; i < 34; i++) {
+    float t = first + float(i) * h; if (t <= 0.) continue; if (t - .5 * h > last) break; vec3 p = eye + dir * t; float v = veil(p, t * l * pixel * 4., t * l);
     if (v <= 0.) continue;
     v *= smoothstep(.0, .22, t);
     vec4 place = textureLod(placeNear, vec3((p.xy - centre(p.z)) * blockNear.xy + .5, p.z * blockNear.z), 0.);
     float light = 0.;
     for (int k = 0; k < 2; k++) { float counts; vec4 star = starFor(p.z, k, counts); vec3 way = star.xyz - p; float r2 = dot(way, way); light += counts * star.w / (r2 + NEAREST) * place[k + 1] * (.8 * towards(dot(way * inversesqrt(r2), dir / l), .5) + .2); }
     vec2 part = clamp((ends - (t - .5 * h)) / h, 0., 1.) * h * l, hold = exp(-v * part);
-    sum += left * light * .26 * exp(-v * .35) * (1. - hold); left *= hold;
+    sum += left * light * .21 * exp(-v * .35) * (1. - hold); left *= hold;
   }
   o = vec4(sum.x, left.x, sum.y, left.y);
 }`;
