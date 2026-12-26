@@ -86,13 +86,14 @@ void main() {
   if (veiled > 0.) { vec4 n = textureLod(nearby, at * .5 + .5, 0.); a.g *= n.g; b.g *= n.a; }
   vec3 c = moved(farLightA, farDepthA, farFromA, farTurnA * vec3(at, 1.), 0., 2), e = moved(farLightB, farDepthB, farFromB, farTurnB * vec3(at, 1.), 0., 2); vec2 v = weights(c.b, e.b, farFade);
   float through = (a.g * w.x + b.g * w.y) * (c.g * v.x + e.g * v.y);
-  wide = sharpness * (1. + .5 * smoothstep(.5, 4., star.w)); float size = ceil(wide * 9.);
+  // Every star is a point; only a bright one is seen as a small disc with a halo, as in any photo.
+  wide = sharpness; float size = ceil(2. * wide * sqrt((pow(1. + star.w * 400., .4) - 1.) * 2.2) + 2.);
   vec2 corner = vec2(gl_VertexID & 1, (gl_VertexID >> 1) & 1) * 2. - 1.;
   off = corner * size * .5; bright = star.w * pow(through, 1.3) * (1. - black);
   if (bright > .004) gl_Position = vec4(at + corner * size / screen, 0., 1.);
 }`, `${HEAD}
 flat in float bright; in vec2 off; flat in float wide; out vec4 o;
-void main() { float r2 = dot(off, off) / (wide * wide); o = vec4(vec3(1. - exp(-bright * 1.6 * (exp(-r2 * .9) + .012 * exp(-r2 * .09)))), 0.); }`];
+void main() { float r2 = dot(off, off) / (wide * wide); o = vec4(vec3(1. - exp(-bright * 1.6 * max(pow(1. + r2 * .45, -2.5) - .0015, 0.))), 0.); }`];
 
 // The stars that give the light. How much dust is in front of them is worked out anew each time.
 export const SUNS = [`${HEAD}${PLACE}

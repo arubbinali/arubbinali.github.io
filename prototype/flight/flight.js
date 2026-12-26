@@ -7,7 +7,7 @@ import { METER, NEARBY, SHOW, STARS, STORE, STORE_DEPTH, SUNS } from "./show.js"
 
 export const LOOKS = {
   // The dust and its light.
-  dense: 34, rim: 0.09, skin: 0.014, body: 0.28, relief: 0.6, glow: 0.03, still: 0.42, haze: 0.012, aura: 0.12, veils: 1.4, dark: 0.0004, shadows: 26, free: 0.95, fuller: 0, ragged: 1,
+  dense: 34, rim: 0.075, skin: 0.014, body: 0.28, relief: 0.6, glow: 0.03, still: 0.42, haze: 0.012, aura: 0.7, curtains: 0.04, plain: 0.35, thread: 0.3, veils: 1.4, dark: 0.0004, shadows: 26, free: 0.95, fuller: 0, ragged: 1,
   // How much of each kind of roughness (soft, stirred, knobbly, fine): first in the large, then in the small.
   sizes: [0.16, 0.03, 0.2, 0], folds: [0.02, 0.008, 0.02, 0], fibres: 0.03, brushed: 0.45, nearer: 0.24, grain: 0.005, finest: 0.005, wisps: 12, hollow: 40,
   // How the ray goes: how much of the free way at once, where it begins to look closely, where it stops doing so, and when there is nothing left to see.
@@ -28,7 +28,7 @@ class Surroundings {
     const { g } = flight; Object.assign(this, { g, flight, world, sway, reach });
     const block = (cell, sides, back, ahead, beyond) => {
       const size = sides.map((r) => Math.round((2 * r) / cell)), deep = Math.ceil((back + ahead + beyond) / cell) + 6, full = [...size, deep];
-      return { cell, sides, back, ahead, beyond, size, deep, full, numbers: [1 / (2 * sides[0]), 1 / (2 * sides[1]), 1 / (cell * deep), 0], done: [Infinity, Infinity], raw: g.block(full, "RG16F", { repeat: "deep" }), place: g.block(full, "RGBA16F", { repeat: "deep" }) };
+      return { cell, sides, back, ahead, beyond, size, deep, full, numbers: [1 / (2 * sides[0]), 1 / (2 * sides[1]), 1 / (cell * deep), 0], done: [Infinity, Infinity], raw: g.block(full, "RG16F", { repeat: "deep" }), place: g.block(full, "RGBA16F", { repeat: "deep" }), air: g.block(full, "R16F", { repeat: "deep" }) };
     };
     this.wide = block(0.1, [9, 6], 0.9, reach + 0.5, 5);
     this.near = near ? block(0.04, [3.2, 2.4], 0.9, 5.4, 0.3) : this.wide;
@@ -81,7 +81,7 @@ class Surroundings {
           g.into([[b.raw, at]]);
           g.use(programs.field, { ...noise, score: this.score }, { ...shared(b, i, zz), free: looks.free, fuller: looks.fuller, ragged: looks.ragged, sizes: looks.sizes });
         } else {
-          g.into([[b.place, at]]);
+          g.into([[b.place, at], [b.air, at]]);
           g.use(programs.shade, { rawOwn: b.raw, rawNear: near.raw, rawWide: wide.raw }, { ...shared(b, i, zz), blockOwn: b.numbers, blockNear: near.numbers, blockWide: wide.numbers, ownFrom: this.reaches(b, z), nearFrom: this.reaches(near, z), texel: b.full.map((n) => 1 / n), shadows: looks.shadows });
         }
         g.draw(); left -= 1;
@@ -93,7 +93,7 @@ class Surroundings {
   // Everything a program needs to see this world from z.
   seen(z) {
     const { close, near, wide, flight } = this;
-    return [{ ...flight.noise, placeClose: close.place, placeNear: near.place, placeWide: wide.place },
+    return [{ ...flight.noise, placeClose: close.place, placeNear: near.place, placeWide: wide.place, airClose: close.air, airNear: near.air, airWide: wide.air },
       { ...this.around(z), ...this.veils(z), ...flight.looks, cells: [close.cell, near.cell, wide.cell], blockClose: close.numbers, blockNear: near.numbers, blockWide: wide.numbers, closeFrom: this.reaches(close, z, 0), nearFrom: this.reaches(near, z, 0), wideFrom: [z - wide.back, this.reach] }];
   }
 }

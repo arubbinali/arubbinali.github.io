@@ -19,7 +19,9 @@ float worley(vec3 p, float period, uint seed) {
   return sqrt(best);
 }
 float layers(vec3 p, float f, int n, float gain, uint seed) { float s = 0., a = 1., t = 0.; for (int i = 0; i < n; i++) { s += a * perlin(p * f, f, seed + uint(i)); t += a; a *= gain; f *= 2.; } return s / t; }
-float fbm(vec3 p, int n, float gain, uint seed) { float s = 0., a = 1., t = 0.; for (int i = 0; i < n; i++) { s += a * perlin(p, 0., seed + uint(i)); t += a; a *= gain; p = p * 2.03 + 11.7; } return s / t; }
+// Each layer is turned against the one before it, or straight edges would show along the axes.
+const mat3 TURN = mat3(0., .8, .6, -.8, .36, -.48, -.6, -.48, .64);
+float fbm(vec3 p, int n, float gain, uint seed) { float s = 0., a = 1., t = 0.; for (int i = 0; i < n; i++) { p = TURN * p; s += a * perlin(p, 0., seed + uint(i)); t += a; a *= gain; p = p * 2.03 + 11.7; } return s / t; }
 `;
 
 // Eddies, for stirring: first a soft field of three numbers, then its curl. That is a wind which never
@@ -58,7 +60,7 @@ uniform float apart, sway; uniform vec4 turns; uniform vec4 stars[8]; uniform fl
 vec2 centre(float z) { return sway * vec2(1.5 * sin(z * .093 + turns.x) + .5 * sin(z * .171 + turns.y), .7 * sin(z * .117 + turns.z) + .3 * sin(z * .213 + turns.w)); }
 // The star of the even stretches (0) or of the odd ones (1) that shines here, and how much of it counts.
 // A star lights mostly what lies between it and us. So we see dark dust with bright edges.
-const float LEAD = 3.2;
+const float LEAD = 4.2;
 int whichStar(float z, int side) { return int(round(((z + LEAD) / apart - float(side)) * .5)) * 2 + side; }
 vec4 starFor(float z, int side, out float counts) { int c = whichStar(z, side); counts = smoothstep(apart, apart * .35, abs(z + LEAD - float(c) * apart)); return stars[clamp(c - first, 0, 7)]; }
 const float NEAREST = 3.6; // so near to a star it does not get any brighter
@@ -91,7 +93,7 @@ void main() {
   for (int k = 0; k < 2; k++) {
     float counts; vec4 star = starFor(z, k, counts); int n = whichStar(z, k); vec3 away = p + w * .5 + v * .3 - star.xyz; float r = length(away); vec3 d = away / r + v * .05 + vec3(.37, .61, .83) * float(n);
     float weight = counts * star.w / (r * r + .5), l = log2(cell / max(r, .5) * 128.) + 1.2;
-    float big = textureLod(rough, d * .46 + r * .012, max(0., l - 1.1)).r, mid = textureLod(rough, d * 1.15 + r * .02, max(0., l + .2)).r, lines = textureLod(rough, d * 1.7 + v * .06 + r * .03, max(0., l + .8)).g;
+    float big = textureLod(rough, d * .46 + r * .012, max(0., l - 1.1)).r, mid = textureLod(rough, d * 1.15 + r * .02, max(0., l + .2)).r, lines = textureLod(rough, d * 1.7 + v * .06 + r * .03, max(0., l + .8)).r;
     float tall = max(big - .48, 0.) * 2.6; tall = tall * tall * (1.2 + tall);
     relief += weight * (tall * 2.1 + (mid - .5) * .75 + (lines - .5) * .2); all += weight;
     // Around a star there is no dust. This room is a bay, not a cave: it is open on the side away from the
@@ -116,11 +118,12 @@ void main() {
 }`;
 
 // How much light gets to each place from the two stars that count there. And the depth again, now as a
-// true distance to the surface.
+// true distance to the surface. And the corona: the gas that streams away from the edges a star shines on.
 export const SHADE = `${HEAD}${PLACE}
 uniform sampler3D rawOwn, rawNear, rawWide; uniform vec4 blockOwn, blockNear, blockWide; uniform vec2 nearFrom, ownFrom;
 uniform float slice, thick; uniform vec2 size, reach; uniform vec3 texel; uniform float shadows;
-out vec4 place; // depth, light of the even star, light of the odd one, gas
+layout(location = 0) out vec4 place; // depth, light of the even star, light of the odd one, gas
+layout(location = 1) out float corona;
 float raw(vec3 p) {
   vec3 o = inBlock(p, blockOwn);
   if (p.z > ownFrom.x && p.z < ownFrom.y && all(greaterThan(o.xy, vec2(.01))) && all(lessThan(o.xy, vec2(.99)))) return textureLod(rawOwn, o, 0.).r;
@@ -135,13 +138,14 @@ void main() {
   vec3 p = vec3((gl_FragCoord.xy / size * 2. - 1.) * reach + c, z), u = inBlock(p, blockOwn), cell = vec3(2. * reach / size, thick);
   vec3 g = vec3(own(u + vec3(texel.x, 0., 0.)) - own(u - vec3(texel.x, 0., 0.)), own(u + vec3(0., texel.y, 0.)) - own(u - vec3(0., texel.y, 0.)), own(u + vec3(0., 0., texel.z)) - own(u - vec3(0., 0., texel.z))) / (2. * cell);
   vec2 s = textureLod(rawOwn, u, 0.).rg;
-  vec2 through = vec2(1.);
+  vec2 through = vec2(1.); corona = 0.;
   for (int k = 0; k < 2; k++) {
     float counts; vec4 star = starFor(z, k, counts);
     if (counts <= 0.) continue;
     vec3 way = star.xyz - p; float sum = 0.;
     for (int i = 0; i < 48; i++) { float t = (float(i) + .5) / 48.; sum += clamp(raw(p + way * t * t) / .12, 0., 1.) * 2. * t; }
     through[k] = exp(-sum / 48. * length(way) * shadows);
+    corona += counts * star.w / (dot(way, way) + NEAREST) * through[k] * smoothstep(-.1, .7, dot(-g, way) / (length(g) * length(way) + 1e-4)) * exp(min(s.x, 0.) / .2);
   }
   // A ray goes as far at once as this number allows. Next to a thin sheet the slope promises too much. So
   // the neighbours are asked too: where one of them is near the dust, we are not far from it either.

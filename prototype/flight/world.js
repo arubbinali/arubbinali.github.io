@@ -35,10 +35,11 @@ export class World {
   // Two banks of dust go along with us, a close one and one on the other side, mostly far away. How they
   // lie changes from stretch to stretch: `angle` is where the bank is, mostly somewhere below, but there
   // is no ground here, so it can as well come from the side. `far` is how far from the way it begins.
+  // Never are both close at once: that would be a tunnel.
   bank(i, side) {
     const { chance } = this, open = chance(i, 10) < 0.36;
     if (side === 0) return { angle: -Math.PI / 2 + (chance(i, 11) - 0.5) * 2.7, far: open ? 2.2 + chance(i, 12) * 0.9 : 1.25 + chance(i, 12) * 0.6 };
-    const near = !open && chance(i, 13) < 0.25;
+    const near = open && chance(i, 13) < 0.5;
     return { angle: this.bank(i, 0).angle + Math.PI + (chance(i, 14) - 0.5) * 1.5, far: near ? 3 + chance(i, 15) * 0.8 : 6.5 + chance(i, 15) * 2.5 };
   }
 
@@ -78,12 +79,12 @@ export function cameraAt(world, z) {
 }
 
 // The stars at the end of the world, as directions and how bright they are: many weak ones, few bright.
-export function starsOf(seed, many = 5200) {
+export function starsOf(seed, many = 9000) {
   const chance = chanceOf(seed + 5), all = new Float32Array(many * 4);
   for (let i = 0; i < many; i += 1) {
     // Only what can come into view: the way never turns back.
     const x = (chance(i, 1) - 0.5) * 3.4, y = (chance(i, 2) - 0.5) * 2.6, l = Math.hypot(x, y, 1);
-    all.set([x / l, y / l, 1 / l, Math.min(9, 0.035 * (chance(i, 3) + 0.0004) ** -0.82)], i * 4);
+    all.set([x / l, y / l, 1 / l, Math.min(24, 0.022 * (chance(i, 3) + 0.0001) ** -0.88)], i * 4);
   }
   return all;
 }
