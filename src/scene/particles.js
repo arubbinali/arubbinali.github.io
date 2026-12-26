@@ -10,18 +10,20 @@ import {
   Fn, If, Loop, abs, atan, clamp, cos, cross, dot, exp, float, floor, fract, instanceIndex, instancedArray, int, length, log, max, min, mix,
   normalize, positionGeometry, pow, select, sin, smoothstep, sqrt, storage, uint, uniform, varying, vec2, vec3, vec4, vertexIndex,
 } from "three/tsl";
-import { bell, rand4, wrapAngle } from "./random.js";
+import { bell, rand4 } from "./random.js";
 
 export const FULL = 524288; // the count the brightness is tuned for
 const TAU = Math.PI * 2;
 const LINE = 36; // half the length of the line of dust
-const TURNS = 32; // of the grains of one ring, one behind the other
 
 // Slow start, long settling: 0 at a, 1 at a + b.
 const settleIn = (a, b, x) => { const t = clamp(x.sub(a).div(b), 0, 1).toVar(); return t.mul(t).mul(t).mul(t.mul(t.mul(6).sub(15)).add(10)); };
-const orbit = (x) => pow(abs(x), 2.1).mul(27).add(3);
 // Kepler's law, softened in the middle so that the line bends instead of breaking.
 const omega = (r, soft) => sqrt(float(0.5).div(pow(r.mul(r).add(soft), 1.5)));
+// And the turns after that. Each is smaller than the one around it by the same share, so they can be
+// told apart all the way into the middle, where the two arms meet.
+const CORE = 0.12, WIDE = 14;
+const swirl = (r) => log(float(WIDE).div(sqrt(r.mul(r).add(CORE))).add(1));
 const share = (i, step) => float(i.mul(uint(step))).mul(1 / 4294967296); // golden ratio steps, exact for any count
 // The number of rounds is handed over while it runs. Known before, the driver would write
 // the loop out round by round, and be busy with that for a long time.
@@ -36,16 +38,14 @@ const onScreen = (dir, cam) => Fn(() => {
 })();
 
 // Who particle i is, whatever the time.
-function whois(i, u) {
+function whois(i) {
   const kind = share(i, 2654435769).toVar();
   const isStar = kind.greaterThanEqual(0.725);
-  // Its rank, from the middle of the line to the ends. One stretch of ranks makes a
-  // ring.
+  // Its rank, from the middle of the line to the ends.
   const rank = select(isStar, kind.sub(0.725).div(0.26), kind.div(0.725)).toVar();
-  const ring = floor(rank.mul(u.rings)).toVar(), run = fract(rank.mul(u.rings)).toVar();
   const a = rand4(i, 1).toVar(), b = rand4(i, 2).toVar(), c = rand4(i, 3).toVar();
   const g = bell(rand4(i, 4).xy).toVar();
-  return { i, isMote: kind.greaterThanEqual(0.985), isStar, rank, ring, run, a, b, c, g };
+  return { i, isMote: kind.greaterThanEqual(0.985), isStar, rank, a, b, c, g };
 }
 
 // Its seat along the line: 0 in the middle, 1 at the end. And what it is part of there.
@@ -82,21 +82,16 @@ function star({ a, b, g }, time) {
   return { pos, size: magnitude.mul(0.9).add(0.36), light, far: float(1) };
 }
 
-const SPARK = 0.0062;
-const sparkle = (c, r) => pow(max(c.y, 1e-5), -0.8).mul(0.0011).min(0.7).mul(pow(float(3).div(r), 1.15)).mul(1.6);
-
-
 // Dust, drawn together into a line. Then gravity winds the line up: the inside turns faster than
 // the outside, so a straight line becomes a spiral.
 const FIBRES = 9, RIBBONS = 6, HAIRS = 60;
 function dust(grain, u, { rough, silk }) {
-  const { isStar, ring, run, a, b, c, g } = grain, { fibre, veil, seat } = seatOf(grain);
+  const { isStar, a, b, c, g } = grain, { fibre, veil, seat } = seatOf(grain);
   const side = select(a.x.lessThan(0.5), float(-1), float(1)).toVar();
-  const home = orbit(seat.add(a.z.sub(0.5).mul(0.04))).toVar();
   // Which fibre of the thread, or which ribbon.
   const one = select(fibre, floor(a.y.mul(FIBRES)), floor(a.y.mul(RIBBONS)).add(40)).toVar(), own = rand4(uint(one), 51).toVar();
   const soft = (x, y) => silk.sample(vec2(x, y)).level(0).sub(0.5);
-  return ({ time, wind, past }, q) => {
+  return ({ time, wind, coil, past }, q) => {
     const pos = vec3(0).toVar(), size = float(0.012).toVar(), light = float(0).toVar(), far = float(0).toVar(), lie = vec3(0).toVar();
     // Grains creep along the line toward the middle, where they are lost, and start again.
     const reached = fract(seat.sub(select(veil, time.mul(c.z.mul(0.0016).add(0.0006)), time.mul(c.z.mul(0.004).add(0.002))))).toVar();
@@ -163,18 +158,21 @@ function dust(grain, u, { rough, silk }) {
 
     If(q.greaterThan(0.15), () => {
       const r0 = length(pos.xy).toVar(), t0 = atan(pos.y, pos.x.add(1e-6)).toVar();
-      const near = mix(orbit(reached.add(a.z.sub(0.5).mul(0.04))), home, smoothstep(1.1, 1.75, q)).toVar();
-      const w = settleIn(home.mul(0.014).add(b.w.mul(0.2)).add(0.2), 1.15, q).toVar();
-      const r = mix(r0, near, w).toVar(), speed = omega(r, smoothstep(1.4, 0.3, q).mul(4).add(0.4)).toVar();
-      // Wound up, the grains of a ring stand in order, each a little farther around.
-      const goal = run.mul(TAU * TURNS).add(ring.mul(2.4)), start = select(side.lessThan(0), float(Math.PI), float(0));
-      const spread = settleIn(b.w.mul(0.35).add(0.9), 0.78, q);
-      const turn = t0.add(wrapAngle(start.sub(t0)).add(wrapAngle(goal.sub(start).sub(omega(home, 0.4).mul(300)))).mul(spread)).add(speed.mul(wind)).toVar();
+      // On its way around, all of it is drawn farther in.
+      const x = abs(reached.add(a.z.sub(0.5).mul(0.04))).toVar(), wide = pow(x, 2.1).mul(27).add(smoothstep(0, 0.12, x).mul(3)).toVar();
+      const near = mix(wide, pow(x, 1.3).mul(LINE), smoothstep(0.7, 1, q)).toVar();
+      const w = settleIn(wide.mul(0.014).add(b.w.mul(0.2)).add(0.2), 1.15, q).toVar();
+      const r = mix(r0, near, w).toVar(), soft = smoothstep(1.4, 0.3, q.min(0.72)).mul(4).add(0.4).toVar(), speed = omega(r, soft).toVar();
+      const turn = t0.add(speed.mul(wind)).add(swirl(r).mul(coil)).toVar();
       pos.assign(vec3(cos(turn).mul(r), sin(turn).mul(r), mix(pos.z, g.x.mul(near).mul(0.016), w)));
-      lie.assign(mix(lie.mul(smoothstep(0.2, 0, w)), vec3(sin(turn).negate(), cos(turn), 0).mul(r.mul(speed).mul(0.62)), smoothstep(0.35, 1, w)));
-      const lit = smoothstep(b.w.mul(0.4).add(0.9), b.w.mul(0.4).add(1.5), q);
-      size.assign(mix(size, float(SPARK), lit));
-      light.assign(mix(light.mul(w.mul(1.5).add(1)), sparkle(c, near), lit));
+      // The strokes lie along the turns, and get longer as those do. How far around a turn goes for
+      // each step toward the middle:
+      const core = r.mul(r).add(CORE).toVar();
+      const bend = r.mul(r).mul(speed.mul(wind).mul(1.5).div(r.mul(r).add(soft)).add(coil.mul(WIDE).div(core.mul(sqrt(core).add(WIDE))))).toVar();
+      const long = min(abs(lie.x).mul(r.div(max(r0, 0.01)).clamp(0.2, 1.2)), sqrt(r).mul(0.15).div(sqrt(bend.mul(bend).add(1)))).toVar();
+      const coiled = vec3(vec2(cos(turn), sin(turn)).negate().add(vec2(sin(turn).negate(), cos(turn)).mul(bend)), 0).mul(long);
+      lie.assign(mix(lie.mul(smoothstep(0.2, 0, w)), coiled, smoothstep(0.7, 0.86, q)));
+      light.mulAssign(w.mul(1.5).add(1));
     });
 
     If(isStar, () => {
@@ -185,7 +183,7 @@ function dust(grain, u, { rough, silk }) {
       }).Else(() => {
         pos.addAssign(way.mul(exp(w.mul(11.5)).sub(1)));
         const there = smoothstep(0, 0.4, w).toVar();
-        lie.mulAssign(smoothstep(0.08, 0, w));
+        lie.mulAssign(smoothstep(0.004, 0, w));
         size.assign(mix(size, wide.mul(u.dot).mul(u.pixel).mul(length(pos.sub(u.eye))), there));
         light.assign(mix(light, shine, there));
         far.assign(there.mul(0.99));
@@ -195,7 +193,6 @@ function dust(grain, u, { rough, silk }) {
   };
 }
 
-// Once the gas of the disc glows by itself, only sparks are left of the dust.
 export class Particles {
   constructor({ count, u, maps, bunch = 1 }) {
     this.count = count;
@@ -210,7 +207,7 @@ export class Particles {
 
   follow(u, maps) {
     return Fn(() => {
-      const grain = whois(instanceIndex, u);
+      const grain = whois(instanceIndex);
       const now = { pos: vec3(0).toVar(), lie: vec3(0).toVar(), size: float(0.03).toVar(), light: float(0).toVar(), far: float(0).toVar() };
       const was = { pos: vec3(0).toVar(), far: float(0).toVar() };
       const keep = (into, it) => { for (const key of Object.keys(into)) if (it[key]) into[key].assign(it[key]); };
@@ -218,7 +215,7 @@ export class Particles {
         const past = int(k).equal(int(1)).toVar();
         const at = (key) => select(past, u[`${key}Was`], u[key]).toVar();
         // Heavy particles follow the scroll later than light ones.
-        const it = answer({ time: at("time"), wind: at("wind"), past }, mix(at("fast"), at("slow"), grain.c.w).toVar());
+        const it = answer({ time: at("time"), wind: at("wind"), coil: at("coil"), past }, mix(at("fast"), at("slow"), grain.c.w).toVar());
         If(past, () => keep(was, it)).Else(() => keep(now, it));
       });
       If(grain.isMote, () => ask(motes(grain, u, maps))).Else(() => ask(dust(grain, u, maps)));

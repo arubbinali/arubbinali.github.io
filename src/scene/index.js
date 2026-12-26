@@ -38,17 +38,14 @@ const carried = Fn(([p, age, t]) => {
   return at;
 }).setLayout({ name: "carried", type: "vec2", inputs: [{ name: "p", type: "vec2" }, { name: "age", type: "float" }, { name: "t", type: "float" }] });
 
-// How many rings of grains the spiral is wound of.
-const ringsFor = (count) => Math.min(256, Math.max(24, Math.round(count / 3400)));
-
 function sceneUniforms() {
   const v3 = () => uniform(new Vector3()), v2 = () => uniform(new Vector2()), n = (x = 0) => uniform(x);
   return {
     eye: v3(), right: v3(), up: v3(), ahead: v3(), eyeWas: v3(), rightWas: v3(), upWas: v3(), aheadWas: v3(),
-    fast: n(), slow: n(), time: n(), wind: n(), fastWas: n(), slowWas: n(), timeWas: n(), windWas: n(),
+    fast: n(), slow: n(), time: n(), wind: n(), coil: n(), fastWas: n(), slowWas: n(), timeWas: n(), windWas: n(), coilWas: n(),
     sky: n(), skyAt: uniform(new Vector4(0.5, 0.5, 0.5, 0.5)), smoke: [0, 1, 2].map(() => uniform(new Vector4())), drift: n(), bloom: n(0.06), flash: n(), paper: n(9), dark: n(-9), light: n(), still: n(),
     screen: v2(), pixel: n(0.001), shift: v2(), plane: v2(), dot: n(1), fine: n(0.35), focus: n(50), aperture: n(0), widest: n(30), longest: n(90),
-    share: n(1), hush: n(0.06), gap: n(0), grain: n(1), toss: v2(), looks: uniform(2, "int"), exposure: n(1), rings: n(120), hair: n(0.05), bar: n(90), room: n(110), calm: n(),
+    share: n(1), hush: n(0.06), gap: n(0), grain: n(1), toss: v2(), looks: uniform(2, "int"), exposure: n(1), hair: n(0.05), bar: n(90), room: n(110), calm: n(),
   };
 }
 
@@ -178,7 +175,6 @@ export class LivingScene {
     this.particles.setCount(this.count);
     this.share = FULL / this.count;
     u.hair.value = Math.min(0.2, 48000 / this.count); // so long that the strokes of one fibre meet
-    u.rings.value = ringsFor(this.count);
     this.room = 110 * Math.min(4, Math.max(0.5, 262144 / this.count)); // how much one stroke may cover, in pixels
   }
 
@@ -292,7 +288,8 @@ export class LivingScene {
     u.fast.value = wound(this.fast.value); u.slow.value = wound(this.slow.value);
     u.fastWas.value = wound(before(this.fast.value, last.fast)); u.slowWas.value = wound(before(this.slow.value, last.slow));
     u.time.value = t; u.timeWas.value = t - 0.02;
-    u.wind.value = shot.wind; u.windWas.value = shotAt(before(p, last.p), aspect).wind;
+    const was = shotAt(before(p, last.p), aspect);
+    u.wind.value = shot.wind; u.windWas.value = was.wind; u.coil.value = shot.coil; u.coilWas.value = was.coil;
     u.sky.value = this.sky.value * 0.13 * (1 - 0.2 * shot.tall);
     const { paper, dark } = fronts(shot);
     u.paper.value = paper; u.dark.value = dark; u.flash.value = shot.flood > 0 && shot.window < 1 ? 1 : 0;
