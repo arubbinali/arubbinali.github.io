@@ -66,7 +66,6 @@ const $ = (id) => document.getElementById(id), asked = new URLSearchParams(locat
 const seed = number("seed", 1), flight = new Flight(new Graphics($("sky")), new World(seed), new World(seed + 1000));
 window.flight = flight;
 const state = { speed: number("speed", 1), brightness: number("brightness", 1), density: number("density", 0), paused: asked.get("pause") === "1", going: false, wanted: null };
-const usual = flight.looks.exposure;
 const say = (text) => { $("say").textContent = text; };
 try { await flight.init(); } catch (error) { say(error.message); throw error; }
 const size = () => { const r = Math.min(devicePixelRatio || 1, 3); flight.size(Math.round(innerWidth * r), Math.round(innerHeight * r), asked.has("sharp") ? number("sharp", 1) : undefined); };
@@ -98,7 +97,7 @@ const frame = (now) => {
   requestAnimationFrame(frame);
   const gone = now - last, dt = Math.min(gone / 1000, 0.1); last = now; took.push(gone); if (took.length > 240) took.shift();
   black += Math.sign(target - black) * Math.min(Math.abs(target - black), dt / (target ? 0.4 : 1.1)); flight.black = black * black * (3 - 2 * black);
-  flight.looks.exposure = usual * state.brightness;
+  flight.bright = state.brightness;
   if (state.wanted !== null && black >= 1) { if (state.resize) { state.resize = false; size(); } flight.density(state.density); flight.start(state.wanted); state.wanted = null; loading = true; }
   if (loading) { flight.black = 1; if (flight.ready(8, 16) >= 1) { loading = false; target = 0; say(""); } flight.gl.flush(); return; }
   flight.speed = state.paused ? 0 : state.speed * SPEED;

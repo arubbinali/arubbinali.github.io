@@ -8,7 +8,7 @@ export class Graphics {
     if (!gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float")) throw new Error("No half floats to draw into");
     this.plain = gl.createVertexArray(); gl.bindVertexArray(this.plain);
     this.later = gl.getExtension("KHR_parallel_shader_compile");
-    this.frames = new Map(); this.named = 0;
+    this.frames = new Map(); this.named = 0; this.asked = [];
   }
 
   program(fragment, vertex = VERTEX) {
@@ -84,4 +84,23 @@ export class Graphics {
   }
 
   draw() { this.gl.drawArrays(this.gl.TRIANGLES, 0, 3); }
+
+  // The numbers in a small sheet, at once. The page waits for it.
+  read(sheet) { const { gl } = this, [w, h] = sheet.size, numbers = new Float32Array(w * h * 4); this.into([sheet]); gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, numbers); return numbers; }
+
+  // The same without waiting: they come some frames later, when `answers` finds them.
+  ask(sheet, then) {
+    const { gl } = this, [w, h] = sheet.size, numbers = new Float32Array(w * h * 4), store = gl.createBuffer();
+    this.into([sheet]);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, store); gl.bufferData(gl.PIXEL_PACK_BUFFER, numbers.byteLength, gl.STREAM_READ); gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    this.asked.push({ store, numbers, then, sign: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) });
+  }
+  answers() {
+    const { gl } = this;
+    this.asked = this.asked.filter(({ store, numbers, then, sign }) => {
+      if (gl.getSyncParameter(sign, gl.SYNC_STATUS) !== gl.SIGNALED) return true;
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, store); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, numbers); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.deleteBuffer(store); gl.deleteSync(sign); then(numbers);
+      return false;
+    });
+  }
 }

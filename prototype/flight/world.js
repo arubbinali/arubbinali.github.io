@@ -32,14 +32,14 @@ export class World {
   slope(z) { const e = 0.05, a = this.centre(z - e), b = this.centre(z + e); return [(b[0] - a[0]) / (2 * e), (b[1] - a[1]) / (2 * e)]; }
   bend(z) { const e = 0.4, a = this.slope(z - e), b = this.slope(z + e); return [(b[0] - a[0]) / (2 * e), (b[1] - a[1]) / (2 * e)]; }
 
-  // Two banks of dust go along with us, one mostly below and one on the other side, mostly far away. How
-  // they lie changes from stretch to stretch: `angle` is where the bank is, `far` how far from the way
-  // it begins.
+  // Two banks of dust go along with us, a close one and one on the other side, mostly far away. How they
+  // lie changes from stretch to stretch: `angle` is where the bank is, mostly somewhere below, but there
+  // is no ground here, so it can as well come from the side. `far` is how far from the way it begins.
   bank(i, side) {
     const { chance } = this, open = chance(i, 10) < 0.36;
-    if (side === 0) return { angle: -Math.PI / 2 + (chance(i, 11) - 0.5) * 2, far: open ? 2.2 + chance(i, 12) * 0.9 : 1.25 + chance(i, 12) * 0.6 };
+    if (side === 0) return { angle: -Math.PI / 2 + (chance(i, 11) - 0.5) * 2.7, far: open ? 2.2 + chance(i, 12) * 0.9 : 1.25 + chance(i, 12) * 0.6 };
     const near = !open && chance(i, 13) < 0.25;
-    return { angle: Math.PI / 2 + (chance(i, 14) - 0.5) * 2.4, far: near ? 3 + chance(i, 15) * 0.8 : 6.5 + chance(i, 15) * 2.5 };
+    return { angle: this.bank(i, 0).angle + Math.PI + (chance(i, 14) - 0.5) * 1.5, far: near ? 3 + chance(i, 15) * 0.8 : 6.5 + chance(i, 15) * 2.5 };
   }
 
   banksAt(z) {

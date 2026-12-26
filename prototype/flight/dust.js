@@ -51,15 +51,17 @@ export const BEND = `${HEAD}${HASH}
 uniform float slice, size; out vec4 o;
 void main() { vec3 p = vec3(gl_FragCoord.xy, slice + .5) / size; o = clamp(vec4(layers(p, 4., 2, .45, 101u), layers(p, 4., 2, .45, 111u), layers(p, 4., 2, .45, 121u), layers(p, 3., 3, .5, 131u)) * 1.25 + .5, 0., 1.); }`;
 
-// Where we are: the middle of the way, the stars, and the blocks of numbers around us (near and wide),
+// Where we are: the middle of the way, the stars, and the blocks of numbers around us (close, near and wide),
 // of which each slice is worked out once and stays until it is behind us.
 export const PLACE = `
 uniform float apart, sway; uniform vec4 turns; uniform vec4 stars[8]; uniform float rooms[8]; uniform int first;
 vec2 centre(float z) { return sway * vec2(1.5 * sin(z * .093 + turns.x) + .5 * sin(z * .171 + turns.y), .7 * sin(z * .117 + turns.z) + .3 * sin(z * .213 + turns.w)); }
 // The star of the even stretches (0) or of the odd ones (1) that shines here, and how much of it counts.
-int whichStar(float z, int side) { return int(round(((z + 2.) / apart - float(side)) * .5)) * 2 + side; }
-vec4 starFor(float z, int side, out float counts) { int c = whichStar(z, side); counts = smoothstep(apart, apart * .35, abs(z + 2. - float(c) * apart)); return stars[clamp(c - first, 0, 7)]; }
-const float NEAREST = 2.4; // so near to a star it does not get any brighter
+// A star lights mostly what lies between it and us. So we see dark dust with bright edges.
+const float LEAD = 3.2;
+int whichStar(float z, int side) { return int(round(((z + LEAD) / apart - float(side)) * .5)) * 2 + side; }
+vec4 starFor(float z, int side, out float counts) { int c = whichStar(z, side); counts = smoothstep(apart, apart * .35, abs(z + LEAD - float(c) * apart)); return stars[clamp(c - first, 0, 7)]; }
+const float NEAREST = 3.6; // so near to a star it does not get any brighter
 vec3 inBlock(vec3 p, vec4 block) { return vec3((p.xy - centre(p.z)) * block.xy + .5, p.z * block.z); }
 `;
 
@@ -85,18 +87,21 @@ void main() {
   float hills = fbm(q * .17 + 30., 2, .5, 27u) * 2.6 + fbm(q * .5 + 80., 3, .5, 31u) * 1.1;
   // The stars wear the dust away. Where it is dense it withstands, and all that stands in its shadow
   // stays too: so mountains and pillars point at the star, and valleys run away from it.
-  float relief = 0., all = 1e-4, rooms2 = 9.;
+  float relief = 0., all = 1e-4, rooms2 = 9.; vec2 up = -a.xy;
   for (int k = 0; k < 2; k++) {
     float counts; vec4 star = starFor(z, k, counts); int n = whichStar(z, k); vec3 away = p + w * .5 + v * .3 - star.xyz; float r = length(away); vec3 d = away / r + v * .05 + vec3(.37, .61, .83) * float(n);
     float weight = counts * star.w / (r * r + .5), l = log2(cell / max(r, .5) * 128.) + 1.2;
     float big = textureLod(rough, d * .46 + r * .012, max(0., l - 1.1)).r, mid = textureLod(rough, d * 1.15 + r * .02, max(0., l + .2)).r, lines = textureLod(rough, d * 1.7 + v * .06 + r * .03, max(0., l + .8)).g;
     float tall = max(big - .48, 0.) * 2.6; tall = tall * tall * (1.2 + tall);
     relief += weight * (tall * 2.1 + (mid - .5) * .75 + (lines - .5) * .2); all += weight;
-    rooms2 = less(rooms2, r - rooms[clamp(n - first, 0, 7)] * ragged + (big - .5) * ragged * 2.6 + (mid - .5) * .9 + (1. - counts) * 9., .3);
+    // Around a star there is no dust. This room is a bay, not a cave: it is open on the side away from the
+    // bank, so nobody ever looks through a round hole at a light.
+    vec3 inside = away; inside.xy -= up * max(dot(away.xy, up), 0.) * .74;
+    rooms2 = less(rooms2, length(inside) - rooms[clamp(n - first, 0, 7)] * ragged + (big - .5) * ragged * 2.6 + (mid - .5) * .9 + (1. - counts) * 9., .3);
   }
   relief /= all;
   // The way lies in a valley of the bank: low under us, high on both sides, and open above.
-  vec2 up = -a.xy; float over = dot(o, up), side = abs(dot(o, vec2(-up.y, up.x)));
+  float over = dot(o, up), side = abs(dot(o, vec2(-up.y, up.x)));
   float s = less(-over - a.z + hills + relief + fuller * .55, -over - .72 + 1.25 * (sqrt(max(side - .55, 0.) * max(side - .55, 0.) + .16) - .4) + hills * .18, .55);
   s = both(s, dot(o, b.xy) - b.z + hills * .8 + relief * .8 + fuller * .7, .6);
   s = less(s, rooms2, .35);
@@ -113,22 +118,23 @@ void main() {
 // How much light gets to each place from the two stars that count there. And the depth again, now as a
 // true distance to the surface.
 export const SHADE = `${HEAD}${PLACE}
-uniform sampler3D rawNear, rawWide; uniform vec4 blockNear, blockWide; uniform vec2 nearFrom; uniform int wide;
+uniform sampler3D rawOwn, rawNear, rawWide; uniform vec4 blockOwn, blockNear, blockWide; uniform vec2 nearFrom, ownFrom;
 uniform float slice, thick; uniform vec2 size, reach; uniform vec3 texel; uniform float shadows;
 out vec4 place; // depth, light of the even star, light of the odd one, gas
 float raw(vec3 p) {
+  vec3 o = inBlock(p, blockOwn);
+  if (p.z > ownFrom.x && p.z < ownFrom.y && all(greaterThan(o.xy, vec2(.01))) && all(lessThan(o.xy, vec2(.99)))) return textureLod(rawOwn, o, 0.).r;
   vec3 a = inBlock(p, blockNear);
   if (p.z > nearFrom.x && p.z < nearFrom.y && all(greaterThan(a.xy, vec2(.01))) && all(lessThan(a.xy, vec2(.99)))) return textureLod(rawNear, a, 0.).r;
   vec3 b = inBlock(p, blockWide);
   return any(lessThan(b.xy, vec2(0.))) || any(greaterThan(b.xy, vec2(1.))) ? -1. : textureLod(rawWide, b, 0.).r;
 }
-vec2 here(vec3 u) { return wide == 1 ? textureLod(rawWide, u, 0.).rg : textureLod(rawNear, u, 0.).rg; }
-float own(vec3 u) { return here(u).r; }
+float own(vec3 u) { return textureLod(rawOwn, u, 0.).r; }
 void main() {
   float z = (slice + .5) * thick; vec2 c = centre(z);
-  vec3 p = vec3((gl_FragCoord.xy / size * 2. - 1.) * reach + c, z), u = inBlock(p, wide == 1 ? blockWide : blockNear), cell = vec3(2. * reach / size, thick);
+  vec3 p = vec3((gl_FragCoord.xy / size * 2. - 1.) * reach + c, z), u = inBlock(p, blockOwn), cell = vec3(2. * reach / size, thick);
   vec3 g = vec3(own(u + vec3(texel.x, 0., 0.)) - own(u - vec3(texel.x, 0., 0.)), own(u + vec3(0., texel.y, 0.)) - own(u - vec3(0., texel.y, 0.)), own(u + vec3(0., 0., texel.z)) - own(u - vec3(0., 0., texel.z))) / (2. * cell);
-  vec2 s = here(u);
+  vec2 s = textureLod(rawOwn, u, 0.).rg;
   vec2 through = vec2(1.);
   for (int k = 0; k < 2; k++) {
     float counts; vec4 star = starFor(z, k, counts);

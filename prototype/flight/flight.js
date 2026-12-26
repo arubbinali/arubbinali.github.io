@@ -3,24 +3,26 @@
 import { APART, cameraAt, starsOf } from "./world.js";
 import { BEND, EDDY, FIELD, PUSH, ROUGH, SHADE } from "./dust.js";
 import { LOOK } from "./light.js";
-import { NEARBY, SHOW, STARS, STORE, STORE_DEPTH, SUNS } from "./show.js";
+import { METER, NEARBY, SHOW, STARS, STORE, STORE_DEPTH, SUNS } from "./show.js";
 
 export const LOOKS = {
   // The dust and its light.
-  dense: 34, rim: 0.055, skin: 0.014, body: 0.4, relief: 0.6, glow: 0.03, still: 0.42, aura: 0.1, veils: 1.4, dark: 0.0004, shadows: 13, free: 0.95, fuller: 0, ragged: 1,
+  dense: 34, rim: 0.09, skin: 0.014, body: 0.28, relief: 0.6, glow: 0.03, still: 0.42, haze: 0.012, aura: 0.12, veils: 1.4, dark: 0.0004, shadows: 26, free: 0.95, fuller: 0, ragged: 1,
   // How much of each kind of roughness (soft, stirred, knobbly, fine): first in the large, then in the small.
-  sizes: [0.16, 0.03, 0.2, 0], folds: [0.02, 0.008, 0.02, 0], fibres: 0.03, grain: 0.004, finest: 0.004, wisps: 12, hollow: 40,
+  sizes: [0.16, 0.03, 0.2, 0], folds: [0.02, 0.008, 0.02, 0], fibres: 0.03, brushed: 0.45, nearer: 0.24, grain: 0.005, finest: 0.005, wisps: 12, hollow: 40,
   // How the ray goes: how much of the free way at once, where it begins to look closely, where it stops doing so, and when there is nothing left to see.
-  stride: 0.6, reach: 0.16, inner: 0.14, enough: 0.012, longest: 0.05, catching: 0.3,
-  // The print.
-  exposure: 1.7, contrast: 1.8, middle: 0.5, backdrop: 0.6, points: 0.75, suns: 0.8,
+  stride: 0.6, reach: 0.16, inner: 0.14, enough: 0.012, longest: 0.05, catching: 0.3, uneven: 0.4,
+  // The print. `calm` is how bright a picture is on the whole, and `eye` how much the camera does to get there.
+  calm: 0.15, eye: 0.7,
+  exposure: 1.7, contrast: 2, middle: 0.5, backdrop: 0.6, points: 0.75, suns: 0.8,
 };
 const AWAY = 10; // how much larger the world far away is
 const FOV = 52, BEGINS = 0.7, TILE = [192, 144];
 export const SPEED = 0.13; // units a second: a mountain is about one unit high
 
-// One world of dust around the camera, kept in blocks of numbers. Near: fine. Wide: coarse, and far
-// enough for everything there is to be seen. The world far away has only a wide one.
+// One world of dust around the camera, kept in blocks of numbers. Close: the finest, right in front of us.
+// Near: fine. Wide: coarse, and far enough for everything there is to be seen. The world far away has only
+// a wide one.
 class Surroundings {
   constructor(flight, world, { near = true, sway = 1, reach = 14 } = {}) {
     const { g } = flight; Object.assign(this, { g, flight, world, sway, reach });
@@ -29,7 +31,9 @@ class Surroundings {
       return { cell, sides, back, ahead, beyond, size, deep, full, numbers: [1 / (2 * sides[0]), 1 / (2 * sides[1]), 1 / (cell * deep), 0], done: [Infinity, Infinity], raw: g.block(full, "RG16F", { repeat: "deep" }), place: g.block(full, "RGBA16F", { repeat: "deep" }) };
     };
     this.wide = block(0.1, [9, 6], 0.9, reach + 0.5, 5);
-    this.near = near ? block(0.04, [3.2, 2.4], 0.9, 5.4, 0.3) : null;
+    this.near = near ? block(0.04, [3.2, 2.4], 0.9, 5.4, 0.3) : this.wide;
+    this.close = near ? block(0.02, [1.6, 1.16], 0.3, 2.2, 0.16) : this.wide;
+    this.blocks = [...new Set([this.wide, this.near, this.close])];
     this.score = g.sheet(256, 2, "RGBA32F", { smooth: false }); this.scored = -Infinity;
   }
 
@@ -53,20 +57,21 @@ class Surroundings {
   // The two veils that are next in front of z.
   veils(z) {
     const at = [], across = [];
-    if (this.near) for (let k = Math.floor(z / APART) - 2; at.length < 8 && k < z / APART + 3; k += 1) for (const v of this.world.veils(k)) if (v.at[2] > z - 1.5) { at.push(...v.at, 0); across.push(...v.across, v.much); }
+    if (this.near !== this.wide) for (let k = Math.floor(z / APART) - 2; at.length < 8 && k < z / APART + 3; k += 1) for (const v of this.world.veils(k)) if (v.at[2] > z - 1.5) { at.push(...v.at, 0); across.push(...v.across, v.much); }
     const pad = (list) => { while (list.length < 8) list.push(0); return list.slice(0, 8); };
     return { veilAt: pad(at), veilAcross: pad(across) };
   }
 
-  nearFrom(z) { const { near } = this; return near ? [z - near.back, z + near.ahead + near.beyond - near.cell * 2] : [1e9, 2e9]; }
+  // From where to where a block has something to say.
+  reaches(b, z, more = b.beyond) { return [z - b.back, z + b.ahead + more - b.cell * 2]; }
 
   // Works out slices until everything that is seen from z is there. With `most`, only so many of them.
   // Says whether all is done.
   fill(z, most = Infinity) {
-    const { g, near, wide, flight } = this, { programs, noise, looks } = flight; let left = most;
+    const { g, near, wide, blocks, flight } = this, { programs, noise, looks } = flight; let left = most;
     this.write(z + wide.ahead + wide.beyond + 3);
     const shared = (b, i, zz) => ({ ...this.around(zz), slice: i, thick: b.cell, size: b.size, reach: b.sides, cell: b.cell });
-    for (const [b, what] of near ? [[wide, 0], [near, 0], [wide, 1], [near, 1]] : [[wide, 0], [wide, 1]]) {
+    for (const [b, what] of [0, 1].flatMap((what) => blocks.map((b) => [b, what]))) {
       const start = Math.floor((z - b.back) / b.cell) - 1, stop = Math.ceil((z + b.ahead + (what ? 0 : b.beyond)) / b.cell);
       if (!(b.done[what] >= start - 1 && b.done[what] <= stop + 6)) b.done[what] = start - 1;
       while (b.done[what] < stop) {
@@ -77,7 +82,7 @@ class Surroundings {
           g.use(programs.field, { ...noise, score: this.score }, { ...shared(b, i, zz), free: looks.free, fuller: looks.fuller, ragged: looks.ragged, sizes: looks.sizes });
         } else {
           g.into([[b.place, at]]);
-          g.use(programs.shade, { rawNear: (near || wide).raw, rawWide: wide.raw }, { ...shared(b, i, zz), blockNear: (near || wide).numbers, blockWide: wide.numbers, nearFrom: this.nearFrom(z), wide: b === wide ? 1 : 0, texel: b.full.map((n) => 1 / n), shadows: looks.shadows });
+          g.use(programs.shade, { rawOwn: b.raw, rawNear: near.raw, rawWide: wide.raw }, { ...shared(b, i, zz), blockOwn: b.numbers, blockNear: near.numbers, blockWide: wide.numbers, ownFrom: this.reaches(b, z), nearFrom: this.reaches(near, z), texel: b.full.map((n) => 1 / n), shadows: looks.shadows });
         }
         g.draw(); left -= 1;
       }
@@ -87,9 +92,9 @@ class Surroundings {
 
   // Everything a program needs to see this world from z.
   seen(z) {
-    const { near, wide, flight } = this, n = near || wide, [from, to] = this.nearFrom(z);
-    return [{ ...flight.noise, placeNear: n.place, placeWide: wide.place },
-      { ...this.around(z), ...this.veils(z), ...flight.looks, cells: [n.cell, wide.cell], blockNear: n.numbers, blockWide: wide.numbers, nearFrom: [from, near ? to - near.beyond : to], wideFrom: [z - wide.back, this.reach] }];
+    const { close, near, wide, flight } = this;
+    return [{ ...flight.noise, placeClose: close.place, placeNear: near.place, placeWide: wide.place },
+      { ...this.around(z), ...this.veils(z), ...flight.looks, cells: [close.cell, near.cell, wide.cell], blockClose: close.numbers, blockNear: near.numbers, blockWide: wide.numbers, closeFrom: this.reaches(close, z, 0), nearFrom: this.reaches(near, z, 0), wideFrom: [z - wide.back, this.reach] }];
   }
 }
 
@@ -116,10 +121,10 @@ class Pictures {
 
   place(z) { return z / this.scale + this.offset; }
 
-  begin(slot, z) { slot.z = z; slot.tiles = [...this.corners]; slot.camera = this.camera(z, this.larger); slot.filled = false; slot.values = null; }
+  begin(slot, z) { slot.z = z; slot.open = 0; slot.tiles = [...this.corners]; slot.camera = this.camera(z, this.larger); slot.filled = false; slot.values = null; }
 
   // Works on a picture. Says how many tiles are left.
-  work(slot, tiles, slices = 2) {
+  work(slot, tiles, slices = 2, wait = false) {
     const { flight, surroundings, cuts, width, height } = this, { g, programs } = flight, z = this.place(slot.z);
     if (!slot.tiles.length) return 0;
     if (!slot.filled && !(slot.filled = surroundings.fill(z, slices))) return slot.tiles.length;
@@ -131,6 +136,7 @@ class Pictures {
       g.into(layers.map((_, k) => [slot.light, k]), [x, y, w, h]); g.use(programs.store, { tile0, tile1, tile2 }, { corner: [x, y] }); g.draw();
       g.into(layers.map((_, k) => [slot.depth, k]), [x / 2, y / 2, w / 2, h / 2]); g.use(programs.storeDepth, { tile0, tile1, tile2 }, { corner: [x / 2, y / 2], middle }); g.draw();
     }
+    if (!slot.tiles.length && this.scale === 1) flight.measure(slot, wait);
     return slot.tiles.length;
   }
 
@@ -159,11 +165,11 @@ class Pictures {
 }
 
 export class Flight {
-  constructor(graphics, world, away, looks = {}) { this.g = graphics; this.world = world; this.away = away; this.looks = { ...LOOKS, ...looks }; this.gl = graphics.gl; this.z = 0; this.speed = SPEED; this.black = 0; this.frame = 0; }
+  constructor(graphics, world, away, looks = {}) { this.g = graphics; this.world = world; this.away = away; this.looks = { ...LOOKS, ...looks }; this.gl = graphics.gl; this.z = 0; this.speed = SPEED; this.black = 0; this.frame = 0; this.open = 1; this.bright = 1; }
 
   async init() {
     const { g } = this, { gl } = g, began = performance.now(); this.took = {};
-    const all = { push: PUSH, eddy: EDDY, rough: ROUGH, bend: BEND, field: FIELD, shade: SHADE, look: LOOK, store: STORE, storeDepth: STORE_DEPTH, show: SHOW, nearby: NEARBY };
+    const all = { push: PUSH, eddy: EDDY, rough: ROUGH, bend: BEND, field: FIELD, shade: SHADE, look: LOOK, store: STORE, storeDepth: STORE_DEPTH, show: SHOW, nearby: NEARBY, meter: METER };
     this.programs = Object.fromEntries(Object.entries(all).map(([name, code]) => [name, g.program(code)]));
     this.programs.stars = g.program(STARS[1], STARS[0]); this.programs.suns = g.program(SUNS[1], SUNS[0]);
     await Promise.all(Object.entries(this.programs).map(async ([name, one]) => { await g.done(one); this.took[name] = Math.round(performance.now() - began); }));
@@ -180,6 +186,7 @@ export class Flight {
     gl.bindVertexArray(this.starry); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, stars, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(0, 1); gl.bindVertexArray(g.plain);
     this.here = new Surroundings(this, this.world); this.there = new Surroundings(this, this.away, { near: false, sway: 0 });
+    this.gauge = g.sheet(32, 20, "RGBA16F", { smooth: false });
     this.tiles = [0, 1, 2].map(() => g.sheet(...TILE, "RGBA16F", { smooth: false }));
     this.pictures = new Pictures(this, this.here, { every: 0.2, cuts: [BEGINS, 1.6, 3.2, 14] });
     this.backdrop = new Pictures(this, this.there, { every: 1.2, cuts: [0.05, 14], scale: AWAY, larger: 1.07, offset: 40 });
@@ -199,7 +206,7 @@ export class Flight {
   density(much) {
     if (much === this.looks.fuller) return;
     this.looks.fuller = much;
-    for (const s of [this.here, this.there]) for (const b of [s.near, s.wide]) if (b) b.done = [Infinity, Infinity];
+    for (const s of [this.here, this.there]) for (const b of s.blocks) b.done = [Infinity, Infinity];
   }
 
   // Begin at z. `ready` draws the first pictures, some at a time, and says how far it is.
@@ -207,14 +214,31 @@ export class Flight {
 
   ready(tiles = Infinity, slices = Infinity) {
     let left = 0, all = 0;
-    for (const p of [this.pictures, this.backdrop]) for (const s of p.slots.slice(0, 2)) { all += p.corners.length; if (!left && s.tiles.length) p.work(s, tiles, slices); left += s.tiles.length; }
+    for (const p of [this.pictures, this.backdrop]) for (const s of p.slots.slice(0, 2)) { all += p.corners.length; if (!left && s.tiles.length) p.work(s, tiles, slices, true); left += s.tiles.length; }
+    if (!left) this.open = this.pictures.slots[0].open;
     return 1 - left / all;
+  }
+
+  // How far the camera has to open for this picture.
+  measure(slot, wait) {
+    const { g, programs, looks } = this, answer = (numbers) => {
+      const middle = (open) => { let sum = 0; for (let i = 0; i < numbers.length; i += 1) { const x = Math.max(0, numbers[i] * looks.exposure * open) ** looks.contrast; sum += (x / (x + looks.middle)) ** (1 / 2.2); } return sum / numbers.length; };
+      const goal = looks.calm * (middle(1) / looks.calm) ** (1 - looks.eye); let low = 0.2, high = 2.5;
+      for (let i = 0; i < 9; i += 1) { const half = Math.sqrt(low * high); if (middle(half) > goal) high = half; else low = half; }
+      slot.open = Math.sqrt(low * high);
+    };
+    g.into([this.gauge]); g.use(programs.meter, { light: slot.light, farLight: this.backdrop.slots[0].light }, { size: this.gauge.size, backdrop: looks.backdrop }); g.draw();
+    if (wait) answer(g.read(this.gauge)); else g.ask(this.gauge, answer);
   }
 
   // On by some seconds.
   tick(seconds, most = 6) {
     this.z += this.speed * seconds; this.frame += 1;
     if (!seconds || !this.speed) return;
+    this.g.answers();
+    // The camera opens and closes slowly, from what the last picture needed to what the next one needs.
+    const [a, b] = this.pictures.slots, t = Math.min(1, Math.max(0, (this.z - a.z) / (b.z - a.z))), want = (a.open || this.open) * (1 - t) + (b.open || a.open || this.open) * t;
+    this.open += (want - this.open) * (1 - Math.exp(-seconds * 1.5));
     const n = this.pictures.follow(this.z, most); this.backdrop.follow(this.z, Math.max(1, most - n) > 1 ? 1 : 0);
   }
 
@@ -223,7 +247,7 @@ export class Flight {
     const p = this.pictures.moved(z, now), b = this.backdrop.moved(z, far), [maps, values] = this.here.seen(z);
     const pictures = { lightA: p.lightA, lightB: p.lightB, depthA: p.depthA, depthB: p.depthB, farLightA: b.lightA, farLightB: b.lightB, farDepthA: b.depthA, farDepthB: b.depthB, nearby: this.nearby };
     const veiled = [0, 1].some((i) => values.veilAcross[i * 4 + 3] > 0 && Math.abs(values.veilAt[i * 4 + 2] - z) < 2.6) ? 1 : 0;
-    const said = { fromA: p.a.from, turnA: p.a.turn, fromB: p.b.from, turnB: p.b.turn, farFromA: b.a.from, farTurnA: b.a.turn, farFromB: b.b.from, farTurnB: b.b.turn, fade: p.fade, farFade: b.fade, grid: [this.pictures.width, this.pictures.height], screen: [width, height], ...looks, veiled, black: this.black, moment: this.frame % 64, part };
+    const said = { fromA: p.a.from, turnA: p.a.turn, fromB: p.b.from, turnB: p.b.turn, farFromA: b.a.from, farTurnA: b.a.turn, farFromB: b.b.from, farTurnB: b.b.turn, fade: p.fade, farFade: b.fade, grid: [this.pictures.width, this.pictures.height], screen: [width, height], ...looks, exposure: looks.exposure * this.open * this.bright, veiled, black: this.black, moment: this.frame % 64, part };
     if (veiled) { g.into([this.nearby]); g.use(programs.nearby, maps, { ...values, ...said, ...now, screen: this.nearby.size, pixel: (2 * now.tall) / height, begins: BEGINS }); g.draw(); }
     g.into(null); g.use(programs.show, pictures, said); g.draw();
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);

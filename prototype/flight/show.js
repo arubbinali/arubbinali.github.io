@@ -42,6 +42,19 @@ vec3 whole(highp sampler2DArray light, highp sampler2DArray depth, vec3 o, vec3 
 vec2 weights(float a, float b, float t) { vec2 w = vec2((1. - t) * (a + .002), t * (b + .002)); return w / (w.x + w.y); }
 `;
 
+// How bright a finished picture is: four numbers for each point, for four places in it.
+export const METER = `${HEAD}
+uniform highp sampler2DArray light, farLight; uniform vec2 size; uniform float backdrop; out vec4 o;
+void main() {
+  vec4 four = vec4(0.);
+  for (int i = 0; i < 16; i++) {
+    vec2 uv = (gl_FragCoord.xy - .5 + (vec2(i & 3, i >> 2) + .5) / 4.) / size, a = textureLod(light, vec3(uv, 0.), 0.).rg, b = textureLod(light, vec3(uv, 1.), 0.).rg, c = textureLod(light, vec3(uv, 2.), 0.).rg;
+    float all = a.r + a.g * (b.r + b.g * (c.r + c.g * backdrop * textureLod(farLight, vec3(uv, 0.), 0.).r)); int k = (i & 2) / 2 + (i >> 3) * 2;
+    four += vec4(k == 0, k == 1, k == 2, k == 3) * all * .25;
+  }
+  o = four;
+}`;
+
 export const SHOW = `${HEAD}${MOVE}
 uniform sampler2D nearby; uniform vec2 screen; uniform float exposure, contrast, middle, backdrop, moment, veiled, black;
 uniform int part;
