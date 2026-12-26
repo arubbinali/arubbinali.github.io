@@ -7,11 +7,13 @@ import { NEARBY, SHOW, STARS, STORE, STORE_DEPTH, SUNS } from "./show.js";
 
 export const LOOKS = {
   // The dust and its light.
-  dense: 34, rim: 0.03, skin: 0.004, body: 0.5, glow: 0.018, aura: 0.07, veils: 1.4, dark: 0.0004, shadows: 13, free: 0.95,
+  dense: 34, rim: 0.055, skin: 0.004, body: 0.4, relief: 0.6, glow: 0.018, aura: 0.1, veils: 1.4, dark: 0.0004, shadows: 13, free: 0.95,
   // How much of each kind of roughness (soft, stirred, knobbly, fine): first in the large, then in the small.
   sizes: [0.16, 0.03, 0.2, 0], folds: [0.02, 0.008, 0.02, 0], fibres: 0.03, grain: 0.004,
+  // How the ray goes: how much of the free way at once, where it begins to look closely, where it stops doing so, and when there is nothing left to see.
+  stride: 0.6, reach: 0.16, inner: 0.14, enough: 0.012, longest: 0.05,
   // The print.
-  exposure: 1.7, contrast: 1.35, middle: 0.5, backdrop: 0.6, points: 0.75, suns: 0.8,
+  exposure: 2, contrast: 1.6, middle: 0.5, backdrop: 0.6, points: 0.75, suns: 0.8,
 };
 const AWAY = 10; // how much larger the world far away is
 const FOV = 52, BEGINS = 0.7, TILE = [192, 144];

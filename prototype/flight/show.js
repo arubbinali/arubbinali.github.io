@@ -27,7 +27,7 @@ uniform highp sampler2DArray lightA, lightB, depthA, depthB, farLightA, farLight
 uniform vec3 fromA, fromB, farFromA, farFromB; uniform mat3 turnA, turnB, farTurnA, farTurnB; uniform float fade, farFade; uniform vec2 grid;
 vec3 moved(highp sampler2DArray light, highp sampler2DArray depth, vec3 o, vec3 q, float layer, int tries) {
   vec2 uv = q.xy / q.z * .5 + .5, was = uv;
-  for (int i = 0; i < tries; i++) { float d = textureLod(depth, vec3(uv, layer), 0.).r; was = uv; uv = (o.xy + q.xy * ((d - o.z) / q.z)) / d * .5 + .5; }
+  for (int i = 0; i < tries; i++) { float d = max(textureLod(depth, vec3(uv, layer), 0.).r, .02); was = uv; uv = (o.xy + q.xy * ((d - o.z) / q.z)) / d * .5 + .5; }
   // Not sure about it where the search did not settle (something was hidden there), and outside.
   vec2 miss = (uv - was) * grid, rim = min(uv, 1. - uv);
   return vec3(textureLod(light, vec3(uv, layer), 0.).rg, exp(-dot(miss, miss) * .06) * smoothstep(-.002, .003, min(rim.x, rim.y)));
