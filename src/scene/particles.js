@@ -7,7 +7,7 @@ import {
   AddEquation, BufferAttribute, BufferGeometry, CustomBlending, Mesh, NodeMaterial, OneFactor, Scene, OrthographicCamera,
 } from "three/webgpu";
 import {
-  Fn, If, Loop, abs, atan, clamp, cos, cross, dot, exp, float, floor, fract, instanceIndex, instancedArray, int, length, log, max, min, mix,
+  Fn, If, Loop, abs, acos, atan, clamp, cos, cross, dot, exp, float, floor, fract, instanceIndex, instancedArray, int, length, log, max, min, mix,
   ivec2, normalize, positionGeometry, pow, select, sin, smoothstep, sqrt, storage, textureLoad, uint, uniform, varying, vec2, vec3, vec4, vertexIndex,
 } from "three/tsl";
 import { bell, rand4 } from "./random.js";
@@ -25,6 +25,12 @@ const omega = (r, soft) => sqrt(float(0.5).div(pow(r.mul(r).add(soft), 1.5)));
 const CORE = 0.12, WIDE = 14;
 const swirl = (r) => log(float(WIDE).div(sqrt(r.mul(r).add(CORE))).add(1));
 const softOf = (q) => smoothstep(1.4, 0.3, q.min(0.72)).mul(4).add(0.4);
+// So once it is wound, all of the line lies on one curve. How far beside it is a place, seen from the
+// middle: 0 on it, 1 halfway to its next turn.
+export const besideLine = (at, u) => {
+  const r = length(at).max(1e-3).toVar(), turn = omega(r, softOf(float(1))).mul(u.wind).add(swirl(r).mul(u.coil)).toVar();
+  return acos(abs(dot(at, vec2(cos(turn), sin(turn)))).div(r).min(1)).mul(2 / Math.PI);
+};
 const share = (i, step) => float(i.mul(uint(step))).mul(1 / 4294967296); // golden ratio steps, exact for any count
 // The number of rounds is handed over while it runs. Known before, the driver would write
 // the loop out round by round, and be busy with that for a long time.
@@ -249,7 +255,7 @@ export class Particles {
     const A = onScreen(dirA.xyz, u).toVar(), B = onScreen(dirB, was).toVar(), C = onScreen(dirC, u).toVar();
     const half = u.screen.mul(0.5);
     const moved = A.xy.sub(B.xy).mul(0.5).toVar();
-    const centre = A.xy.sub(moved).add(u.shift).toVar();
+    const centre = A.xy.sub(moved).toVar();
     // The mark's own length.
     const along = C.xy.sub(A.xy).div(part).mul(half).toVar();
     along.mulAssign(min(float(1), u.longest.div(max(length(along), 1e-3))));

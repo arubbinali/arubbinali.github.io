@@ -3,7 +3,7 @@ import {
   LinearSRGBColorSpace, NodeMaterial, NoToneMapping, QuadMesh, Vector2, Vector3, WebGPURenderer,
 } from "three/webgpu";
 import {
-  Fn, If, abs, dot, float, length, max, mix, pow, screenCoordinate, screenUV, smoothstep, texture, uniform, vec2, vec3, vec4,
+  Fn, If, abs, dot, float, max, mix, pow, screenCoordinate, screenUV, smoothstep, texture, uniform, vec2, vec3, vec4,
 } from "three/tsl";
 import { Builder, breathe } from "./build.js";
 import { bakeRough } from "./noise.js";
@@ -11,8 +11,8 @@ import { Cosmos } from "./cosmos.js";
 import { wander } from "./nebula.js";
 import { FULL, Particles } from "./particles.js";
 import { Glow, film, target } from "./post.js";
-import { chance, paperAt, paperFibre, paperThere } from "./paper.js";
-import { CLEAR, FLASH, ease, fronts, shotAt, wound } from "./timeline.js";
+import { chance, flashAt, flashThere, paperFibre } from "./paper.js";
+import { FLASH, WHITE, ease, shotAt, wound } from "./timeline.js";
 
 const DEG = Math.PI / 180;
 
@@ -33,8 +33,8 @@ function sceneUniforms() {
   return {
     eye: v3(), right: v3(), up: v3(), ahead: v3(), eyeWas: v3(), rightWas: v3(), upWas: v3(), aheadWas: v3(),
     fast: n(), slow: n(), time: n(), wind: n(), coil: n(), fastWas: n(), slowWas: n(), timeWas: n(), windWas: n(), coilWas: n(),
-    bloom: n(0.06), flash: n(), paper: n(9), dark: n(-9), light: n(), still: n(),
-    screen: v2(), pixel: n(0.001), shift: v2(), plane: v2(), dot: n(1), fine: n(0.35), focus: n(50), aperture: n(0), widest: n(30), longest: n(90),
+    bloom: n(0.06), flash: n(-9), dust: n(1), light: n(), still: n(),
+    screen: v2(), pixel: n(0.001), plane: v2(), dot: n(1), fine: n(0.35), focus: n(50), aperture: n(0), widest: n(30), longest: n(90),
     share: n(1), hush: n(0.06), gap: n(0), grain: n(1), toss: v2(), looks: uniform(2, "int"), exposure: n(1), hair: n(0.05), bar: n(90), room: n(110), calm: n(),
     threads: n(4), pitch: n(2.6), beside: n(0.8), wide: n(5), tiny: n(1), largest: n(1e3),
   };
@@ -50,8 +50,7 @@ export class LivingScene {
     this.camera = new Follow(8);
     this.fast = new Follow(13);
     this.slow = new Follow(4.2);
-    this.late = 0; // where the flash is
-    this.sky = new Follow(1.7); // how much is to be seen of the nebula
+    this.at = 0; // how far it lets itself be scrolled
     this.pointer = { x: 0, y: 0, fx: new Follow(5), fy: new Follow(5) };
     this.time = 0;
     this.moves = moves;
@@ -79,13 +78,14 @@ export class LivingScene {
     this.particles = new Particles({ count: options.count, u, maps: { rough: roughMap, silk: silkMap, specks: specks.value }, bunch: this.webgpu ? 256 : 1 });
     await make.computing(this.particles.program);
 
-    // A place on the screen, measured in the world around the middle.
-    const on = () => vec2(screenUV.x.mul(2).sub(1), float(1).sub(screenUV.y.mul(2)));
-    const around = () => on().sub(u.shift).mul(u.plane).toVar();
+    // The place in the world that is seen at a point of the screen, on the plane the spiral lies in.
+    const behind = Fn(() => {
+      const on = screenUV.mul(vec2(2, -2)).add(vec2(-1, 1)), way = u.ahead.add(u.right.mul(on.x)).add(u.up.mul(on.y)).toVar();
+      return u.eye.xy.sub(way.xy.mul(u.eye.z.div(way.z)));
+    });
     this.cosmos = new Cosmos();
     this.particles.scene.add(this.cosmos.clouds, this.cosmos.stars);
     this.cosmos.load(renderer);
-    await make.drawing(this.cosmos.apart, this.particles.camera, this.cosmos.flare);
     await make.drawing(this.particles.scene, this.particles.camera, this.main);
 
     this.glow = new Glow(this.main.texture);
@@ -103,15 +103,13 @@ export class LivingScene {
       const pixel = screenCoordinate.xy;
       const seen = pow(film(raw.add(halo.mul(u.bloom)).mul(u.exposure).mul(vignette).mul(calm)), 1 / 2.2).toVar();
       const shown = seen.toVar();
-      If(u.light.greaterThan(0).or(u.flash.greaterThan(0)), () => {
-        const paper = float(0).toVar();
-        If(u.flash.greaterThan(0), () => { paper.assign(paperAt(around().div(length(u.plane)), pixel.div(u.dot), u, texture(this.cosmos.flare.texture, screenUV).level(0).x, specks)); });
-        paper.assign(mix(paper, paper.oneMinus(), u.light)); // light mode is the same picture as a negative
-        // The negative: the same light, printed dark on paper. While ink runs over the page it is
-        // the plain negative instead, because that is what the ink makes of the dark one.
+      // The flash. It ends on the white of the paper, which is softer than that of the screen.
+      If(u.flash.greaterThan(-9), () => { shown.assign(max(seen, mix(seen, mix(float(0.945), float(1), u.light.mul(u.still)), flashAt(behind(), pixel.div(u.dot), u, seen, specks)))); });
+      // Light mode is the same picture as a negative: the same light, printed dark on paper. While ink
+      // runs over the page it is the plain negative instead, because that is what the ink makes of the dark one.
+      If(u.light.greaterThan(0), () => {
         const fibre = paperFibre(pixel, roughMap, silkMap, specks);
-        const print = mix(abs(float(0.945).sub(seen)), float(0.945).add(fibre).sub(edge.mul(0.018)).mul(float(1).sub(pow(seen, 1.12).mul(0.985))), u.still);
-        shown.assign(mix(seen, print, paper));
+        shown.assign(mix(abs(float(0.945).sub(shown)), float(0.945).add(fibre).sub(edge.mul(0.018)).mul(float(1).sub(pow(shown, 1.12).mul(0.985))), u.still));
       });
       // Grain like silver in film: strongest in the greys, gone in pure black. It is thrown
       // anew 24 times a second.
@@ -154,11 +152,8 @@ export class LivingScene {
     this.room = 110 * Math.min(4, Math.max(0.5, 262144 / this.count)); // how much one stroke may cover, in pixels
   }
 
-  // How much of the paper of the flash is there, from 0 to 1. x and y are pixels from the middle.
-  paperBehind(x, y) {
-    const { shot, width, height } = this;
-    return paperThere((2 * Math.hypot(x, y)) / Math.hypot(width, height), this.cosmos.brightness((2 * x) / width, (-2 * y) / height), fronts(shot));
-  }
+  // How much of the light of the flash is there, from 0 to 1. x and y are pixels from the middle.
+  flashBehind(x, y) { return flashThere(this.cosmos.brightness((2 * x) / this.width, (-2 * y) / this.height), this); }
 
   // How long one picture at p takes, in milliseconds.
   async cost(p) {
@@ -187,7 +182,7 @@ export class LivingScene {
     const both = await Promise.all(times).catch(() => null);
     if (!both) { this.canTime = false; return null; }
     for (const kind of ["render", "compute"]) backend.timestampQueryPool[kind]?.timestamps.clear();
-    return both[0] + (this.dusty ? both[1] : 0);
+    return both[0] + (this.dust ? both[1] : 0);
   }
 
   // Waits until the graphics card has done everything it was asked.
@@ -226,29 +221,23 @@ export class LivingScene {
   // Everything that changes from frame to frame.
   update(dt) {
     const { pointer } = this, last = { p: this.camera.value, fast: this.fast.value, slow: this.slow.value };
-    this.camera.step(this.goal, dt);
-    this.fast.step(this.goal, dt);
-    this.slow.step(this.goal, dt);
+    // The flash is never hurried, however fast somebody scrolls, and least of all the dark after it. So
+    // it stays soft, and going back and forth cannot make it flicker.
+    const { at, goal } = this, step = Math.min(dt, 0.05);
+    this.at = goal > at ? Math.min(goal, Math.max(at, FLASH) + step * (at < WHITE ? 0.9 : 0.36)) : at > FLASH ? Math.max(goal, at - step * 1.4) : goal;
+    for (const one of [this.camera, this.fast, this.slow]) one.step(this.at, dt);
     pointer.fx.step(pointer.x, dt);
     pointer.fy.step(pointer.y, dt);
-    const step = Math.min(dt, 0.05), p = this.camera.value;
-    // Down to the directory the flash is never hurried, however fast somebody scrolls: the white
-    // is there soon, but the dark takes two seconds.
-    this.late = p <= this.late ? p : Math.min(p, Math.max(this.late, FLASH) + step * (this.late < CLEAR ? 1.5 : 0.5));
     if (this.moves) this.time += step;
     this.u.still.value = Math.max(0, Math.min(1, this.u.still.value + (this.wet ? -step : step) / 1.2));
-    // The clouds come out slowly, and are out of the way sooner.
-    const seen = shotAt(p, 1, this.late).sky;
-    this.sky.rate = seen < this.sky.value ? 5 : 1.7;
-    this.sky.step(seen, step);
     this.state(last, step);
   }
 
   state(last, dt) {
     const { u } = this, p = this.camera.value, aspect = this.width / this.height;
-    const shot = shotAt(p, aspect, this.late);
-    this.shot = shot;
-    this.dusty = this.late < CLEAR; // there is something to follow
+    const shot = shotAt(p, aspect);
+    this.flash = shot.flash;
+    this.dust = p < WHITE; // there is something to follow
     const moving = this.moves ? 1 : 0;
     const t = this.time;
     const loose = ease(0.5, 1.6, p); // the camera floats once there is something to look around
@@ -270,18 +259,17 @@ export class LivingScene {
     u.time.value = t; u.timeWas.value = t - 0.02;
     const was = shotAt(before(p, last.p), aspect);
     u.wind.value = shot.wind; u.windWas.value = was.wind; u.coil.value = shot.coil; u.coilWas.value = was.coil;
-    const { paper, dark } = fronts(shot);
-    u.paper.value = paper; u.dark.value = dark; u.flash.value = shot.flood > 0 && shot.window < 1 ? 1 : 0;
-    // The nebula is far away and hardly follows the camera. While it comes up, one flies into it.
-    const turned = sway(t), [x, y, near] = wander(t), seen = Math.max(0, Math.min(1, this.sky.value));
-    this.cosmos.show(seen, t, [x - turned.yaw * DEG * 0.2, y + turned.tilt * DEG * 0.2, near - 0.09 * (1 - seen)]);
+    u.flash.value = shot.flash; u.dust.value = this.dust ? 1 : 0;
+    // The nebula is far away and hardly follows the camera.
+    const turned = sway(t), [x, y, near] = wander(t);
+    this.cosmos.show(this.dust ? 0 : 1, t, [x - turned.yaw * DEG * 0.2, y + turned.tilt * DEG * 0.2, near - 0.09 * (1 - shot.near)]);
     u.focus.value = shot.distance;
     u.calm.value = 0.62 * (1 - ease(0.45, 0.85, p));
     const close = ease(0.42, 0.8, p); // in the spiral the strokes lie close together, and fewer and shorter ones will do
     u.hair.value = this.hair[0] + (this.hair[1] - this.hair[0]) * close;
     // On a tall screen the forms are smaller and the grains are not, so each gives less light.
     // And many faint points look darker than a few bright ones with the same light.
-    u.share.value = this.share * (1 - 0.4 * shot.tall) * this.many * shot.dust;
+    u.share.value = this.share * (1 - 0.4 * shot.tall) * this.many * shot.left;
     const h = u.screen.value.y;
     u.dot.value = h / 900;
     u.room.value = this.room * u.dot.value ** 2 * (1 - 0.55 * close);
@@ -296,9 +284,8 @@ export class LivingScene {
 
   draw() {
     const { renderer, particles } = this;
-    particles.mesh.visible = this.dusty;
-    if (this.dusty) renderer.compute(particles.program);
-    this.cosmos.flareUp(renderer, particles.camera, this.u.flash.value);
+    particles.mesh.visible = this.dust;
+    if (this.dust) renderer.compute(particles.program);
     renderer.setRenderTarget(this.main);
     renderer.clear();
     renderer.render(particles.scene, particles.camera);
@@ -311,10 +298,8 @@ export class LivingScene {
   still(moment) { this.pose(moment); this.draw(); }
 
   pose({ p = 0, time = 40, pointer = [0, 0] }) {
-    this.goal = p;
+    this.goal = this.at = p;
     for (const f of [this.camera, this.fast, this.slow]) f.jump(p);
-    this.late = p;
-    this.sky.jump(shotAt(p, 1).sky);
     this.pointer.x = pointer[0]; this.pointer.y = pointer[1];
     this.pointer.fx.jump(pointer[0]); this.pointer.fy.jump(pointer[1]);
     this.time = time;

@@ -1,12 +1,12 @@
 // The nebula on the main page (nebula.js): its clouds and its stars, behind everything else.
 import {
-  AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DataTexture, InstancedBufferAttribute, LinearFilter, LinearMipmapLinearFilter, Mesh, MirroredRepeatWrapping, NodeMaterial, NoColorSpace, OneFactor, PlaneGeometry, RGBAFormat, Scene, Texture, Vector2, Vector3,
+  AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DataTexture, InstancedBufferAttribute, LinearFilter, LinearMipmapLinearFilter, Mesh, MirroredRepeatWrapping, NodeMaterial, NoColorSpace, OneFactor, PlaneGeometry, RGBAFormat, Texture, Vector2, Vector3,
 } from "three/webgpu";
 import {
   Fn, Loop, cos, dot, exp, float, fract, int, length, min, positionGeometry, select, sin, texture, uniform, varying, vec2, vec3, vec4, instancedBufferAttribute,
 } from "three/tsl";
 import { BILLOWS, DIM, NEAR, SHINE, STARS, starsOf, windowOn } from "./nebula.js";
-import { lightFor, target } from "./post.js";
+import { lightFor } from "./post.js";
 import tallLight from "../assets/sky/tall-light.avif";
 import tallThrough from "../assets/sky/tall-through.avif";
 import wideLight from "../assets/sky/wide-light.avif";
@@ -40,14 +40,9 @@ export class Cosmos {
     const v = (x = 0) => uniform(x);
     this.u = { eye: uniform(new Vector3()), middle: uniform(new Vector2(0.8, 0.5)), half: uniform(new Vector2(0.7, 0.45)), screen: uniform(new Vector2(1, 1)), time: v(), wide: v(1.6), dot: v(1), clouds: v(), stars: v() };
     this.maps = { light: texture(blank(0)), through: texture(blank(255)), deep: texture(blank(128)) };
-    this.clouds = this.drawClouds(this.u.clouds);
+    this.clouds = this.drawClouds();
     this.stars = this.drawStars(1.6);
-    // The flash asks how bright the clouds are, whatever there is to be seen of them. So for that
-    // they are drawn once more. (Drawing them once for both takes longer while there is no flash.)
-    this.flare = target();
-    this.apart = new Scene();
-    this.apart.add(this.drawClouds());
-    for (const mesh of [this.clouds, this.stars, this.apart.children[0]]) { mesh.frustumCulled = false; mesh.renderOrder = -1; }
+    for (const mesh of [this.clouds, this.stars]) { mesh.frustumCulled = false; mesh.renderOrder = -1; }
   }
 
   // Which part of layer i can be seen at p, as a place in the picture.
@@ -67,8 +62,8 @@ export class Cosmos {
     })();
   }
 
-  drawClouds(much) {
-    const { light, through } = this.maps, { middle, half, time } = this.u, material = new NodeMaterial();
+  drawClouds() {
+    const { light, through } = this.maps, { middle, half, time, clouds } = this.u, material = new NodeMaterial();
     material.depthTest = material.depthWrite = false;
     material.vertexNode = vec4(positionGeometry.xy, 0.5, 1);
     // Worked out for the corners of a coarse net only.
@@ -78,7 +73,7 @@ export class Cosmos {
     material.fragmentNode = Fn(() => {
       const seen = vec3(light.sample(a).x, light.sample(b).y, light.sample(c).z).toVar(), lit = seen.mul(seen).mul(bright).toVar();
       const all = min(lit.x.add(through.sample(a).x.mul(lit.y.add(through.sample(b).y.mul(lit.z)))), 1).sqrt();
-      return vec4(much ? lightFor(all.mul(much)) : all, 0, 0, 0);
+      return vec4(lightFor(all.mul(clouds)), 0, 0, 0);
     })();
     return new Mesh(new PlaneGeometry(2, 2, 96, 60), material);
   }
@@ -147,7 +142,6 @@ export class Cosmos {
   resize(renderer, width, height) {
     this.u.screen.value.set(width, height);
     this.u.dot.value = Math.max(1, height / 900);
-    this.flare.setSize(width, height); this.empty = true;
     this.frame();
     if (this.tall !== undefined && this.tall !== upright()) this.load(renderer);
   }
@@ -174,14 +168,5 @@ export class Cosmos {
     this.clouds.visible = this.stars.visible = seen > 1e-3;
   }
 
-  // For the flash. And once after every change of size: the last step of a picture asks for it,
-  // whether there is a flash or not.
-  flareUp(renderer, camera, flash) {
-    if (!flash && !this.empty) return;
-    this.empty = false;
-    renderer.setRenderTarget(this.flare);
-    renderer.render(this.apart, camera);
-  }
-
-  end() { this.gone = true; this.flare.dispose(); for (const map of Object.values(this.maps)) map.value.dispose(); }
+  end() { this.gone = true; for (const map of Object.values(this.maps)) map.value.dispose(); }
 }

@@ -90,7 +90,7 @@ export class Stage {
   }
 
   // The dark is back after the flash, and it is time for the directory.
-  get landed() { return (this.kind === "live" && this.scene?.ready ? this.scene.late : this.p) > LENGTH - 0.36; }
+  get landed() { return this.p > LENGTH - 0.36; }
 
   // To the beginning at once, without the way back being seen.
   restart() {
@@ -99,13 +99,13 @@ export class Stage {
     if (this.scene?.ready) this.scene.pose({ p: 0, time: this.scene.time });
   }
 
-  // While the flash goes over the page: how much of its paper is behind a word, from 0 to 1? Asked
-  // in a few places along it.
-  paperBehind({ x, y, w }) { return [-0.8, -0.3, 0.3, 0.8].reduce((sum, k) => sum + this.scene.paperBehind(x + k * w, y) / 4, 0); }
+  // While the flash goes over the page: how much of its light is behind a word, from 0 to 1? Asked
+  // in a few places along it, and the middle of the answers counts.
+  flashBehind({ x, y, w }) { return [-0.8, -0.4, 0, 0.4, 0.8].map((k) => this.scene.flashBehind(x + k * w, y)).sort((a, b) => a - b)[2]; }
 
   // The words over the scene. Keeps data-tone on each part of the page in step with what is
-  // behind it: "dark", or "paper" while the scene shows as a negative. `look` says which elements
-  // have the words, if not the marked one.
+  // behind it: "dark", or "paper" while the flash is there. `look` says which elements have the
+  // words, if not the marked one.
   tint(root, parts) {
     const marks = parts.map((part) => ({ look: part.mark, ...part, tone: "", at: null }));
     let fresh = 0; // seconds until the words are looked for again, because they can move
@@ -133,10 +133,10 @@ export class Stage {
       if (node) { node.dataset.tone = tone; m.tone = tone; }
     };
     let left = 0, marked = false;
-    const flash = () => { const shot = this.scene?.shot; return Boolean(shot && !this.behind && shot.flood > 0 && shot.window < 1); };
+    const flash = () => Boolean(this.scene?.ready && !this.behind && this.scene.flash > -6);
     this.retone = () => {
       const flipping = flash();
-      for (const m of marks) turn(m, (flipping && m.at ? this.paperBehind(m.at.where) > 0.5 : false) !== this.light ? "paper" : "dark");
+      for (const m of marks) turn(m, (flipping && m.at ? this.flashBehind(m.at.where) > 0.5 : false) !== this.light ? "paper" : "dark");
     };
     const stop = this.watch((_, dt) => {
       const flipping = flash();
@@ -169,23 +169,23 @@ export class Stage {
     const steps = (now) => (!pace ? 1 : resting(now) ? pace.even * (phone ? 2 : 1) : pace.steps);
     let drawn = 0;
     const live = (now, gap, dt) => {
-      const { scene } = this, dusty = scene.dusty !== false;
+      const { scene } = this, { dust } = scene;
       // Behind the directory there are only clouds, which every device can do.
       // And while ink runs over the page there is more to draw than the scene, for three seconds.
       if (scene.wet) pace.count(30);
-      const next = resting(now) || !dusty || scene.wet ? null : pace.frame(gap, interval * pace.steps);
+      const next = resting(now) || !dust || scene.wet ? null : pace.frame(gap, interval * pace.steps);
       if (next) use(next);
       scene.goal = this.scrolled();
       scene.pointer.x = this.pointer.x;
       scene.pointer.y = this.pointer.y;
       scene.wet = isTurning();
       scene.update(dt);
-      if ((scene.dusty !== false) !== dusty) pace.count(12);
+      if (scene.dust !== dust) pace.count(12);
       this.p = scene.camera.value;
       tell(dt);
       drawn += 1;
       const { p } = this, { rung } = pace;
-      if (drawn % 24 || !scene.canTime || !scene.dusty || scene.wet) scene.draw();
+      if (drawn % 24 || !scene.canTime || !scene.dust || scene.wet) scene.draw();
       else scene.timed().then((ms) => { if (pace.rung === rung && ms > 0) pace.took(ms, p); });
     };
 
