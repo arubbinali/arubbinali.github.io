@@ -162,7 +162,9 @@
 .sources li a { align-items: center; color: var(--ink-soft); display: inline-flex; font-weight: 500; gap: .5em; padding: 6px 0; white-space: nowrap; text-decoration: none; transition: color .2s ease, transform .5s var(--ease-out); }
 .sources li a:is(:hover, :focus-visible) { transform: translateX(7px); }
 .sources li svg { flex: none; height: .9em; opacity: .5; width: .9em; }
-@media (max-width: 350px) { .sources li a { font-size: .9rem; } }
+/* On a phone the second column has the longer names. */
+@media (max-width: 480px) { .page-body.is-wide.sources { column-gap: 22px; grid-template-columns: minmax(0, .76fr) minmax(0, 1fr); } .sources li a { white-space: normal; } }
+@media (max-width: 350px) { .sources li a { font-size: .87rem; gap: .3em; } }
 .page-body.about-works { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
 .prose.is-large { font-size: clamp(1.05rem, .5vw + .9rem, 1.28rem); line-height: 1.72; }
 .prose .pill { margin-top: .5em; }
