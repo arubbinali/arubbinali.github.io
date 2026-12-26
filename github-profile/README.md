@@ -5,7 +5,7 @@
 **Software developer in Saudi Arabia — Python, TypeScript/React, Rust.**
 Engineering student · PCAP-certified Python programmer · building things end to end.
 
-[doaor.com](https://doaor.com/) &nbsp;·&nbsp; [LinkedIn](https://www.linkedin.com/in/arubbinali/) &nbsp;·&nbsp; [Certifications](https://arubbinali.github.io/old/Certifications.html)
+[doaor.com](https://doaor.com/) &nbsp;·&nbsp; [LinkedIn](https://www.linkedin.com/in/arubbinali/) &nbsp;·&nbsp; [Certifications](https://doaor.com/works/certifications.html)
 
 </div>
 
@@ -17,7 +17,7 @@ Engineering student · PCAP-certified Python programmer · building things end t
 
 **Doaorel** — a desktop command centre for development work. React 19 + TypeScript on the front, Tauri 2 + Rust on the back, SQLite for the data. Projects, launches, sessions and a command palette, all local-first.
 
-**Inheritance.py** — an Islamic inheritance (faraid) calculator that takes the heirs, applies the shares exactly as fractions, and renders the result as a table, a tree and a pie chart. I wrote it because the maths is precise and pen-and-paper gets it wrong.
+**[Inheritance.py](https://doaor.com/works/projects.html#inheritance)** — an Islamic inheritance (faraid) calculator that takes the heirs, applies the shares exactly as fractions, and renders the result as a table, a tree and a pie chart. I wrote it because the maths is precise and pen-and-paper gets it wrong.
 
 ### Where I practise
 
