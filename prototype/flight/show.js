@@ -5,11 +5,15 @@
 import { HEAD, PLACE } from "./dust.js";
 import { VEIL } from "./light.js";
 
-// Puts a finished tile away: light and what is left of the light from behind...
+// Puts a finished tile away: light and what is left of the light from behind. Also how bright all of it is
+// together, as the eye counts it, and how much veil is in front...
 export const STORE = `${HEAD}
 uniform sampler2D tile0, tile1, tile2; uniform vec2 corner;
-layout(location = 0) out vec2 layer0; layout(location = 1) out vec2 layer1; layout(location = 2) out vec2 layer2;
-void main() { ivec2 at = ivec2(gl_FragCoord.xy - corner); layer0 = texelFetch(tile0, at, 0).rg; layer1 = texelFetch(tile1, at, 0).rg; layer2 = texelFetch(tile2, at, 0).rg; }`;
+layout(location = 0) out vec2 print; layout(location = 1) out vec2 layer0; layout(location = 2) out vec2 layer1; layout(location = 3) out vec2 layer2;
+void main() {
+  ivec2 at = ivec2(gl_FragCoord.xy - corner); layer0 = texelFetch(tile0, at, 0).rg; layer1 = texelFetch(tile1, at, 0).rg; layer2 = texelFetch(tile2, at, 0).rg;
+  print = vec2(log((layer0.r + layer0.g * (layer1.r + layer1.g * layer2.r) + .003) * 30.), texelFetch(tile0, at, 0).a);
+}`;
 // ...and the distances, at half the size. What can be seen well counts most.
 export const STORE_DEPTH = `${HEAD}
 uniform sampler2D tile0, tile1, tile2; uniform vec2 corner; uniform vec3 middle;
@@ -20,6 +24,31 @@ float depth(sampler2D tile, float usual) {
   return sum.x / sum.y;
 }
 void main() { layer0 = depth(tile0, middle.x); layer1 = depth(tile1, middle.y); layer2 = depth(tile2, middle.z); }`;
+
+// A finished picture gets developed, as photos of real nebulae are: folds and fibres that differ only a
+// little from what is around them come out stronger, and edges stay as they are. Three rings around every
+// point, and only what is about as bright as the point itself counts. Veils stay soft.
+export const DEVELOP = `${HEAD}
+uniform highp sampler2DArray light; uniform sampler2D print; uniform vec2 size; uniform float unit, alike; uniform vec3 more;
+layout(location = 0) out vec2 layer0; layout(location = 1) out vec2 layer1; layout(location = 2) out vec2 layer2;
+void main() {
+  // First the dots that the uneven steps of the rays have left go: the mean of nine points has none.
+  ivec2 at = ivec2(gl_FragCoord.xy); vec2 raw = texelFetch(print, at, 0).rg, mean = vec2(0.);
+  for (int i = 0; i < 9; i++) { float v = texelFetch(print, clamp(at + ivec2(i % 3, i / 3) - 1, ivec2(0), ivec2(size) - 1), 0).r, d = (v - raw.r) / .35; mean += vec2(v, 1.) * exp(-d * d); }
+  float own = mean.x / mean.y, last = own, gain = 0.;
+  for (int k = 0; k < 3; k++) {
+    float r = unit * (k == 0 ? 1.5 : k == 1 ? 4. : 10.), sum = last, n = 1.;
+    for (int i = 0; i < 8; i++) {
+      float turn = (float(i) + .5 * float(k)) * .7853982, v = textureLod(print, (gl_FragCoord.xy + r * vec2(cos(turn), sin(turn))) / size, max(0., log2(r) - 1.)).r, d = (v - own) / alike, w = exp(-d * d);
+      sum += v * w; n += w;
+    }
+    sum /= n; gain += more[k] * (last - sum); last = sum;
+  }
+  gain = exp(own - raw.r + gain * exp(-raw.g * 3.));
+  vec2 a = texelFetch(light, ivec3(at, 0), 0).rg, b = texelFetch(light, ivec3(at, 1), 0).rg, c = texelFetch(light, ivec3(at, 2), 0).rg;
+  // What is hidden behind something else stays as it is: this says nothing about it.
+  layer0 = vec2(a.r * gain, a.g); layer1 = vec2(b.r * mix(1., gain, a.g), b.g); layer2 = vec2(c.r * mix(1., gain, a.g * b.g), c.g);
+}`;
 
 // The world far away: the more light, the more of it gets lost on the long way.
 const FAINT = `float fainter(float light) { return backdrop * light / (1. + 2.5 * light); }`;
