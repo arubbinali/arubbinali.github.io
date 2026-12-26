@@ -37,6 +37,22 @@ float depth(sampler2D tile, float usual) {
 }
 void main() { layer0 = depth(tile0, middle.x); layer1 = depth(tile1, middle.y); layer2 = depth(tile2, middle.z); }`;
 
+// The distances once more, when a picture is finished. Single wrong ones, mostly at soft edges, would tear
+// small holes into it when it is moved. So of nine around each point the two nearest and the two farthest
+// don't count, and the others are averaged.
+export const CALM = `${HEAD}
+uniform highp sampler2DArray distances; uniform vec2 size;
+layout(location = 0) out float layer0; layout(location = 1) out float layer1; layout(location = 2) out float layer2;
+void main() {
+  vec3 sum = vec3(0.), low = vec3(1e4), low2 = low, high = vec3(0.), high2 = high;
+  for (int i = 0; i < 9; i++) {
+    ivec2 at = clamp(ivec2(gl_FragCoord.xy) + (ivec2(i % 3, i / 3) - 1) * 2, ivec2(0), ivec2(size) - 1);
+    vec3 v = vec3(texelFetch(distances, ivec3(at, 0), 0).r, texelFetch(distances, ivec3(at, 1), 0).r, texelFetch(distances, ivec3(at, 2), 0).r);
+    sum += v; low2 = min(low2, max(low, v)); low = min(low, v); high2 = max(high2, min(high, v)); high = max(high, v);
+  }
+  sum = (sum - low - low2 - high - high2) / 5.; layer0 = sum.x; layer1 = sum.y; layer2 = sum.z;
+}`;
+
 // A finished picture gets developed, as photos of real nebulae are: folds and fibres that differ only a
 // little from what is around them come out stronger, and edges stay as they are. Three rings around every
 // point, and only what is about as bright as the point itself counts. Veils stay soft.

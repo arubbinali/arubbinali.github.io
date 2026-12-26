@@ -3,7 +3,7 @@
 import { APART, cameraAt, starsOf } from "./world.js";
 import { BEND, EDDY, FIELD, PUSH, ROUGH, SHADE } from "./dust.js";
 import { LOOK } from "./light.js";
-import { DEVELOP, METER, NEARBY, SHOW, STARS, STORE, STORE_DEPTH, SUNS } from "./show.js";
+import { CALM, DEVELOP, METER, NEARBY, SHOW, STARS, STORE, STORE_DEPTH, SUNS } from "./show.js";
 
 export const LOOKS = {
   // The dust and its light.
@@ -116,14 +116,14 @@ class Pictures {
   measures(quality) { const { flight, share, larger } = this; return [flight.width, flight.height].map((v) => Math.ceil((v * quality * share * larger) / 2) * 2); }
 
   // All sheets, large enough for the sharpest pictures. New ones would hold up a frame, so a softer picture
-  // only uses a part of them. Every picture is drawn on the first two, one after the other, and then
+  // only uses a part of them. Every picture is drawn on the first three, one after the other, and then
   // developed onto its own.
   clear() {
     const { flight, cuts } = this, { g } = flight, layers = cuts.length - 1, [w, h] = this.room = this.measures(flight.sharpest);
-    for (const s of this.slots) g.free(s.light, s.depth); g.free(this.raw, this.print);
-    this.raw = g.pile(w, h, layers, "RG16F"); this.print = g.sheet(w, h, "RG16F", { levels: 6 });
+    for (const s of this.slots) g.free(s.light, s.depth); g.free(this.raw, this.print, this.distances);
+    this.raw = g.pile(w, h, layers, "RG16F"); this.print = g.sheet(w, h, "RG16F", { levels: 6 }); this.distances = g.pile(w / 2, h / 2, layers, "R16F");
     this.slots = [0, 1, 2].map(() => ({ z: NaN, tiles: [], strips: 0, corners: [], light: g.pile(w, h, layers, "RG16F"), depth: g.pile(w / 2, h / 2, layers, "R16F") }));
-    g.wipe(this.raw, this.print, ...this.slots.flatMap((s) => [s.light, s.depth]));
+    g.wipe(this.raw, this.print, this.distances, ...this.slots.flatMap((s) => [s.light, s.depth]));
   }
 
   // Every picture has a size of its own, so the sharpness can change from one to the next. As they fade into
@@ -179,7 +179,7 @@ class Pictures {
       const [x, y] = slot.tiles.pop(), w = Math.min(TILE[0], width - x), h = Math.min(TILE[1], height - y);
       g.into(flight.tiles, [0, 0, w / 2, h]); g.use(programs.look, maps, { ...values, ...camera, shift: [x, y], odd: slot.odd }); g.draw();
       g.into([this.print, ...layers.map((_, k) => [this.raw, k])], [x, y, w, h]); g.use(programs.store, { tile0, tile1, tile2 }, { corner: [x, y], wide: [w, h], odd: slot.odd }); g.draw();
-      g.into(layers.map((_, k) => [slot.depth, k]), [x / 2, y / 2, w / 2, h / 2]); g.use(programs.storeDepth, { tile0, tile1, tile2 }, { corner: [x / 2, y / 2], middle }); g.draw();
+      g.into(layers.map((_, k) => [this.distances, k]), [x / 2, y / 2, w / 2, h / 2]); g.use(programs.storeDepth, { tile0, tile1, tile2 }, { corner: [x / 2, y / 2], middle }); g.draw();
     }
     for (; left > 0 && slot.strips; left -= 1) this.develop(slot, wait);
     return slot.tiles.length + slot.strips;
@@ -187,9 +187,10 @@ class Pictures {
 
   // Develops the next strip of a picture.
   develop(slot, wait) {
-    const { flight, raw, print } = this, { g, programs, looks } = flight, { width, height } = slot, [low, high] = [slot.strips - 1, slot.strips].map((i) => Math.round((height * i) / STRIPS));
+    const { flight, raw, print, distances } = this, { g, programs, looks } = flight, { width, height } = slot, layers = this.cuts.slice(1), [low, high] = [slot.strips - 1, slot.strips].map((i) => Math.round((height * i) / STRIPS)), [from, to] = [low, high].map((v) => Math.floor(v / 2));
     if (slot.strips === STRIPS) { g.gl.bindTexture(print.kind, print.id); g.gl.generateMipmap(print.kind); }
-    g.into(this.cuts.slice(1).map((_, k) => [slot.light, k]), [0, low, width, high - low]);
+    g.into(layers.map((_, k) => [slot.depth, k]), [0, from, width / 2, to - from]); g.use(programs.calm, { distances }, { size: [width / 2, height / 2] }); g.draw();
+    g.into(layers.map((_, k) => [slot.light, k]), [0, low, width, high - low]);
     g.use(programs.develop, { light: raw, print }, { size: [width, height], room: this.room, unit: height / this.larger / 900, alike: looks.alike, more: looks.more }); g.draw();
     slot.strips -= 1; if (!slot.strips && this.scale === 1) flight.measure(slot, wait);
   }
@@ -240,7 +241,7 @@ export class Flight {
 
   async init() {
     const { g } = this, { gl } = g, began = performance.now(); this.took = {};
-    const all = { push: PUSH, eddy: EDDY, rough: ROUGH, bend: BEND, field: FIELD, shade: SHADE, look: LOOK, store: STORE, storeDepth: STORE_DEPTH, develop: DEVELOP, show: SHOW, nearby: NEARBY, meter: METER };
+    const all = { push: PUSH, eddy: EDDY, rough: ROUGH, bend: BEND, field: FIELD, shade: SHADE, look: LOOK, store: STORE, storeDepth: STORE_DEPTH, calm: CALM, develop: DEVELOP, show: SHOW, nearby: NEARBY, meter: METER };
     this.programs = Object.fromEntries(Object.entries(all).map(([name, code]) => [name, g.program(code)]));
     this.programs.stars = g.program(STARS[1], STARS[0]); this.programs.suns = g.program(SUNS[1], SUNS[0]);
     await Promise.all(Object.entries(this.programs).map(async ([name, one]) => { await g.done(one); this.took[name] = Math.round(performance.now() - began); }));
