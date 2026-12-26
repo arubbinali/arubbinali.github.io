@@ -122,7 +122,7 @@ void main() {
     v *= smoothstep(.0, .22, t);
     vec4 place = textureLod(placeNear, vec3((p.xy - centre(p.z)) * blockNear.xy + .5, p.z * blockNear.z), 0.);
     float light = 0.;
-    for (int k = 0; k < 2; k++) { float counts; vec4 star = starFor(p.z, k, counts); vec3 way = star.xyz - p; float r2 = dot(way, way); light += counts * star.w / (r2 + 1.2) * place[k + 1] * (.8 * towards(dot(way * inversesqrt(r2), dir / l), .5) + .2); }
+    for (int k = 0; k < 2; k++) { float counts; vec4 star = starFor(p.z, k, counts); vec3 way = star.xyz - p; float r2 = dot(way, way); light += counts * star.w / (r2 + NEAREST) * place[k + 1] * (.8 * towards(dot(way * inversesqrt(r2), dir / l), .5) + .2); }
     vec2 part = clamp((ends - (t - .5 * h)) / h, 0., 1.) * h * l, hold = exp(-v * part);
     sum += left * light * .22 * (1. - hold); left *= hold;
   }

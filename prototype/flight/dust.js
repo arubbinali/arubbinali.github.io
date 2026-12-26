@@ -59,13 +59,14 @@ vec2 centre(float z) { return sway * vec2(1.5 * sin(z * .093 + turns.x) + .5 * s
 // The star of the even stretches (0) or of the odd ones (1) that shines here, and how much of it counts.
 int whichStar(float z, int side) { return int(round(((z + 2.) / apart - float(side)) * .5)) * 2 + side; }
 vec4 starFor(float z, int side, out float counts) { int c = whichStar(z, side); counts = smoothstep(apart, apart * .35, abs(z + 2. - float(c) * apart)); return stars[clamp(c - first, 0, 7)]; }
+const float NEAREST = 2.4; // so near to a star it does not get any brighter
 vec3 inBlock(vec3 p, vec4 block) { return vec3((p.xy - centre(p.z)) * block.xy + .5, p.z * block.z); }
 `;
 
 // How much dust there is: above 0 there is some, and the number is about how deep inside we are.
 export const FIELD = `${HEAD}${HASH}${PLACE}
 uniform sampler3D rough, bend; uniform sampler2D score;
-uniform float slice, thick; uniform vec2 size, reach; uniform float cell, free; uniform vec4 sizes;
+uniform float slice, thick; uniform vec2 size, reach; uniform float cell, free, fuller, ragged; uniform vec4 sizes;
 out vec4 deep;
 float both(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return max(a, b) + h * h * k * .25; }
 float less(float a, float b, float k) { return -both(-a, -b, k); }
@@ -91,21 +92,22 @@ void main() {
     float big = textureLod(rough, d * .46 + r * .012, max(0., l - 1.1)).r, mid = textureLod(rough, d * 1.15 + r * .02, max(0., l + .2)).r, lines = textureLod(rough, d * 1.7 + v * .06 + r * .03, max(0., l + .8)).g;
     float tall = max(big - .48, 0.) * 2.6; tall = tall * tall * (1.2 + tall);
     relief += weight * (tall * 2.1 + (mid - .5) * .75 + (lines - .5) * .2); all += weight;
-    rooms2 = less(rooms2, (r - rooms[clamp(n - first, 0, 7)]) + (1. - counts) * 9. + (mid - .5) * .9, .3);
+    rooms2 = less(rooms2, r - rooms[clamp(n - first, 0, 7)] * ragged + (big - .5) * ragged * 2.6 + (mid - .5) * .9 + (1. - counts) * 9., .3);
   }
   relief /= all;
   // The way lies in a valley of the bank: low under us, high on both sides, and open above.
   vec2 up = -a.xy; float over = dot(o, up), side = abs(dot(o, vec2(-up.y, up.x)));
-  float s = less(-over - a.z + hills + relief, -over - .72 + 1.25 * (sqrt(max(side - .55, 0.) * max(side - .55, 0.) + .16) - .4) + hills * .18, .55);
-  s = both(s, dot(o, b.xy) - b.z + hills * .8 + relief * .8, .6);
+  float s = less(-over - a.z + hills + relief + fuller * .55, -over - .72 + 1.25 * (sqrt(max(side - .55, 0.) * max(side - .55, 0.) + .16) - .4) + hills * .18, .55);
+  s = both(s, dot(o, b.xy) - b.z + hills * .8 + relief * .8 + fuller * .7, .6);
   s = less(s, rooms2, .35);
   // Smaller things: knobs, and dust that was stirred.
   vec3 u = p + (textureLod(bend, p * .53125, 0.).rgb - .5) * .22; vec4 g = grit(u, .6);
   s += dot(g - .5, sizes);
-  // The way itself stays free.
-  s = less(s, length(p.xy - c) - free - abs(fbm(p * .7 + 5., 2, .5, 71u)) * .9, .35);
+  // The way itself stays free, and more so towards the open side: never a tube.
+  vec2 off = p.xy - c; float above = dot(off, up); off = vec2(dot(off, vec2(-up.y, up.x)), above > 0. ? above * .42 : above);
+  s = less(s, length(off) - free - fbm(p * .7 + 5., 2, .5, 71u) * .5 * ragged - .1, .35);
   // Thin gas in between. Where there is much of it, the dust has soft edges too.
-  deep = vec4(clamp(s, -1.5, 1.5), clamp(.5 + fbm(p * .4 + w + 9., 4, .55, 81u) * 1.1 + (grit(u, .3).g - .5) * .5, 0., 1.), 0., 1.);
+  deep = vec4(clamp(s, -1.5, 1.5), clamp(.5 + fuller * .12 + fbm(p * .4 + w + 9., 4, .55, 81u) * 1.1 + (grit(u, .3).g - .5) * .5, 0., 1.), 0., 1.);
 }`;
 
 // How much light gets to each place from the two stars that count there. And the depth again, now as a
@@ -135,5 +137,13 @@ void main() {
     for (int i = 0; i < 48; i++) { float t = (float(i) + .5) / 48.; sum += clamp(raw(p + way * t * t) / .12, 0., 1.) * 2. * t; }
     through[k] = exp(-sum / 48. * length(way) * shadows);
   }
-  place = vec4(s.x / clamp(length(g), .8, 6.), through, s.y);
+  // A ray goes as far at once as this number allows. Next to a thin sheet the slope promises too much. So
+  // the neighbours are asked too: where one of them is near the dust, we are not far from it either.
+  float room = s.x / clamp(length(g), .8, 6.);
+  if (s.x < 0.) for (int i = 0; i < 28; i++) {
+    int k = i % 14; float far = i < 14 ? 2. : 4.5;
+    vec3 d = (k < 6 ? vec3(k == 0, k == 1, k == 2) - vec3(k == 3, k == 4, k == 5) : normalize(vec3(k & 1, (k >> 1) & 1, k > 9) * 2. - 1.)) * far;
+    room = max(room, min(own(u + d * texel), 0.) * .6 - length(d * cell));
+  }
+  place = vec4(room, through, s.y);
 }`;

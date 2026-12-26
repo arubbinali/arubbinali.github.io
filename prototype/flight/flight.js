@@ -7,16 +7,17 @@ import { NEARBY, SHOW, STARS, STORE, STORE_DEPTH, SUNS } from "./show.js";
 
 export const LOOKS = {
   // The dust and its light.
-  dense: 34, rim: 0.055, skin: 0.004, body: 0.4, relief: 0.6, glow: 0.018, aura: 0.1, veils: 1.4, dark: 0.0004, shadows: 13, free: 0.95,
+  dense: 34, rim: 0.055, skin: 0.014, body: 0.4, relief: 0.6, glow: 0.03, still: 0.42, aura: 0.1, veils: 1.4, dark: 0.0004, shadows: 13, free: 0.95, fuller: 0, ragged: 1,
   // How much of each kind of roughness (soft, stirred, knobbly, fine): first in the large, then in the small.
-  sizes: [0.16, 0.03, 0.2, 0], folds: [0.02, 0.008, 0.02, 0], fibres: 0.03, grain: 0.004,
+  sizes: [0.16, 0.03, 0.2, 0], folds: [0.02, 0.008, 0.02, 0], fibres: 0.03, grain: 0.004, finest: 0.004, wisps: 12, hollow: 40,
   // How the ray goes: how much of the free way at once, where it begins to look closely, where it stops doing so, and when there is nothing left to see.
-  stride: 0.6, reach: 0.16, inner: 0.14, enough: 0.012, longest: 0.05,
+  stride: 0.6, reach: 0.16, inner: 0.14, enough: 0.012, longest: 0.05, catching: 0.3,
   // The print.
-  exposure: 2, contrast: 1.6, middle: 0.5, backdrop: 0.6, points: 0.75, suns: 0.8,
+  exposure: 1.7, contrast: 1.8, middle: 0.5, backdrop: 0.6, points: 0.75, suns: 0.8,
 };
 const AWAY = 10; // how much larger the world far away is
 const FOV = 52, BEGINS = 0.7, TILE = [192, 144];
+export const SPEED = 0.13; // units a second: a mountain is about one unit high
 
 // One world of dust around the camera, kept in blocks of numbers. Near: fine. Wide: coarse, and far
 // enough for everything there is to be seen. The world far away has only a wide one.
@@ -73,7 +74,7 @@ class Surroundings {
         const i = b.done[what] += 1, zz = (i + 0.5) * b.cell, at = ((i % b.deep) + b.deep) % b.deep;
         if (!what) {
           g.into([[b.raw, at]]);
-          g.use(programs.field, { ...noise, score: this.score }, { ...shared(b, i, zz), free: looks.free, sizes: looks.sizes });
+          g.use(programs.field, { ...noise, score: this.score }, { ...shared(b, i, zz), free: looks.free, fuller: looks.fuller, ragged: looks.ragged, sizes: looks.sizes });
         } else {
           g.into([[b.place, at]]);
           g.use(programs.shade, { rawNear: (near || wide).raw, rawWide: wide.raw }, { ...shared(b, i, zz), blockNear: (near || wide).numbers, blockWide: wide.numbers, nearFrom: this.nearFrom(z), wide: b === wide ? 1 : 0, texel: b.full.map((n) => 1 / n), shadows: looks.shadows });
@@ -158,7 +159,7 @@ class Pictures {
 }
 
 export class Flight {
-  constructor(graphics, world, away, looks = {}) { this.g = graphics; this.world = world; this.away = away; this.looks = { ...LOOKS, ...looks }; this.z = 0; this.speed = 0.13; this.black = 0; this.frame = 0; }
+  constructor(graphics, world, away, looks = {}) { this.g = graphics; this.world = world; this.away = away; this.looks = { ...LOOKS, ...looks }; this.gl = graphics.gl; this.z = 0; this.speed = SPEED; this.black = 0; this.frame = 0; }
 
   async init() {
     const { g } = this, { gl } = g, began = performance.now(); this.took = {};
@@ -192,6 +193,13 @@ export class Flight {
     gl.canvas.width = width; gl.canvas.height = height; this.width = width; this.height = height; this.aspect = width / height; this.quality = quality;
     this.pictures.size(width * quality, height * quality); this.backdrop.size(width * quality * 0.85, height * quality * 0.85);
     g.free(this.nearby); this.nearby = g.sheet(Math.ceil(width / 4), Math.ceil(height / 4), "RGBA16F");
+  }
+
+  // More dust (up to 1) or less (down to -1). Everything has to be worked out anew for it.
+  density(much) {
+    if (much === this.looks.fuller) return;
+    this.looks.fuller = much;
+    for (const s of [this.here, this.there]) for (const b of [s.near, s.wide]) if (b) b.done = [Infinity, Infinity];
   }
 
   // Begin at z. `ready` draws the first pictures, some at a time, and says how far it is.
