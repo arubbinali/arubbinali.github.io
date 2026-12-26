@@ -40,6 +40,7 @@
     "test": "react-scripts test",
     "password": "node scripts/set-password.mjs",
     "terminal:check": "node scripts/terminal-check.mjs",
+    "github:check": "node scripts/github-check.mjs",
     "eject": "react-scripts eject",
     "predeploy": "npm run build",
     "deploy": "node scripts/sync-pages-build.mjs"
