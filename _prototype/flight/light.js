@@ -99,7 +99,8 @@ void main() {
   vec3 dir = normalize(ahead + right * at.x + up * at.y);
   float along = 1. / dot(dir, ahead), t = cuts.x * along, end = cuts.y * along, last = cuts.w * along; int which = 0; vec4 done[3]; done[0] = done[1] = done[2] = vec4(0., 1., 0., 0.);
   // At the dust, no two rays next to each other take the same steps, or their steps would show as lines.
-  float stagger = 1. + uneven * (fract(52.9829189 * fract(dot(point, vec2(.06711056, .00583715)))) - .5);
+  // (Counted in rays: at every second point this pattern would hardly change along a row.)
+  float stagger = 1. + uneven * (fract(52.9829189 * fract(dot(vec2(floor(point.x * .5), point.y), vec2(.06711056, .00583715)))) - .5);
   // Where the ray is inside a veil: there the steps are small.
   vec4 hung = vec4(1e3);
   for (int i = 0; i < 2; i++) if (veilAcross[i].w > 0. && veilAt[i].z - eye.z < 4.6) { float d = dot(dir, veilAcross[i].xyz), m = dot(veilAt[i].xyz - eye, veilAcross[i].xyz); vec2 w = vec2(m - THICK * 2., m + THICK * 2.) / (abs(d) < .05 ? .05 : d); if (i == 0) hung.xy = vec2(min(w.x, w.y), max(w.x, w.y)); else hung.zw = vec2(min(w.x, w.y), max(w.x, w.y)); }
@@ -137,7 +138,7 @@ void main() {
     float steep = fresh ? 1. : (base - past.x) / max(t - past.y, 1e-4), kept = fresh ? 0. : exp(-h / (cell * 1.2)); past = mix(vec2(base, t), past, kept);
     float cosine = dot(from, dir), phase = .8 * towards(cosine, .5) + .2;
     float cloudy = smoothstep(still, .95, gas), mist = (glow * light * cloudy * cloudy * 3. * (.3 + exp(min(base, 0.) * 2.6)) + haze * light * light * (.35 + gas) * smoothstep(0., 6., t)) * fade, thin = 0.;
-    bool gauze = (t > hung.x && t < hung.y) || (t > hung.z && t < hung.w);
+    bool gauze = (t > hung.x - .001 && t < hung.y) || (t > hung.z - .001 && t < hung.w); // a step may end a hair before it
     if (gauze) thin = veil(p, foot, t);
     stream = 0.;
     if (!fresh) {

@@ -11,7 +11,7 @@ export const LOOKS = {
   // How much of each kind of roughness (soft, stirred, knobbly, fine): first in the large, then in the small.
   sizes: [0.18, 0.05, 0.1, 0], folds: [0.02, 0.014, 0.008, 0], fibres: 0.055, brushed: 0.7, nearer: 0.24, grain: 0.005, finest: 0.005, wisps: 12, hollow: 70,
   // How the ray goes: how much of the free way at once, where it begins to look closely, where it stops doing so, and when there is nothing left to see.
-  stride: 0.6, reach: 0.1, inner: 0.14, enough: 0.012, longest: 0.035, leap: 0.2, widest: 0.035, inward: 2.5, weave: 0.03, catching: 0.6, uneven: 0.4, growing: 50, dim: 0.005,
+  stride: 0.6, reach: 0.1, inner: 0.14, enough: 0.012, longest: 0.02, leap: 0.1, widest: 0.035, inward: 2.5, weave: 0.03, catching: 0.6, uneven: 0.4, growing: 50, dim: 0.005,
   // How much stronger faint structures get, from the finest to larger ones, and what counts as faint.
   more: [1.6, 1.4, 0.6], alike: 0.26,
   // The print. `calm` is how bright a picture is on the whole, and `eye` how much the camera does to get there.
