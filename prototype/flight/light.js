@@ -28,7 +28,7 @@ float veil(vec3 p, float foot, float away) {
 export const LOOK = `${HEAD}${PLACE}
 uniform sampler3D rough, bend, placeClose, placeNear, placeWide, airClose, airNear, airWide;
 uniform vec4 blockClose, blockNear, blockWide; uniform vec2 closeFrom, nearFrom, wideFrom; uniform vec3 cells;
-uniform vec3 eye, right, up, ahead; uniform vec2 screen, shift; uniform float pixel;
+uniform vec3 eye, right, up, ahead; uniform vec2 screen, shift; uniform float pixel, odd;
 uniform vec4 cuts; // where the first layer begins and where each of the three ends, in front of the camera
 uniform float folded, growing, leap, widest, inward, dim, weave, tearing, passing, thread, curtains, plain, uneven, nearer, brushed, finest, wisps, hollow, still, haze, catching, dense, rim, skin, body, glow, aura, dark, fibres, grain, relief, stride, reach, inner, enough, longest; uniform vec4 sizes, folds;
 layout(location = 0) out vec4 layer0; layout(location = 1) out vec4 layer1; layout(location = 2) out vec4 layer2; // light, what is left of the light from behind, distance, how much veil was in the way
@@ -94,11 +94,12 @@ float air(float a, float b, float w) { a = min(a, 0.); b = min(b, 0.); float d =
 float towards(float c, float g) { float g2 = g * g; return (1. - g2) / pow(1. + g2 - 2. * g * c, 1.5); }
 
 void main() {
-  vec2 at = (gl_FragCoord.xy + shift) / screen * 2. - 1.;
+  // Only every second point, like the black fields of a chessboard. The others follow from them (STORE).
+  vec2 point = vec2(floor(gl_FragCoord.x) * 2. + mod(floor(gl_FragCoord.y) + odd, 2.) + .5, gl_FragCoord.y) + shift, at = point / screen * 2. - 1.;
   vec3 dir = normalize(ahead + right * at.x + up * at.y);
   float along = 1. / dot(dir, ahead), t = cuts.x * along, end = cuts.y * along, last = cuts.w * along; int which = 0; vec4 done[3]; done[0] = done[1] = done[2] = vec4(0., 1., 0., 0.);
   // At the dust, no two rays next to each other take the same steps, or their steps would show as lines.
-  vec2 point = gl_FragCoord.xy + shift; float stagger = 1. + uneven * (fract(52.9829189 * fract(dot(point, vec2(.06711056, .00583715)))) - .5);
+  float stagger = 1. + uneven * (fract(52.9829189 * fract(dot(point, vec2(.06711056, .00583715)))) - .5);
   // Where the ray is inside a veil: there the steps are small.
   vec4 hung = vec4(1e3);
   for (int i = 0; i < 2; i++) if (veilAcross[i].w > 0. && veilAt[i].z - eye.z < 4.6) { float d = dot(dir, veilAcross[i].xyz), m = dot(veilAt[i].xyz - eye, veilAcross[i].xyz); vec2 w = vec2(m - THICK * 2., m + THICK * 2.) / (abs(d) < .05 ? .05 : d); if (i == 0) hung.xy = vec2(min(w.x, w.y), max(w.x, w.y)); else hung.zw = vec2(min(w.x, w.y), max(w.x, w.y)); }

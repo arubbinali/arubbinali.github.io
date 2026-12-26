@@ -6,21 +6,33 @@ import { HEAD, PLACE } from "./dust.js";
 import { VEIL } from "./light.js";
 
 // Puts a finished tile away: light and what is left of the light from behind. Also how bright all of it is
-// together, as the eye counts it, and how much veil is in front...
+// together, as the eye counts it, and how much veil is in front. Every second point has no ray of its own:
+// it is between its four neighbours, and follows the two that are more alike, so that edges stay sharp...
 export const STORE = `${HEAD}
-uniform sampler2D tile0, tile1, tile2; uniform vec2 corner;
+uniform sampler2D tile0, tile1, tile2; uniform vec2 corner, wide; uniform float odd;
 layout(location = 0) out vec2 print; layout(location = 1) out vec2 layer0; layout(location = 2) out vec2 layer1; layout(location = 3) out vec2 layer2;
+struct Point { vec4 a; vec2 b, c; float bright; };
+Point point(ivec2 at) {
+  at.x >>= 1; Point p = Point(texelFetch(tile0, at, 0), texelFetch(tile1, at, 0).rg, texelFetch(tile2, at, 0).rg, 0.);
+  p.bright = log((p.a.r + p.a.g * (p.b.r + p.b.g * p.c.r) + .003) * 30.); return p;
+}
 void main() {
-  ivec2 at = ivec2(gl_FragCoord.xy - corner); layer0 = texelFetch(tile0, at, 0).rg; layer1 = texelFetch(tile1, at, 0).rg; layer2 = texelFetch(tile2, at, 0).rg;
-  print = vec2(log((layer0.r + layer0.g * (layer1.r + layer1.g * layer2.r) + .003) * 30.), texelFetch(tile0, at, 0).a);
+  ivec2 at = ivec2(gl_FragCoord.xy - corner), end = ivec2(wide) - 1; Point p;
+  if ((at.x & 1) == ((at.y + int(odd)) & 1)) p = point(at);
+  else {
+    Point l = point(at + ivec2(at.x > 0 ? -1 : 1, 0)), r = point(at + ivec2(at.x < end.x ? 1 : -1, 0)), d = point(at + ivec2(0, at.y > 0 ? -1 : 1)), u = point(at + ivec2(0, at.y < end.y ? 1 : -1));
+    float x = l.bright - r.bright, y = d.bright - u.bright; vec2 w = vec2(y * y, x * x) + 1e-4; w *= .5 / (w.x + w.y);
+    p = Point((l.a + r.a) * w.x + (d.a + u.a) * w.y, (l.b + r.b) * w.x + (d.b + u.b) * w.y, (l.c + r.c) * w.x + (d.c + u.c) * w.y, (l.bright + r.bright) * w.x + (d.bright + u.bright) * w.y);
+  }
+  layer0 = p.a.rg; layer1 = p.b; layer2 = p.c; print = vec2(p.bright, p.a.a);
 }`;
 // ...and the distances, at half the size. What can be seen well counts most.
 export const STORE_DEPTH = `${HEAD}
 uniform sampler2D tile0, tile1, tile2; uniform vec2 corner; uniform vec3 middle;
 layout(location = 0) out float layer0; layout(location = 1) out float layer1; layout(location = 2) out float layer2;
 float depth(sampler2D tile, float usual) {
-  ivec2 at = ivec2(gl_FragCoord.xy - corner) * 2; vec2 sum = vec2(usual, 1.) * 1e-4;
-  for (int i = 0; i < 4; i++) { vec4 v = texelFetch(tile, at + ivec2(i & 1, i >> 1), 0); if (v.b > 0.) sum += vec2(v.b, 1.) * (1. - v.g + min(v.r * 4., 1.) * .3); }
+  ivec2 at = ivec2(gl_FragCoord.xy - corner); vec2 sum = vec2(usual, 1.) * 1e-4;
+  for (int i = 0; i < 2; i++) { vec4 v = texelFetch(tile, ivec2(at.x, at.y * 2 + i), 0); if (v.b > 0.) sum += vec2(v.b, 1.) * (1. - v.g + min(v.r * 4., 1.) * .3); }
   return sum.x / sum.y;
 }
 void main() { layer0 = depth(tile0, middle.x); layer1 = depth(tile1, middle.y); layer2 = depth(tile2, middle.z); }`;
@@ -29,7 +41,7 @@ void main() { layer0 = depth(tile0, middle.x); layer1 = depth(tile1, middle.y); 
 // little from what is around them come out stronger, and edges stay as they are. Three rings around every
 // point, and only what is about as bright as the point itself counts. Veils stay soft.
 export const DEVELOP = `${HEAD}
-uniform highp sampler2DArray light; uniform sampler2D print; uniform vec2 size; uniform float unit, alike; uniform vec3 more;
+uniform highp sampler2DArray light; uniform sampler2D print; uniform vec2 size, room; uniform float unit, alike; uniform vec3 more;
 layout(location = 0) out vec2 layer0; layout(location = 1) out vec2 layer1; layout(location = 2) out vec2 layer2;
 void main() {
   // First the dots that the uneven steps of the rays have left go: the mean of nine points has none.
@@ -39,7 +51,7 @@ void main() {
   for (int k = 0; k < 3; k++) {
     float r = unit * (k == 0 ? 1.5 : k == 1 ? 4. : 10.), sum = last, n = 1.;
     for (int i = 0; i < 8; i++) {
-      float turn = (float(i) + .5 * float(k)) * .7853982, v = textureLod(print, (gl_FragCoord.xy + r * vec2(cos(turn), sin(turn))) / size, max(0., log2(r) - 1.)).r, d = (v - own) / alike, w = exp(-d * d);
+      float turn = (float(i) + .5 * float(k)) * .7853982, v = textureLod(print, min(gl_FragCoord.xy + r * vec2(cos(turn), sin(turn)), size - .5) / room, max(0., log2(r) - 1.)).r, d = (v - own) / alike, w = exp(-d * d);
       sum += v * w; n += w;
     }
     sum /= n; gain += more[k] * (last - sum); last = sum;
@@ -53,22 +65,23 @@ void main() {
 // The world far away: the more light, the more of it gets lost on the long way.
 const FAINT = `float fainter(float light) { return backdrop * light / (1. + 2.5 * light); }`;
 
-// How a picture looks from where we are now. \`from\` and \`turn\` say where that is, seen from the picture.
+// How a picture looks from where we are now. \`from\` and \`turn\` say where that is, seen from the picture,
+// and \`parts\` how much of its sheet it uses.
 const MOVE = `
 uniform highp sampler2DArray lightA, lightB, depthA, depthB, farLightA, farLightB, farDepthA, farDepthB;
-uniform vec3 fromA, fromB, farFromA, farFromB; uniform mat3 turnA, turnB, farTurnA, farTurnB; uniform float fade, farFade; uniform vec2 grid;
-vec3 moved(highp sampler2DArray light, highp sampler2DArray depth, vec3 o, vec3 q, float layer, int tries) {
+uniform vec3 fromA, fromB, farFromA, farFromB; uniform mat3 turnA, turnB, farTurnA, farTurnB; uniform float fade, farFade; uniform vec2 grid; uniform vec4 parts, farParts;
+vec3 moved(highp sampler2DArray light, highp sampler2DArray depth, vec2 part, vec3 o, vec3 q, float layer, int tries) {
   vec2 uv = q.xy / q.z * .5 + .5, was = uv;
-  for (int i = 0; i < tries; i++) { float d = max(textureLod(depth, vec3(uv, layer), 0.).r, .02); was = uv; uv = (o.xy + q.xy * ((d - o.z) / q.z)) / d * .5 + .5; }
+  for (int i = 0; i < tries; i++) { float d = max(textureLod(depth, vec3(clamp(uv, 0., .9995) * part, layer), 0.).r, .02); was = uv; uv = (o.xy + q.xy * ((d - o.z) / q.z)) / d * .5 + .5; }
   // Not sure about it where the search did not settle (something was hidden there), and outside.
   vec2 miss = (uv - was) * grid, rim = min(uv, 1. - uv);
-  return vec3(textureLod(light, vec3(uv, layer), 0.).rg, exp(-dot(miss, miss) * .06) * smoothstep(-.002, .003, min(rim.x, rim.y)));
+  return vec3(textureLod(light, vec3(clamp(uv, 0., .9995) * part, layer), 0.).rg, exp(-dot(miss, miss) * .06) * smoothstep(-.002, .003, min(rim.x, rim.y)));
 }
 // One picture with all its layers: light, what is left of the light from behind, how sure.
-vec3 whole(highp sampler2DArray light, highp sampler2DArray depth, vec3 o, vec3 q) {
-  vec3 a = moved(light, depth, o, q, 0., 3); float left = a.g, sum = a.r, sure = a.b;
-  if (left > .004) { vec3 b = moved(light, depth, o, q, 1., 2); sum += left * b.r; sure -= left * (1. - b.b); left *= b.g; }
-  if (left > .004) { vec3 c = moved(light, depth, o, q, 2., 2); sum += left * c.r; sure -= left * (1. - c.b); left *= c.g; }
+vec3 whole(highp sampler2DArray light, highp sampler2DArray depth, vec2 part, vec3 o, vec3 q) {
+  vec3 a = moved(light, depth, part, o, q, 0., 3); float left = a.g, sum = a.r, sure = a.b;
+  if (left > .004) { vec3 b = moved(light, depth, part, o, q, 1., 2); sum += left * b.r; sure -= left * (1. - b.b); left *= b.g; }
+  if (left > .004) { vec3 c = moved(light, depth, part, o, q, 2., 2); sum += left * c.r; sure -= left * (1. - c.b); left *= c.g; }
   return vec3(sum, left, max(sure, 0.));
 }
 vec2 weights(float a, float b, float t) { vec2 w = vec2((1. - t) * (a + .002), t * (b + .002)); return w / (w.x + w.y); }
@@ -76,13 +89,13 @@ vec2 weights(float a, float b, float t) { vec2 w = vec2((1. - t) * (a + .002), t
 
 // How bright a finished picture is: four numbers for each point, for four places in it.
 export const METER = `${HEAD}
-uniform highp sampler2DArray light, farLight; uniform vec2 size; uniform float backdrop; out vec4 o;
+uniform highp sampler2DArray light, farLight; uniform vec2 size, part, farPart; uniform float backdrop; out vec4 o;
 ${FAINT}
 void main() {
   vec4 four = vec4(0.);
   for (int i = 0; i < 16; i++) {
-    vec2 uv = (gl_FragCoord.xy - .5 + (vec2(i & 3, i >> 2) + .5) / 4.) / size, a = textureLod(light, vec3(uv, 0.), 0.).rg, b = textureLod(light, vec3(uv, 1.), 0.).rg, c = textureLod(light, vec3(uv, 2.), 0.).rg;
-    float all = a.r + a.g * (b.r + b.g * (c.r + c.g * fainter(textureLod(farLight, vec3(uv, 0.), 0.).r))); int k = (i & 2) / 2 + (i >> 3) * 2;
+    vec2 uv = (gl_FragCoord.xy - .5 + (vec2(i & 3, i >> 2) + .5) / 4.) / size, at = uv * part, a = textureLod(light, vec3(at, 0.), 0.).rg, b = textureLod(light, vec3(at, 1.), 0.).rg, c = textureLod(light, vec3(at, 2.), 0.).rg;
+    float all = a.r + a.g * (b.r + b.g * (c.r + c.g * fainter(textureLod(farLight, vec3(uv * farPart, 0.), 0.).r))); int k = (i & 2) / 2 + (i >> 3) * 2;
     four += vec4(k == 0, k == 1, k == 2, k == 3) * all * .25;
   }
   o = four;
@@ -96,11 +109,11 @@ ${FAINT}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   vec2 uv = gl_FragCoord.xy / screen; vec3 at = vec3(uv * 2. - 1., 1.);
-  vec3 a = whole(lightA, depthA, fromA, turnA * at), b = whole(lightB, depthB, fromB, turnB * at);
+  vec3 a = whole(lightA, depthA, parts.xy, fromA, turnA * at), b = whole(lightB, depthB, parts.zw, fromB, turnB * at);
   vec2 w = weights(a.b, b.b, fade);
   if (veiled > 0.) { vec4 n = textureLod(nearby, uv, 0.); a.rg = vec2(n.r + n.g * a.r, n.g * a.g); b.rg = vec2(n.b + n.a * b.r, n.a * b.g); }
   vec2 seen = a.rg * w.x + b.rg * w.y;
-  if (seen.g > .004) { vec3 c = moved(farLightA, farDepthA, farFromA, farTurnA * at, 0., 2), d = moved(farLightB, farDepthB, farFromB, farTurnB * at, 0., 2); vec2 v = weights(c.b, d.b, farFade); seen.r += seen.g * fainter(c.r * v.x + d.r * v.y); }
+  if (seen.g > .004) { vec3 c = moved(farLightA, farDepthA, farParts.xy, farFromA, farTurnA * at, 0., 2), d = moved(farLightB, farDepthB, farParts.zw, farFromB, farTurnB * at, 0., 2); vec2 v = weights(c.b, d.b, farFade); seen.r += seen.g * fainter(c.r * v.x + d.r * v.y); }
   float x = pow(max(seen.r * exposure, 0.), contrast), y = pow(x / (x + middle), 1. / 2.2) * (1. - black);
   if (part == 1) y = a.b * .5 + .5 * b.b; // where the pictures are not sure
   // The noise is too weak to be seen; it only hides the steps between one grey and the next.
@@ -116,9 +129,9 @@ void main() {
   float d = dot(star.xyz, ahead); vec2 at = vec2(dot(star.xyz, right) / dot(right, right), dot(star.xyz, up) / dot(up, up)) / d;
   gl_Position = vec4(9., 9., 9., 1.);
   if (d < .1 || abs(at.x) > 1.02 || abs(at.y) > 1.02) return;
-  vec3 a = whole(lightA, depthA, fromA, turnA * vec3(at, 1.)), b = whole(lightB, depthB, fromB, turnB * vec3(at, 1.)); vec2 w = weights(a.b, b.b, fade);
+  vec3 a = whole(lightA, depthA, parts.xy, fromA, turnA * vec3(at, 1.)), b = whole(lightB, depthB, parts.zw, fromB, turnB * vec3(at, 1.)); vec2 w = weights(a.b, b.b, fade);
   if (veiled > 0.) { vec4 n = textureLod(nearby, at * .5 + .5, 0.); a.g *= n.g; b.g *= n.a; }
-  vec3 c = moved(farLightA, farDepthA, farFromA, farTurnA * vec3(at, 1.), 0., 2), e = moved(farLightB, farDepthB, farFromB, farTurnB * vec3(at, 1.), 0., 2); vec2 v = weights(c.b, e.b, farFade);
+  vec3 c = moved(farLightA, farDepthA, farParts.xy, farFromA, farTurnA * vec3(at, 1.), 0., 2), e = moved(farLightB, farDepthB, farParts.zw, farFromB, farTurnB * vec3(at, 1.), 0., 2); vec2 v = weights(c.b, e.b, farFade);
   float through = (a.g * w.x + b.g * w.y) * (c.g * v.x + e.g * v.y);
   // Every star is a point; only a bright one is seen as a small disc with a halo, as in any photo.
   wide = sharpness; float size = ceil(2. * wide * sqrt((pow(1. + star.w * 400., .4) - 1.) * 2.2) + 2.);

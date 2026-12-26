@@ -22,7 +22,9 @@ const AWAY = 10; // how much larger the world far away is
 const FOV = 52, BEGINS = 0.7, TILE = [160, 120];
 export const SPEED = 0.15; // units a second: a mountain is about one unit high
 const SHARPEST = 1.08, LEAST = 0.45; // the pictures against the screen. A little finer than the screen, or they get softer whenever they are moved by half a point
-const LOAD = 0.3; // how much of the time the graphics chip may spend on new pictures
+const LOAD = 0.3; // how much of the time the graphics chip may spend on new pictures, at most
+const BUSY = 0.72; // and how much of it on everything together, or frames come too late
+const MOST = 4.4e6; // no picture has more points than this, or they need too much memory
 const PARTS = [16, 10]; // for each part of a picture, how long it takes
 const STRIPS = 8; // a finished picture is developed in so many strips
 
@@ -110,16 +112,26 @@ class Surroundings {
 class Pictures {
   constructor(flight, surroundings, { every, cuts, scale = 1, larger = 1.03, share = 1, offset = 0 }) { Object.assign(this, { flight, surroundings, every, cuts, scale, larger, share, offset, slots: [], times: new Float32Array(PARTS[0] * PARTS[1]).fill(1e-4) }); }
 
-  clear() { const { g } = this.flight; for (const s of this.slots) g.free(s.light, s.depth); g.free(this.raw, this.print); this.raw = this.print = null; this.slots = [0, 1, 2].map(() => ({ z: NaN, tiles: [], strips: 0, corners: [] })); }
+  // How large a picture of this sharpness is.
+  measures(quality) { const { flight, share, larger } = this; return [flight.width, flight.height].map((v) => Math.ceil((v * quality * share * larger) / 2) * 2); }
+
+  // All sheets, large enough for the sharpest pictures. New ones would hold up a frame, so a softer picture
+  // only uses a part of them. Every picture is drawn on the first two, one after the other, and then
+  // developed onto its own.
+  clear() {
+    const { flight, cuts } = this, { g } = flight, layers = cuts.length - 1, [w, h] = this.room = this.measures(flight.sharpest);
+    for (const s of this.slots) g.free(s.light, s.depth); g.free(this.raw, this.print);
+    this.raw = g.pile(w, h, layers, "RG16F"); this.print = g.sheet(w, h, "RG16F", { levels: 6 });
+    this.slots = [0, 1, 2].map(() => ({ z: NaN, tiles: [], strips: 0, corners: [], light: g.pile(w, h, layers, "RG16F"), depth: g.pile(w / 2, h / 2, layers, "R16F") }));
+    g.wipe(this.raw, this.print, ...this.slots.flatMap((s) => [s.light, s.depth]));
+  }
 
   // Every picture has a size of its own, so the sharpness can change from one to the next. As they fade into
   // each other, nobody sees it.
   fit(slot) {
-    const { flight } = this, { g } = flight, sharp = flight.quality * this.share * this.larger, [width, height] = [flight.width, flight.height].map((v) => Math.ceil((v * sharp) / 2) * 2), layers = this.cuts.length - 1;
+    const [width, height] = this.measures(this.flight.quality), corners = [];
     if (slot.width === width && slot.height === height) return;
-    g.free(slot.light, slot.depth);
-    Object.assign(slot, { width, height, light: g.pile(width, height, layers, "RG16F"), depth: g.pile(width / 2, height / 2, layers, "R16F") });
-    const corners = [];
+    Object.assign(slot, { width, height, part: [width / this.room[0], height / this.room[1]] });
     for (let y = 0; y < height; y += TILE[1]) for (let x = 0; x < width; x += TILE[0]) corners.push([x, y]);
     // In mixed order, so that every frame gets easy and hard ones.
     slot.corners = corners.map((c, i) => [((i + 1) * 0.618034) % 1, c]).sort((a, b) => a[0] - b[0]).map(([, c]) => c);
@@ -133,7 +145,7 @@ class Pictures {
 
   place(z) { return z / this.scale + this.offset; }
 
-  begin(slot, z) { this.fit(slot); Object.assign(slot, { z, open: 0, tiles: [...slot.corners], strips: STRIPS, camera: this.camera(z, this.larger), filled: false, values: null, all: 0, done: 0, took: 0, timed: 0 }); }
+  begin(slot, z) { this.fit(slot); this.odd = 1 - (this.odd || 0); Object.assign(slot, { z, odd: this.odd, open: 0, tiles: [...slot.corners], strips: STRIPS, camera: this.camera(z, this.larger), filled: false, values: null, all: 0, done: 0, took: 0, timed: 0 }); }
 
   // The parts of the picture that a tile covers.
   parts(slot, [x, y]) {
@@ -158,17 +170,15 @@ class Pictures {
 
   // Works on a picture. Says how many tiles and strips are left.
   work(slot, tiles, slices = 2, wait = false) {
-    const { flight, surroundings, cuts } = this, { g, programs } = flight, { width, height } = slot, z = this.place(slot.z);
-    if (!slot.filled && !(slot.filled = surroundings.fill(z, slices))) return slot.tiles.length + slot.strips;
-    slot.values ||= [surroundings.seen(z), { ...slot.camera, pixel: (2 * slot.camera.tall) / height, screen: [width, height], cuts: cuts.length === 4 ? cuts : [cuts[0], cuts[1], cuts[1], cuts[1]] }];
-    // All pictures are drawn on the same sheets, one after the other, and developed onto their own.
-    if (this.raw?.size[0] !== width || this.raw.size[1] !== height) { g.free(this.raw, this.print); this.raw = g.pile(width, height, cuts.length - 1, "RG16F"); this.print = g.sheet(width, height, "RG16F", { levels: 6 }); }
+    const { flight, surroundings, cuts } = this, { g, programs } = flight, { width, height } = slot;
+    if (!slot.filled && !(slot.filled = surroundings.fill(this.place(slot.z), slices))) return slot.tiles.length + slot.strips;
+    slot.values ||= [surroundings.seen(this.place(slot.z)), { ...slot.camera, pixel: (2 * slot.camera.tall) / height, screen: [width, height], cuts: cuts.length === 4 ? cuts : [cuts[0], cuts[1], cuts[1], cuts[1]] }];
     const [[maps, values], camera] = slot.values, layers = cuts.slice(1), [tile0, tile1, tile2] = flight.tiles, middle = [0, 1, 2].map((i) => Math.sqrt((cuts[i] || 1) * (cuts[i + 1] || 1)));
     let left = tiles;
     for (; left > 0 && slot.tiles.length; left -= 1) {
       const [x, y] = slot.tiles.pop(), w = Math.min(TILE[0], width - x), h = Math.min(TILE[1], height - y);
-      g.into(flight.tiles, [0, 0, w, h]); g.use(programs.look, maps, { ...values, ...camera, shift: [x, y] }); g.draw();
-      g.into([this.print, ...layers.map((_, k) => [this.raw, k])], [x, y, w, h]); g.use(programs.store, { tile0, tile1, tile2 }, { corner: [x, y] }); g.draw();
+      g.into(flight.tiles, [0, 0, w / 2, h]); g.use(programs.look, maps, { ...values, ...camera, shift: [x, y], odd: slot.odd }); g.draw();
+      g.into([this.print, ...layers.map((_, k) => [this.raw, k])], [x, y, w, h]); g.use(programs.store, { tile0, tile1, tile2 }, { corner: [x, y], wide: [w, h], odd: slot.odd }); g.draw();
       g.into(layers.map((_, k) => [slot.depth, k]), [x / 2, y / 2, w / 2, h / 2]); g.use(programs.storeDepth, { tile0, tile1, tile2 }, { corner: [x / 2, y / 2], middle }); g.draw();
     }
     for (; left > 0 && slot.strips; left -= 1) this.develop(slot, wait);
@@ -180,7 +190,7 @@ class Pictures {
     const { flight, raw, print } = this, { g, programs, looks } = flight, { width, height } = slot, [low, high] = [slot.strips - 1, slot.strips].map((i) => Math.round((height * i) / STRIPS));
     if (slot.strips === STRIPS) { g.gl.bindTexture(print.kind, print.id); g.gl.generateMipmap(print.kind); }
     g.into(this.cuts.slice(1).map((_, k) => [slot.light, k]), [0, low, width, high - low]);
-    g.use(programs.develop, { light: raw, print }, { size: [width, height], unit: height / this.larger / 900, alike: looks.alike, more: looks.more }); g.draw();
+    g.use(programs.develop, { light: raw, print }, { size: [width, height], room: this.room, unit: height / this.larger / 900, alike: looks.alike, more: looks.more }); g.draw();
     slot.strips -= 1; if (!slot.strips && this.scale === 1) flight.measure(slot, wait);
   }
 
@@ -204,23 +214,29 @@ class Pictures {
     const due = (z - a.z) / ((b.z - a.z) * 0.9); let spent = 0;
     for (let n = 0; n < most && c.tiles.length; n += 1) {
       const cost = this.cost(c, c.tiles[c.tiles.length - 1]);
-      if (due < 1 ? c.done + cost * 0.5 > c.all * due : spent > most) break;
+      if (due < 1 ? c.done + cost * 0.5 > c.all * due || (n && spent + cost > this.flight.beat * 0.3) : spent > most) break;
       this.one(c); c.done += cost; spent += cost;
     }
     return spent;
   }
+
+  // Whether the next picture is further from being ready than it should be by now.
+  behind(z) { const [a, b, c] = this.slots; return (z - a.z) / (b.z - a.z) > (c.all ? (c.done / c.all) * 0.9 : 0) + 0.04; }
 
   // What the programs need to move the two pictures to where we are.
   moved(z, now) {
     const [a, b] = this.slots, dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
     const seen = ({ camera: c }) => { const axes = [[c.right, dot(c.right, c.right)], [c.up, dot(c.up, c.up)], [c.ahead, 1]], to = (v) => axes.map(([axis, l]) => dot(v, axis) / l); return { from: to(now.eye.map((v, i) => v - c.eye[i])), turn: [...to(now.right), ...to(now.up), ...to(now.ahead)] }; };
     const t = Math.min(1, Math.max(0, (z - this.since) / (b.z - this.since)));
-    return { a: seen(a), b: seen(b), fade: t * t * (3 - 2 * t), lightA: a.light, lightB: b.light, depthA: a.depth, depthB: b.depth };
+    return { a: seen(a), b: seen(b), fade: t * t * (3 - 2 * t), lightA: a.light, lightB: b.light, depthA: a.depth, depthB: b.depth, parts: [...a.part, ...b.part] };
   }
 }
 
 export class Flight {
-  constructor(graphics, world, away, looks = {}) { this.g = graphics; this.world = world; this.away = away; this.looks = { ...LOOKS, ...looks }; this.gl = graphics.gl; this.z = 0; this.speed = SPEED; this.black = 0; this.frame = 0; this.open = 1; this.bright = 1; }
+  constructor(graphics, world, away, looks = {}) {
+    this.g = graphics; this.world = world; this.away = away; this.looks = { ...LOOKS, ...looks }; this.gl = graphics.gl; this.z = 0; this.speed = SPEED; this.black = 0; this.frame = 0; this.open = 1; this.bright = 1;
+    this.beat = 8; this.pass = 0; // thousandths of a second: from one frame to the next, and to bring the pictures to the screen
+  }
 
   async init() {
     const { g } = this, { gl } = g, began = performance.now(); this.took = {};
@@ -242,7 +258,7 @@ export class Flight {
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(0, 1); gl.bindVertexArray(g.plain);
     this.here = new Surroundings(this, this.world); this.there = new Surroundings(this, this.away, { near: false, sway: 0 });
     this.gauge = g.sheet(32, 20, "RGBA16F", { smooth: false });
-    this.tiles = [0, 1, 2].map(() => g.sheet(...TILE, "RGBA16F", { smooth: false }));
+    this.tiles = [0, 1, 2].map(() => g.sheet(TILE[0] / 2, TILE[1], "RGBA16F", { smooth: false }));
     this.pictures = new Pictures(this, this.here, { every: 0.28, cuts: [BEGINS, 1.6, 3.2, 14] });
     this.backdrop = new Pictures(this, this.there, { every: 1.2, cuts: [0.05, 14], scale: AWAY, larger: 1.07, share: 0.85, offset: 40 });
     return this;
@@ -253,7 +269,7 @@ export class Flight {
   size(width, height, quality) {
     const { g } = this, { gl } = g;
     gl.canvas.width = width; gl.canvas.height = height; this.width = width; this.height = height; this.aspect = width / height;
-    this.fixed = quality !== undefined; this.quality = quality ?? (this.pace ? this.sharpness() : SHARPEST);
+    this.fixed = quality !== undefined; this.sharpest = Math.min(quality ?? SHARPEST, Math.sqrt(MOST / (width * height))); this.quality = this.pace && !this.fixed ? this.sharpness() : this.sharpest;
     this.pictures.clear(); this.backdrop.clear();
     g.free(this.nearby); this.nearby = g.sheet(Math.ceil(width / 4), Math.ceil(height / 4), "RGBA16F");
   }
@@ -261,7 +277,8 @@ export class Flight {
   // The best sharpness that leaves enough time for everything else. `pace` is how long a tile takes.
   sharpness() {
     const { every, larger } = this.pictures, tiles = (this.width * this.height * larger ** 2) / (TILE[0] * TILE[1]);
-    return Math.min(SHARPEST, Math.max(LEAST, Math.sqrt((LOAD * every * 1000) / Math.max(this.speed, SPEED / 2) / (tiles * this.pace))));
+    const load = Math.min(LOAD, Math.max(LOAD / 3, BUSY - this.pass / this.beat));
+    return Math.min(this.sharpest, Math.max(LEAST, Math.sqrt((load * every * 1000) / Math.max(this.speed, SPEED / 2) / (tiles * this.pace))));
   }
 
   // Draws some tiles and waits for them, to see how fast this graphics chip is.
@@ -269,14 +286,15 @@ export class Flight {
     const some = 12; pictures.work(slot, 2, Infinity, true); this.g.wait();
     const began = performance.now(), before = slot.tiles.length; pictures.work(slot, some, Infinity, true); this.g.wait();
     this.pace = (performance.now() - began) / Math.max(1, before - slot.tiles.length);
+    // The same for the way to the screen: the second time counts, as everything is in its place then.
+    for (let i = 0; i < 2; i += 1) { const from = performance.now(); this.show(); this.g.wait(); this.pass = performance.now() - from; }
     if (!this.fixed) this.quality = this.sharpness();
   }
 
   // While flying, the pace is measured again with every picture, as a warm or a tired laptop gets slower.
   learn(took) {
     this.pace = this.pace ? this.pace + (took - this.pace) * 0.4 : took;
-    const more = this.sharpness() - this.quality; if (this.fixed || Math.abs(more) < 0.04) return;
-    this.quality += Math.min(0.1, Math.max(-0.15, more));
+    if (!this.fixed) this.quality += Math.min(0.06, Math.max(-0.12, this.sharpness() - this.quality));
   }
 
   // More dust (up to 1) or less (down to -1). Everything has to be worked out anew for it.
@@ -309,28 +327,34 @@ export class Flight {
       for (let i = 0; i < 9; i += 1) { const half = Math.sqrt(low * high); if (middle(half) > goal) high = half; else low = half; }
       slot.open = Math.sqrt(low * high);
     };
-    g.into([this.gauge]); g.use(programs.meter, { light: slot.light, farLight: this.backdrop.slots[0].light }, { size: this.gauge.size, backdrop: looks.backdrop }); g.draw();
+    const far = this.backdrop.slots[0]; g.into([this.gauge]); g.use(programs.meter, { light: slot.light, farLight: far.light }, { size: this.gauge.size, backdrop: looks.backdrop, part: slot.part, farPart: far.part }); g.draw();
     if (wait) answer(g.read(this.gauge)); else g.ask(this.gauge, answer);
   }
 
   // On by some seconds.
   tick(seconds, most = 6) {
     this.z += this.speed * seconds; this.frame += 1;
+    // The shortest time between two frames is what the screen could do; longer ones hardly count.
+    const beat = Math.min(40, Math.max(4, seconds * 1000)); this.beat += (beat - this.beat) * (beat < this.beat ? 0.2 : 0.01);
     if (!seconds || !this.speed) return;
     this.g.answers();
     // The camera opens and closes slowly, from what the last picture needed to what the next one needs.
     const [a, b] = this.pictures.slots, t = Math.min(1, Math.max(0, (this.z - a.z) / (b.z - a.z))), want = (a.open || this.open) * (1 - t) + (b.open || a.open || this.open) * t;
     this.open += (want - this.open) * (1 - Math.exp(-seconds * 1.5));
-    // The world far away has a lot of time. It gets the frames in which there is little else to do.
-    const spent = this.pictures.follow(this.z, most); if (spent < 3 || this.frame % 4 === 0) this.backdrop.follow(this.z, 1);
+    // The world far away has a lot of time. It gets the frames in which there is nothing else to do, as long
+    // as it keeps up like that.
+    const spent = this.pictures.follow(this.z, most); if (!spent || this.backdrop.behind(this.z)) this.backdrop.follow(this.z, 1);
   }
 
-  show(part = 0) {
+  // Brings what we see from here to the screen, and measures now and then how long that takes.
+  show(part = 0) { if (this.frame % 40 === 7) this.g.timed(() => this.draw(part), (took) => { this.pass += (took - this.pass) * 0.3; }); else this.draw(part); }
+
+  draw(part) {
     const { g, programs, looks, z, width, height } = this, { gl } = g, now = this.pictures.camera(z), far = this.backdrop.camera(z), sharpness = Math.max(0.8, height / 1300);
     const p = this.pictures.moved(z, now), b = this.backdrop.moved(z, far), [maps, values] = this.here.seen(z);
     const pictures = { lightA: p.lightA, lightB: p.lightB, depthA: p.depthA, depthB: p.depthB, farLightA: b.lightA, farLightB: b.lightB, farDepthA: b.depthA, farDepthB: b.depthB, nearby: this.nearby };
     const veiled = [0, 1].some((i) => values.veilAcross[i * 4 + 3] > 0 && Math.abs(values.veilAt[i * 4 + 2] - z) < 2.6) ? 1 : 0;
-    const said = { fromA: p.a.from, turnA: p.a.turn, fromB: p.b.from, turnB: p.b.turn, farFromA: b.a.from, farTurnA: b.a.turn, farFromB: b.b.from, farTurnB: b.b.turn, fade: p.fade, farFade: b.fade, grid: [this.pictures.slots[0].width, this.pictures.slots[0].height], screen: [width, height], ...looks, exposure: looks.exposure * this.open * this.bright, veiled, black: this.black, moment: this.frame % 64, part };
+    const said = { fromA: p.a.from, turnA: p.a.turn, fromB: p.b.from, turnB: p.b.turn, farFromA: b.a.from, farTurnA: b.a.turn, farFromB: b.b.from, farTurnB: b.b.turn, fade: p.fade, farFade: b.fade, parts: p.parts, farParts: b.parts, grid: [this.pictures.slots[0].width, this.pictures.slots[0].height], screen: [width, height], ...looks, exposure: looks.exposure * this.open * this.bright, veiled, black: this.black, moment: this.frame % 64, part };
     if (veiled) { g.into([this.nearby]); g.use(programs.nearby, maps, { ...values, ...said, ...now, screen: this.nearby.size, pixel: (2 * now.tall) / height, begins: BEGINS }); g.draw(); }
     g.into(null); g.use(programs.show, pictures, said); g.draw();
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);

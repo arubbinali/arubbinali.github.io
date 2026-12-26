@@ -8,7 +8,7 @@ export class Graphics {
     if (!gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float")) throw new Error("No half floats to draw into");
     this.plain = gl.createVertexArray(); gl.bindVertexArray(this.plain);
     this.later = gl.getExtension("KHR_parallel_shader_compile"); this.clock = gl.getExtension("EXT_disjoint_timer_query_webgl2");
-    this.frames = new Map(); this.named = 0; this.asked = []; this.timing = [];
+    this.frames = new Map(); this.named = 0; this.asked = []; this.timing = []; this.fine = new Set();
   }
 
   program(fragment, vertex = VERTEX) {
@@ -59,13 +59,18 @@ export class Graphics {
     const wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
     gl.texParameteri(kind, gl.TEXTURE_WRAP_S, wrap === gl.REPEAT && repeat !== "deep" ? wrap : gl.CLAMP_TO_EDGE); gl.texParameteri(kind, gl.TEXTURE_WRAP_T, wrap === gl.REPEAT && repeat !== "deep" ? wrap : gl.CLAMP_TO_EDGE);
     if (size.length === 3) gl.texParameteri(kind, gl.TEXTURE_WRAP_R, wrap);
-    return { kind, id, size, name: `t${this.named}` };
+    return { kind, id, size, format, name: `t${this.named}` };
   }
 
   // A block of numbers, a sheet, and a pile of sheets.
   block(size, format, options) { return this.texture(this.gl.TEXTURE_3D, size, format, options); }
   sheet(w, h, format, options) { return this.texture(this.gl.TEXTURE_2D, [w, h], format, options); }
   pile(w, h, many, format, options) { return this.texture(this.gl.TEXTURE_2D_ARRAY, [w, h, many], format, options); }
+  // New sheets are cleared at once. Else the browser does it when they are first used, and holds up a frame.
+  wipe(...all) {
+    const { gl } = this; gl.clearColor(0, 0, 0, 0);
+    for (const one of all) { this.into(one.size[2] ? Array.from({ length: one.size[2] }, (_, i) => [one, i]) : [one]); gl.clear(gl.COLOR_BUFFER_BIT); }
+  }
   free(...all) {
     for (const one of all) {
       if (!one) continue;
@@ -85,7 +90,12 @@ export class Graphics {
     if (fresh) { frame = gl.createFramebuffer(); this.frames.set(key, frame); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
     if (fresh || deep) list.forEach(([t, slice], i) => { if (slice < 0) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t.id, 0); else gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, t.id, 0, slice); });
-    if (fresh) { gl.drawBuffers(list.map((_, i) => gl.COLOR_ATTACHMENT0 + i)); const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER); if (ok !== gl.FRAMEBUFFER_COMPLETE) throw new Error(`Cannot draw into this: ${ok}`); }
+    if (fresh) {
+      gl.drawBuffers(list.map((_, i) => gl.COLOR_ATTACHMENT0 + i));
+      // Can it be drawn into? Asking makes the page wait, so once for every kind is enough.
+      const what = list.map(([t]) => `${t.kind}${t.format}`).join();
+      if (!this.fine.has(what)) { const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER); if (ok !== gl.FRAMEBUFFER_COMPLETE) throw new Error(`Cannot draw into this: ${ok}`); this.fine.add(what); }
+    }
     gl.viewport(...(where || [0, 0, list[0][0].size[0], list[0][0].size[1]]));
   }
 
