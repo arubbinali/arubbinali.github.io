@@ -287,6 +287,7 @@ export class Flight {
     const some = 12; pictures.work(slot, 2, Infinity, true); this.g.wait();
     const began = performance.now(), before = slot.tiles.length; pictures.work(slot, some, Infinity, true); this.g.wait();
     this.pace = (performance.now() - began) / Math.max(1, before - slot.tiles.length);
+    for (const p of [this.pictures, this.backdrop]) p.times.fill(this.pace / (TILE[0] * TILE[1])); // until it is known for every part, all are alike
     // The same for the way to the screen: the second time counts, as everything is in its place then.
     for (let i = 0; i < 2; i += 1) { const from = performance.now(); this.show(); this.g.wait(); this.pass = performance.now() - from; }
     if (!this.fixed) this.quality = this.sharpness();
