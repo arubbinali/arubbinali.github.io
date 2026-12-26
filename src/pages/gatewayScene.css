@@ -54,17 +54,23 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
    around them makes up for. */
 .gateway-page [data-tone="paper"] { --glow-off: 0 0 7px rgb(0 122 114 / 0), 0 0 16px rgb(0 122 114 / 0); --glow-on: 0 0 7px rgb(0 122 114 / .3), 0 0 16px rgb(0 122 114 / .22); --ground-rgb: 236 235 234; --key: #030407; --key-glow: transparent; --key-ink: #ecebea; --key-lit: #007a72; --key-lit-ink: #fff; --primary-accent: #007a72; --tone-accent: #007a72; --tone-ink: #060708; --tone-rgb: 4 6 8; -webkit-text-stroke: var(--paper-stroke, .18px); }
 @media (max-resolution: 1.4dppx) { .gateway-page { --paper-stroke: .28px; } }
-/* One kind of button, as on every page of the site: filled, without a border. */
-.gateway-page :is(.mg-cta a, .scene-hint, .directory-toggle) { background: var(--key); border: 0; color: var(--key-ink); -webkit-text-stroke: 0; }
-.gateway-page :is(.mg-cta a, .scene-hint, .directory-toggle):is(:hover, :focus-visible) { background: var(--key-lit); color: var(--key-lit-ink); }
+/* One kind of button, as on every page of the site: filled, without a border. What fades is a colour
+   of our own: at the end of a fade of the background itself Chrome shows the old one for a moment. */
+@property --fill { syntax: "<color>"; inherits: false; initial-value: transparent; }
+.gateway-page :is(.mg-cta a, .scene-hint, .directory-toggle) { --fill: var(--key); background: var(--fill); border: 0; color: var(--key-ink); -webkit-text-stroke: 0; }
+.gateway-page :is(.mg-cta a, .scene-hint, .directory-toggle):is(:hover, :focus-visible) { --fill: var(--key-lit); color: var(--key-lit-ink); }
 .gateway-page :is(.mg-cta a, .directory-toggle) { box-shadow: 0 0 22px transparent; }
 .gateway-page :is(.mg-cta a, .directory-toggle):is(:hover, :focus-visible) { box-shadow: 0 0 22px var(--key-glow); }
-.gateway-page .mg-cta .mg-cta-games { background: #ff9a3c; color: #050607; }
-.gateway-page .mg-cta .mg-cta-games:is(:hover, :focus-visible) { background: #ffb469; box-shadow: 0 0 22px rgb(255 154 60 / .3); }
+.gateway-page .mg-cta .mg-cta-games { --fill: #ff9a3c; color: #050607; }
+.gateway-page .mg-cta .mg-cta-games:is(:hover, :focus-visible) { --fill: #ffb469; box-shadow: 0 0 22px rgb(255 154 60 / .3); }
 .mg-mode button, .gateway-stats-toggle { transition: color .35s ease, text-shadow .6s ease; }
-/* Only the letters fade, not the soft edge around them, which would be blurred anew for
-   every picture. And what cannot be seen does not fade at all. */
-.gateway-page[data-flipping] :is(.mg-mode button, .gateway-stats-toggle) { transition-property: color; }
+/* While the picture turns, the letters turn quickly. The soft edge around them would be blurred
+   anew for every picture, so it turns at once, when they are halfway: that way they always
+   have one they can be read on. And what cannot be seen does not fade at all. */
+.gateway-page[data-flipping] :is(.mg-mode button, .gateway-stats-toggle, .scene-rail button) { transition: color .2s linear, text-shadow 0s .1s; }
+.gateway-page[data-flipping] :is(.primary-menu .sm-toggle, .theme-toggle) { transition: color .2s linear !important; }
+.gateway-page .primary-menu :is(.sm-toggle-textWrap, .sm-icon) { transition: filter 0s .1s; }
+.gateway-page .theme-toggle svg { transition: transform .9s cubic-bezier(.16, 1, .3, 1), filter 0s .1s; }
 .gateway-page .primary-menu:not([data-open]) .staggered-menu-panel *,
 .gateway-page .primary-menu:not([data-open]) .staggered-menu-panel *::before,
 .gateway-page .primary-menu:not([data-open]) .staggered-menu-panel *::after,
@@ -149,7 +155,7 @@ html[data-ground="paper"]:not(:has(.gateway-page)) :is(.mg-terminal, .mg-term-do
 /* While the ink is wet the colours are washed out: under it they would come out as something
    else. They are back when it is dry. */
 html[data-inked] :is(.gateway-page, .gateway-page [data-tone]) { --glow-on: var(--glow-off); --key-glow: transparent; --key-lit: var(--key); --key-lit-ink: var(--key-ink); --primary-accent: rgb(var(--tone-rgb)); --tone-accent: rgb(var(--tone-rgb)); }
-html[data-inked] .gateway-page .mg-cta .mg-cta-games { background: var(--key); box-shadow: 0 0 22px transparent; color: var(--key-ink); }
+html[data-inked] .gateway-page .mg-cta .mg-cta-games { --fill: var(--key); box-shadow: 0 0 22px transparent; color: var(--key-ink); }
 html[data-inked] .gateway-page .primary-menu.primary-menu { --sm-accent: rgb(var(--tone-rgb)) !important; }
 html[data-inked] .mg-mode-indicator { background: var(--tone-ink) !important; }
 .mg-dock-cta .mg-cta-games, .mg-mode-indicator { transition-duration: .45s; }
