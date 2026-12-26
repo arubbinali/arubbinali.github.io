@@ -1,0 +1,233 @@
+/* The look of doaor.com for desktop apps: one type, black and soft white, thin lines, a lot of room,
+   and one colour that is used rarely. Light mode is the negative of dark mode, so that the ink that
+   turns the one into the other ends in exactly the right colours. */
+
+@font-face { font-family: "Montserrat"; font-weight: 400 700; font-style: normal; font-display: block; src: url("../fonts/montserrat.ttf") format("truetype"); }
+
+:root {
+  --ground: #000;
+  --ink: #f4f5f8; --ink-soft: rgb(244 245 248 / .82); --ink-dim: rgb(244 245 248 / .64); --ink-faint: rgb(244 245 248 / .4);
+  --rule: rgb(244 245 248 / .18); --rule-faint: rgb(244 245 248 / .1); --wash: rgb(244 245 248 / .06); --wash-more: rgb(244 245 248 / .12);
+  --panel: rgb(18 18 18 / .9); --panel-ring: rgb(244 245 248 / .1); --veil: rgb(0 0 0 / .56);
+  --on-ink: #050607;
+  --accent: #00ffee; --accent-wash: rgb(0 255 238 / .16); --danger: #f0a0a0;
+  --shadow: 0 30px 80px rgb(0 0 0 / .55);
+  --type: "Montserrat", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --ease: cubic-bezier(.16, 1, .3, 1); --away: cubic-bezier(.55, 0, .8, .3);
+  --gutter: clamp(20px, 3.2vw, 68px); --bar: 3.1rem;
+}
+html[data-ground="paper"] {
+  --ground: #f1f1f1;
+  --ink: #050505; --ink-soft: rgb(5 5 5 / .82); --ink-dim: rgb(5 5 5 / .66); --ink-faint: rgb(5 5 5 / .44);
+  --rule: rgb(5 5 5 / .18); --rule-faint: rgb(5 5 5 / .1); --wash: rgb(5 5 5 / .055); --wash-more: rgb(5 5 5 / .11);
+  --panel: rgb(224 224 224 / .92); --panel-ring: rgb(5 5 5 / .1); --veil: rgb(241 241 241 / .62);
+  --on-ink: #f1f1f1;
+  --accent: #007a72; --accent-wash: rgb(0 122 114 / .15); --danger: #a5302b;
+  --shadow: 0 30px 80px rgb(0 0 0 / .2);
+}
+/* On a page of doaor.com that is light, and therefore turned into its negative as a whole. */
+html[data-around="paper"] { --accent: #f1777f; --accent-wash: rgb(241 119 127 / .17); --danger: #4dc1c6; }
+html[data-inside] .theme-toggle { display: none; }
+/* While the ink is wet the one colour is washed out: turned around it would be another one. */
+html[data-inked] { --accent: var(--ink); --accent-wash: var(--wash-more); }
+html[data-settling] :is(*, *::before, *::after) { transition: none !important; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--ground); color-scheme: dark; font-size: clamp(14.5px, min(9.2px + .42vw, 7.6px + 1.1vh), 24px); height: 100%; overflow: hidden; }
+html[data-ground="paper"] { color-scheme: light; }
+body { -webkit-font-smoothing: antialiased; background: var(--ground); color: var(--ink); cursor: default; font: 500 1rem/1.5 var(--type); height: 100%; letter-spacing: -.01em; margin: 0; overflow: hidden; user-select: none; }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, select, textarea { color: inherit; font: inherit; letter-spacing: inherit; }
+button { background: none; border: 0; cursor: pointer; margin: 0; padding: 0; text-align: inherit; }
+button:disabled { cursor: default; }
+[inert] { cursor: default; }
+.icon { flex: none; height: 1.15em; width: 1.15em; }
+.heard { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
+.figures { font-feature-settings: "tnum", "lnum"; font-variant-numeric: tabular-nums lining-nums; }
+:focus { outline: none; }
+:focus-visible { border-radius: 3px; outline: 2px solid var(--accent); outline-offset: 4px; }
+.can-read { cursor: text; user-select: text; }
+::selection { background: var(--accent-wash); }
+
+/* The dust behind everything, and the canvas for words on their way. */
+.field { display: block; height: 100%; inset: 0; pointer-events: none; position: absolute; width: 100%; }
+.air { inset: 0; pointer-events: none; position: fixed; z-index: 80; }
+.air canvas { display: block; height: 100%; width: 100%; }
+html[data-ground="paper"] :is(.field, .air canvas, .in-dust > canvas) { filter: invert(1); }
+.opening { background: var(--ground); inset: 0; pointer-events: none; position: fixed; transition: opacity .8s ease; z-index: 70; }
+.opening[data-out] { opacity: 0; }
+.opening-words { align-items: center; color: var(--ink-dim); display: grid; font-size: 1.04rem; gap: 1.6rem; justify-items: center; left: 0; opacity: 0; position: absolute; right: 0; text-align: center; top: 62%; transition: opacity .7s ease; }
+.opening-words[data-on] { opacity: 1; }
+.opening[data-lost] { pointer-events: auto; }
+
+.in-dust.in-dust { font-family: "Montserrat Dust", "Montserrat", "Segoe UI", sans-serif; font-weight: 600; letter-spacing: 0; position: relative; }
+.in-dust[data-dust], .in-dust[data-dust] * { color: transparent !important; }
+.in-dust > canvas { max-width: none; pointer-events: none; position: absolute; z-index: 1; }
+
+.ink { display: block; height: 100%; inset: 0; mix-blend-mode: difference; pointer-events: none; position: fixed; width: 100%; z-index: 2147483000; }
+.ink-plain { background: #f1f1f1; opacity: 0; transition: opacity .6s ease; }
+
+/* The bar at the top. All of it moves the window, but for what can be pressed. */
+.bar { align-items: center; app-region: drag; display: flex; gap: clamp(14px, 1.6vw, 30px); height: var(--bar); left: 0; padding-left: var(--gutter); position: fixed; right: 0; top: 0; transition: opacity .4s ease; z-index: 60; }
+.bar :is(button, a, input, [data-live]) { app-region: no-drag; }
+.bar-name { font-size: .92rem; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
+.upright { align-content: center; background: var(--ground); display: grid; font-size: 1.3rem; font-weight: 600; gap: 1.5rem; inset: 0; justify-items: center; position: fixed; z-index: 300; zoom: 2.2; }
+.bar-name a { color: var(--ink-dim); padding: .7rem 0; text-decoration: none; transition: color .25s ease; }
+.bar-name a::after { content: "/"; font-weight: 400; margin: 0 .55em; opacity: .66; }
+.bar-name a:is(:hover, :focus-visible) { color: var(--accent); }
+.bar-middle { flex: 1; min-width: 0; }
+.bar-tools { align-items: center; display: flex; gap: .35rem; }
+.bar-tools button, .bar-window button { align-items: center; color: var(--ink-soft); display: flex; height: 2.6rem; justify-content: center; position: relative; transition: background-color .25s ease, color .3s ease; width: 2.6rem; }
+.bar-tools button { border-radius: 50%; }
+.bar-tools button:is(:hover, :focus-visible, [aria-expanded="true"]) { color: var(--accent); }
+.bar-tools button:focus-visible { border-radius: 50%; outline-offset: -5px; }
+.bar-tools .icon { height: 1.2rem; width: 1.2rem; }
+.bar-window { align-self: stretch; display: flex; }
+.bar-window button { height: 100%; width: 3.05rem; }
+.bar-window svg { height: 12px; width: 12px; }
+.bar-window button:is(:hover, .is-over) { background: var(--wash-more); color: var(--ink); }
+.bar-window button:is(:active, .is-down) { background: var(--rule); }
+.bar-window .bar-close:hover { background: #c42b1c; color: #fff; }
+.bar-window .bar-close:active { background: #a82418; color: #fff; }
+.bar-max svg + svg, [data-maximised] .bar-max svg { display: none; }
+[data-maximised] .bar-max svg + svg { display: block; }
+[data-asleep] :is(.bar-name, .bar-window, .bar-tools) { opacity: .62; }
+html[data-fullscreen] .bar { opacity: 0; }
+html[data-fullscreen] .bar:is(:hover, :focus-within) { opacity: 1; }
+
+.theme-toggle svg { height: 1.32rem; overflow: visible; transition: transform .9s var(--ease); width: 1.32rem; }
+.theme-toggle :is(circle, g) { transform-origin: 12px 12px; transition: transform .8s var(--ease), opacity .4s ease; }
+.theme-toggle-disc { transform: rotate(-12deg); }
+.theme-toggle-rays { opacity: 0; transform: rotate(-60deg) scale(.4); }
+html[data-wish="paper"] .theme-toggle-disc { transform: scale(.58); }
+html[data-wish="paper"] .theme-toggle-shadow { transform: translate(13px, -13px); }
+html[data-wish="paper"] .theme-toggle-rays { opacity: 1; transform: none; transition-delay: .12s; }
+.theme-toggle:hover svg { transform: rotate(18deg); }
+.theme-toggle:active svg { transform: scale(.86); transition-duration: .12s; }
+
+/* Buttons: one kind only, filled, without a border. The quiet one is only words. */
+.pills { display: flex; flex-wrap: wrap; gap: .6rem; }
+.pill { align-items: center; background: var(--ink); border-radius: 999px; color: var(--on-ink); display: inline-flex; font-size: .9rem; font-weight: 600; gap: .6em; justify-content: center; line-height: 1; min-height: 2.75rem; padding: 0 1.3rem; transition: background-color .3s ease, color .3s ease, opacity .3s ease; white-space: nowrap; }
+.pill .icon { transition: transform .5s var(--ease); }
+.pill:is(:hover, :focus-visible) { background: var(--accent); }
+.pill:hover .icon { transform: translateX(3px); }
+.pill.is-still:hover .icon { transform: none; }
+.pill:active { opacity: .82; transition-duration: .08s; }
+.pill:focus-visible { border-radius: 999px; }
+.pill:disabled { background: var(--rule); color: var(--ink-dim); }
+.pill.is-soft { background: var(--wash-more); color: var(--ink); }
+.pill.is-soft:is(:hover, :focus-visible) { background: var(--rule); color: var(--accent); }
+.word { align-items: center; color: var(--ink-soft); display: inline-flex; font-size: .92rem; font-weight: 500; gap: .5em; min-height: 2.4rem; transition: color .3s ease; white-space: nowrap; }
+.word:is(:hover, :focus-visible) { color: var(--accent); }
+.word:disabled { color: var(--ink-faint); }
+.round { align-items: center; border-radius: 50%; color: var(--ink-soft); display: inline-flex; flex: none; height: 2.3rem; justify-content: center; transition: background-color .25s ease, color .25s ease, opacity .25s ease; width: 2.3rem; }
+.round:is(:hover, :focus-visible) { background: var(--wash-more); color: var(--accent); }
+.round:active { background: var(--rule); }
+.round:focus-visible { border-radius: 50%; outline-offset: 1px; }
+.round:disabled { background: none; color: var(--ink-faint); opacity: .5; }
+
+/* One of a few, as words with a line under the one that is chosen. The line glides. */
+.choice { display: flex; gap: 1.5rem; position: relative; }
+.choice button { color: var(--ink-dim); font-size: .94rem; min-height: 2.6rem; transition: color .3s ease; white-space: nowrap; }
+.choice button:is(:hover, :focus-visible) { color: var(--accent); }
+.choice button[aria-pressed="true"], .choice button[aria-selected="true"] { color: var(--ink); }
+.choice > i { background: var(--accent); bottom: .38rem; height: 1.5px; left: 0; position: absolute; transform: translateX(var(--from, 0)) scaleX(var(--long, 0)); transform-origin: 0 50%; transition: transform .75s var(--ease), background-color .3s ease; width: 1px; }
+
+/* Something to write in: a line that lights up from the left. */
+.entry { display: block; position: relative; }
+.entry > span { color: var(--ink-dim); display: block; font-size: .84rem; transition: color .3s ease; }
+.entry :is(input, textarea) { background: none; border: 0; caret-color: var(--accent); display: block; font-size: 1.12rem; height: 2.7rem; padding: 0; user-select: text; width: 100%; }
+.entry :is(input, textarea):focus { outline: none; }
+.entry ::placeholder { color: var(--ink-faint); opacity: 1; }
+.entry::before, .entry::after { background: var(--rule); bottom: 0; content: ""; height: 1px; left: 0; position: absolute; right: 0; }
+.entry::after { background: var(--accent); height: 1.5px; transform: scaleX(0); transform-origin: 0 50%; transition: transform .7s var(--ease), background-color .3s ease; }
+.entry:focus-within::after { transform: none; }
+.entry:focus-within > span { color: var(--ink-soft); }
+.entry[data-wrong]::after { background: var(--danger); transform: none; }
+.entry-note { color: var(--ink-dim); display: block; font-size: .82rem; line-height: 1.45; min-height: 1.45em; padding-top: .4rem; }
+.entry[data-wrong] + .entry-note { color: var(--danger); }
+
+/* A scrollbar that is hardly there until something moves. */
+.scrolls { overflow: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.scrolls::-webkit-scrollbar { display: none; }
+/* Reached with the keyboard, its scrollbar says so. */
+.scrolls:focus-visible { outline: none; } .scrolls:focus-visible ~ .scroll-bar i { background: var(--accent); }
+.scroll-bar { position: absolute; touch-action: none; z-index: 5; }
+.scroll-bar[data-way="down"] { bottom: 2px; right: 0; top: 2px; width: 14px; }
+.scroll-bar[data-way="across"] { bottom: 0; height: 14px; left: 2px; right: 2px; }
+.scroll-bar i { background: var(--rule); border-radius: 99px; display: block; position: absolute; transition: background-color .4s ease, width .3s ease, height .3s ease; }
+.scroll-bar[data-way="down"] i { right: 3px; top: 0; width: 4px; }
+.scroll-bar[data-way="across"] i { bottom: 3px; height: 4px; left: 0; }
+.scroll-bar[data-on] i { background: var(--ink-faint); }
+.scroll-bar:is(:hover, [data-held]) i { background: var(--ink-dim); }
+.scroll-bar[data-way="down"]:is(:hover, [data-held]) i { width: 7px; }
+.scroll-bar[data-way="across"]:is(:hover, [data-held]) i { height: 7px; }
+.scroll-bar[data-none] { display: none; }
+
+/* Trees, as in the directory of the site: rings for what holds something, dots for what does not,
+   and lines that draw themselves. */
+.tree { --row: 2.05rem; --step: 1.45rem; font-size: .92rem; position: relative; }
+.tree li { height: var(--row); padding-left: calc(var(--depth) * var(--step)); position: relative; }
+.tree button { align-items: center; color: var(--ink-soft); display: flex; gap: .7rem; height: 100%; max-width: 100%; text-align: left; transition: color .3s ease, transform .5s var(--ease); white-space: nowrap; }
+.tree button > span { overflow: hidden; text-overflow: ellipsis; }
+.tree button::before { background: currentColor; border-radius: 50%; content: ""; flex: none; height: 4px; margin: 0 1.5px; opacity: .75; transition: box-shadow .35s ease, background-color .35s ease; width: 4px; }
+.tree [data-folder] > button { color: var(--ink); font-weight: 600; }
+.tree [data-folder] > button::before { background: none; border: 1.5px solid currentColor; height: 7px; margin: 0; opacity: 1; width: 7px; }
+.tree button:is(:hover, :focus-visible) { color: var(--accent); }
+.tree li::before { border: solid var(--ink-faint); border-radius: 0 0 0 8px; border-width: 0 0 1px 1px; bottom: calc(var(--row) / 2); content: ""; height: calc(var(--up) * var(--row) - 6px); left: calc((var(--depth) - 1) * var(--step) + 3px); opacity: .75; pointer-events: none; position: absolute; width: calc(var(--step) - 7px); }
+.tree li[style*="--depth: 0"]::before, .tree li[style*="--depth:0"]::before { display: none; }
+.tree [data-at] > button { color: var(--accent); transform: translateX(5px); }
+.tree [data-at] > button::before { box-shadow: 0 0 0 4px var(--accent-wash); }
+
+/* What lies over the page: a veil, and on it only words. */
+.veil { -webkit-backdrop-filter: blur(14px); animation: veilIn .5s ease; backdrop-filter: blur(14px); background: var(--veil); display: grid; inset: 0; overflow: hidden; place-items: center; position: fixed; z-index: 90; }
+.veil[data-out] { opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+@keyframes veilIn { from { opacity: 0; } }
+.ask { max-width: min(38rem, 86vw); padding: 0 0 4vh; }
+.ask h2 { font-size: clamp(1.7rem, 1.1rem + 1.5vw, 2.7rem); font-weight: 600; letter-spacing: -.03em; line-height: 1.12; text-wrap: balance; }
+.ask p { color: var(--ink-soft); font-size: 1.04rem; line-height: 1.65; margin-top: 1rem; text-wrap: pretty; }
+.ask .pills { margin-top: 2rem; }
+
+/* Lists that open under something. */
+.sheet { background: var(--panel); border-radius: 18px; box-shadow: 0 0 0 1px var(--panel-ring), var(--shadow); max-height: min(26rem, 70vh); min-width: 13rem; padding: .45rem; position: fixed; z-index: 94; }
+.sheet button { align-items: center; border-radius: 12px; color: var(--ink); display: flex; font-size: .92rem; gap: .8rem; min-height: 2.45rem; padding: 0 .9rem; text-align: left; transition: background-color .2s ease, color .2s ease; white-space: nowrap; width: 100%; }
+.sheet button .icon { color: var(--ink-dim); height: 1.05rem; width: 1.05rem; }
+.sheet button:is(:hover, :focus-visible, [data-at]) { background: var(--wash); color: var(--accent); outline: none; }
+.sheet button:disabled { background: none; color: var(--ink-faint); }
+.sheet button kbd { color: var(--ink-dim); font: 500 .78rem/1 var(--type); margin-left: auto; padding-left: 2rem; }
+.sheet hr { background: var(--rule-faint); border: 0; height: 1px; margin: .4rem .9rem; }
+
+/* A word about a button, after a moment. */
+.tip { background: var(--panel); border-radius: 999px; box-shadow: 0 0 0 1px var(--panel-ring); color: var(--ink); font-size: .8rem; font-weight: 500; left: 0; line-height: 1.4; max-width: 22rem; padding: .42rem .9rem; pointer-events: none; position: fixed; top: 0; z-index: 96; }
+.tip[data-long] { border-radius: 14px; }
+
+/* What just happened. */
+.notes { align-items: center; bottom: 1.6rem; display: flex; flex-direction: column; gap: .5rem; left: 0; pointer-events: none; position: fixed; right: 0; z-index: 95; }
+.note { align-items: center; background: var(--ink); border-radius: 999px; color: var(--on-ink); display: flex; font-size: .88rem; font-weight: 600; gap: .9rem; min-height: 2.6rem; padding: 0 1.3rem; pointer-events: auto; }
+.note button { font-weight: 600; min-height: 2.6rem; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .28em; }
+
+/* The search that unrolls out of its icon. */
+.find { inset: 0; position: fixed; z-index: 93; }
+.find-box { left: 50%; position: absolute; top: max(4.4rem, 13vh); translate: -50%; width: min(35rem, calc(100vw - 2 * var(--gutter))); }
+.find-line { align-items: center; background: var(--wash-more); border-radius: 999px; display: flex; gap: .9rem; height: 3.2rem; overflow: hidden; padding: 0 1.3rem; }
+.find-line .icon { height: 1.25rem; width: 1.25rem; }
+.find-line input { background: none; border: 0; caret-color: var(--accent); flex: 1; font-size: 1.1rem; min-width: 0; outline: none; user-select: text; }
+.find-line input::placeholder { color: var(--ink-dim); opacity: 1; }
+.find-found { background: var(--panel); border-radius: 22px; box-shadow: 0 0 0 1px var(--panel-ring); margin-top: .6rem; max-height: min(30rem, 62vh); padding: .5rem; }
+.find-found button { border-radius: 15px; display: block; padding: .68rem .95rem; text-align: left; transition: background-color .2s ease; width: 100%; }
+.find-found :is(strong, span) { display: block; line-height: 1.4; transition: color .2s ease, transform .5s var(--ease); }
+.find-found strong { font-size: 1rem; font-weight: 600; }
+.find-found span { color: var(--ink-dim); font-size: .84rem; }
+.find-found button[data-at] { background: var(--wash); }
+.find-found button[data-at] strong { color: var(--accent); transform: translateX(5px); }
+.find-found p { color: var(--ink-soft); padding: .9rem; }
+
+/* Numbers that move from the old value to the new one. */
+.rolls { display: inline-flex; font-feature-settings: "tnum", "lnum"; font-variant-numeric: tabular-nums lining-nums; }
+.rolls b { display: inline-block; font-weight: inherit; position: relative; white-space: pre; }
+.rolls i { font-style: normal; inset: 0; pointer-events: none; position: absolute; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-delay: 0s !important; transition-duration: 0s !important; }
+}

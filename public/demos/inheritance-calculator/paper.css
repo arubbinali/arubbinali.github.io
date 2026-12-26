@@ -1,0 +1,61 @@
+/* The calculation on paper. Everything is measured in --mm, a millimetre of the sheet: on the screen
+   as large as fits, in the PDF a real one. */
+.paper { --mm: calc(min(100vh - var(--bar) - 2.6rem, (100vw - 22rem - 4 * var(--gutter)) * 1.414) / 297); --page: #f7f7f7; inset: 0; position: fixed; z-index: 58; }
+.paper::before { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); background: var(--veil); content: ""; inset: 0; opacity: var(--on, 0); position: absolute; }
+.paper[data-out] { pointer-events: none; }
+.paper-back { background: color-mix(in srgb, var(--page) calc(var(--on, 0) * 100%), var(--ink)); box-shadow: 0 1.6rem 4rem rgb(0 0 0 / calc(var(--on, 0) * .28)); left: 0; position: absolute; top: 0; }
+.paper-view { inset: var(--bar) 0 0; padding: 0 0 2.6rem; position: absolute; }
+.paper-pages { display: grid; gap: calc(var(--mm) * 7); justify-items: center; min-height: 100%; padding-right: calc(22rem + 2 * var(--gutter)); place-content: start center; }
+.paper-page { color: #0b0b0b; flex: none; font-size: calc(var(--mm) * 3.45); height: calc(var(--mm) * 297); letter-spacing: -.005em; line-height: 1.55; overflow: hidden; padding: calc(var(--mm) * 17) calc(var(--mm) * 18) calc(var(--mm) * 13); position: relative; width: calc(var(--mm) * 210); }
+.paper-page + .paper-page { background: var(--page); border-radius: 3px; }
+.paper[data-out] .paper-page { opacity: 0; transition: opacity .16s ease; }
+.paper-page[data-page]::after { bottom: calc(var(--mm) * 7); color: rgb(11 11 11 / .6); content: attr(data-page); font-size: calc(var(--mm) * 2.8); position: absolute; right: calc(var(--mm) * 18); }
+.paper-head { align-items: end; border-bottom: calc(var(--mm) * .2) solid rgb(11 11 11 / .35); display: flex; justify-content: space-between; padding-bottom: calc(var(--mm) * 4); }
+.paper-head h1 { font-size: calc(var(--mm) * 11.5); font-weight: 600; letter-spacing: -.045em; line-height: 1; }
+.paper-head p { display: grid; justify-items: end; line-height: 1.5; max-width: 52%; text-align: right; }
+.paper-head strong { font-weight: 600; overflow-wrap: anywhere; }
+.paper-top { align-items: center; display: grid; gap: calc(var(--mm) * 6); grid-template-columns: calc(var(--mm) * 54) minmax(0, 1fr); padding: calc(var(--mm) * 5) 0 calc(var(--mm) * 3); }
+.paper-top[data-bare] { grid-template-columns: 1fr; justify-items: center; }
+.paper-sum div { display: flex; gap: calc(var(--mm) * 3); justify-content: space-between; padding: calc(var(--mm) * 1.05) 0; }
+.paper-sum dt { color: rgb(11 11 11 / .72); }
+.paper-sum dd { margin: 0; white-space: nowrap; }
+.paper-sum [data-strong] { align-items: baseline; border-top: calc(var(--mm) * .2) solid rgb(11 11 11 / .35); font-weight: 600; margin-top: calc(var(--mm) * 1.4); padding-top: calc(var(--mm) * 2.6); }
+.paper-sum [data-strong] dt { color: inherit; }
+.paper-sum [data-strong] dd { font-size: calc(var(--mm) * 5.4); letter-spacing: -.03em; line-height: 1.1; }
+.paper-star { display: block; overflow: visible; width: calc(var(--mm) * 114); }
+.paper-top[data-bare] .paper-star { width: calc(var(--mm) * 140); }
+.paper-star text { fill: #0b0b0b; font-family: var(--type); stroke: none; }
+.paper-star-name { font-size: 4.1px; font-weight: 600; letter-spacing: -.01em; }
+.paper-star-share { font-feature-settings: "frac"; font-size: 5.7px; font-weight: 500; }
+.paper-table { border-collapse: collapse; width: 100%; }
+.paper-table th, .paper-table td { border-bottom: calc(var(--mm) * .15) solid rgb(11 11 11 / .2); font-weight: 500; padding: calc(var(--mm) * 1.15) 0; text-align: right; vertical-align: baseline; white-space: nowrap; }
+.paper-table th:first-child { text-align: left; width: 40%; }
+.paper-table thead th { color: rgb(11 11 11 / .66); font-size: calc(var(--mm) * 3); padding-top: 0; }
+.paper-table tbody th { font-weight: 600; }
+.paper-table tr:has(+ [data-kind="each"]) > * { border-bottom-color: transparent; padding-bottom: 0; }
+.paper-table [data-kind="each"] > * { color: rgb(11 11 11 / .72); font-weight: 500; }
+.paper-table .fraction[data-real] { font-size: 1.45em; line-height: 1; }
+.paper-table [data-kind="odd"] > * { border-top: calc(var(--mm) * .3) solid rgb(11 11 11 / .5); }
+.paper-note { padding-top: calc(var(--mm) * 3); text-wrap: pretty; }
+.paper-why { font-size: calc(var(--mm) * 4.8); font-weight: 600; letter-spacing: -.03em; padding: calc(var(--mm) * 6) 0 calc(var(--mm) * 1.5); }
+.paper-reason { break-inside: avoid; display: grid; gap: calc(var(--mm) * 5); grid-template-columns: calc(var(--mm) * 38) minmax(0, 1fr); padding: calc(var(--mm) * 1.1) 0; }
+.paper-reason h3 { font-size: 1em; font-weight: 600; }
+.paper-reason p { text-wrap: pretty; }
+.paper-last { color: rgb(11 11 11 / .7); font-size: calc(var(--mm) * 3); padding-top: calc(var(--mm) * 5); }
+.paper-side { display: grid; gap: .3rem; position: absolute; right: calc(var(--gutter) * 1.4); top: 50%; translate: 0 -54%; width: 20rem; }
+.paper-side .pills { padding-top: 1.4rem; }
+.paper[data-out] .paper-side { opacity: 0; transition: opacity .2s ease; }
+/* On a light page of doaor.com the app is turned into its negative. Paper stays paper. */
+html[data-around="paper"] :is(.paper-back, .paper-pages) { filter: invert(1) brightness(.9009) contrast(1.11); }
+
+@media print {
+  @page { margin: 0; size: A4; }
+  html, body { background: #fff !important; height: auto; overflow: visible; }
+  body > *:not(.paper) { display: none !important; }
+  .paper { --mm: 1mm; inset: auto; position: static; }
+  .paper::before, .paper-back, .paper-side, .scroll-bar { display: none !important; }
+  .paper-view { inset: auto; overflow: visible; padding: 0; position: static; }
+  .paper-pages { display: block; filter: none !important; min-height: 0; padding: 0; }
+  .paper-page { animation: none !important; background: none !important; break-after: page; break-inside: avoid; opacity: 1 !important; }
+  .paper-page:last-child { break-after: auto; }
+}
