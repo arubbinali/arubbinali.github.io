@@ -38,8 +38,9 @@ export default function Gateway() {
   const places = usePlaces();
   const [asked, setAsked] = useState("simple"); // what the toggle shows, which may be a moment ahead
   const change = useRef(0);
-  // The word is dust at first. When somebody has just arrived, the rest of the page waits for it.
-  const [word, setWord] = useState(() => (dustFlies() ? "dust" : undefined));
+  // The word is dust that comes in at first, unless somebody asked their device for less motion. When
+  // somebody has just arrived, the rest of the page waits for it.
+  const [word, setWord] = useState(() => (dustFlies() ? "dust" : "stands"));
   const [waits] = useState(() => word === "dust" && introPlays());
   const wordStands = useCallback(() => { setWord("stands"); }, []);
 
@@ -153,7 +154,7 @@ export default function Gateway() {
     ref={page} style={{ "--span": SPANS[kind] }}>
     {/* One background for both modes: mounted here, never remounted on a switch. */}
     <LivingScene stage={stage} behind={mode === "developer"} />
-    {word && <WordOfDust stage={stage} waited={waits} away={asked === "developer"} onStand={wordStands} />}
+    <WordOfDust stage={stage} waited={waits} away={asked === "developer"} onStand={wordStands} />
 
     <div className="mg-mode" role="group" aria-label="Main page mode">
       <span className="mg-mode-indicator" aria-hidden="true"

@@ -53,7 +53,7 @@ export default function GatewaySimple({ active = true, stage }) {
       node.style.setProperty("--cta-dy", `${foot - middle(cta.current) - (middle(nav) - cta.current.offsetHeight / 2) * DOCKED}px`);
     };
     const size = new ResizeObserver(measure);
-    [node, brand.current, cta.current, toggle].forEach((el) => size.observe(el));
+    [node, brand.current, logos.current, cta.current, toggle].forEach((el) => size.observe(el));
     const stop = stage.watch(() => {
       const next = ease((stage.p - 0.04) / 0.5);
       const there = next === 0 || next === 1;
@@ -61,8 +61,9 @@ export default function GatewaySimple({ active = true, stage }) {
         dock = next;
         for (const { current } of [brand, logos, cta]) current.style.setProperty("--dock", dock.toFixed(4));
         // On its way to the top the word gets as small as the header. Phones only fade it out.
-        const full = parseFloat(window.getComputedStyle(word.current).fontSize);
-        if (!tight.matches) headingOf(word.current)?.shrink(1 + (HEADER / full - 1) * dock);
+        const full = parseFloat(window.getComputedStyle(word.current).fontSize), dust = headingOf(word.current), small = tight.matches ? 1 : 1 + (HEADER / full - 1) * dock;
+        dust?.shrink(small);
+        word.current.style.scale = dust && !dust.none ? "" : small; // letters, where there is no dust
         node.toggleAttribute("data-moving", !there);
         setDocked(dock > 0.5);
       }
