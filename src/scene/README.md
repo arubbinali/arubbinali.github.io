@@ -12,8 +12,8 @@ winds up into the spiral. One unit of scroll (`p` in `timeline.js`) is about one
 | --- | --- |
 | 0 – 0.3 | Home. White dust, spun into a thin vertical thread with ribbons like silk around it. It leaves room for the words. |
 | 0.3 – 1.3 | Gravity winds the line up, the inside faster than the outside, into a spiral. At first the camera leans, from about 1 on it looks at the spiral straight on: it is round, and its turns get closer by the same share each until the two arms meet in the middle (`coil`). It gets slower and slower and never closes into a disc (`wound`). |
-| 1.1 – 2.3 | The flash. White rolls in from the edges like smoke, and the picture turns into its own negative, ink on paper. The dust is gone behind it (`CLEAR`), and the dark comes back from the middle. The words over it change along (`data-tone`). |
-| 2.4 | The directory: only the clouds are left behind the list of pages. |
+| 1.3 – 2.3 | The flash. A nebula flares up behind the spiral, its bright rims first, until everything is white, and the picture turns into its own negative, ink on paper. The dust is gone behind it (`CLEAR`). Then the dark comes back from the middle, first between the clouds. The words over it change along (`data-tone`), each when the light behind it does. |
+| 2.4 | The directory: only the nebula is left behind the list of pages. |
 
 The page always opens on the dust, also after a reload and on the way back from another page.
 
@@ -26,17 +26,18 @@ The page always opens on the dust, also after a reload and on the way back from 
 | `index.js` | The scene itself: builds everything, and draws one picture. |
 | `particles.js` | Where each grain is at a given scroll position and time. |
 | `paper.js`, `post.js` | Where the picture is a negative during the flash, and where it stays quiet behind the words. Glow and film curve. |
-| `noise.js`, `random.js` | Textures drawn once at the start, the clouds among them, and random numbers. |
+| `nebula.js` | How the nebula moves, and where the stars are: for the scene and for all other pages. |
+| `cosmos.js` | The nebula in the scene, and in the flash. |
+| `noise.js`, `random.js` | Textures drawn once at the start, and random numbers. |
 | `quality.js` | How much the device can do. |
 | `build.js` | Builds the shaders in the background, so the page stays free. |
 
 The page's side of it is in `src/components`: `LivingScene`, `SceneGuide` (chapter marks, the scroll
-button, the way to the directory), `Directory` (the list, the path and the tree) and
-`BreathingControl`. What the directory lists comes from `src/data/places.mjs`, which reads the
-same lists as the pages themselves: a new project, certificate or game is in it by itself.
+button, the way to the directory) and `Directory` (the list, the path and the tree). What the
+directory lists comes from `src/data/places.mjs`, which reads the same lists as the pages themselves:
+a new project, certificate or game is in it by itself.
 
-The other pages do not run any of this. Their clouds are one picture of the same sky, in
-`src/assets/sky` (`SiteSky`).
+The other pages do not run any of this, only the same nebula (`src/components/SiteSky.jsx`).
 
 ## Light and dark
 
@@ -66,12 +67,12 @@ off the threads is scattered the same way. While the dust is wound up, the point
 
 ## The words
 
-`Stage.hush` knows where the words are and tells the scene. Behind them the light is a little
+`Stage.tint` knows where the words are and tells the scene. Behind them the light is a little
 calmer.
 
 ## The picture
 
-compute → grains and clouds, added up as light → glow → film curve, grain. Everything is grey;
+compute → grains, nebula and stars, added up as light → glow → film curve, grain. Everything is grey;
 the one accent colour, the site's teal, belongs to the page and what is pointed at on it.
 
 ## Quality
@@ -98,12 +99,20 @@ A running scene cannot take over new code, so after a change in this folder the 
 again by itself. In development `window.doaorStage` is the stage: `doaorStage.scene.still({ p: 0.8 })`
 draws one exact moment.
 
-## Smoke, and words of dust
+## The nebula
 
-The clouds move: `smoke.js` holds the currents that carry them, for the scene (`index.js`) and for
-all other pages (`src/components/sky.worker.js`). Three copies of one picture are carried along, one
-comes up while another fades, so it never repeats and never pulses. With reduced motion the picture
-stands still.
+Dust in space, lit by stars hidden in it. That takes a graphics card seconds to work out, so it is
+done beforehand: `node scripts/sky/make.mjs` draws it in 3D (`form.mjs` says what it looks like) and
+puts it into `src/assets/sky`, cut into three layers with the distance of every point in them.
+
+With that it moves like something that is really there. Whoever looks at it drifts slowly past
+(`wander`), and what is near goes by faster than what is far away. The dust itself billows a little,
+and its light comes and goes. None of it repeats, and every visit begins differently. The stars are
+points of their own, behind all of it, and some of them twinkle. The scene draws this in
+`cosmos.js`, all other pages in a worker (`src/components/sky.worker.js`), so scrolling never waits
+for it. With reduced motion, and until it runs, there is a still of the same picture.
+
+## Words of dust
 
 All headings, the intro and the word doaor are dust, drawn by `src/dust`: `grains.js` says where the
 grains lie, `flock.js` how they move, `press.js` draws them in `letters.worker.js`, and `heading.js`

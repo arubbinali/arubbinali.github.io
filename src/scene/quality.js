@@ -6,7 +6,7 @@
 // only the weakest devices get fewer points.
 import { track } from "./timeline.js";
 
-// The share of a picture's time the heaviest part of the scroll may need. The rest is for the
+// The share of a picture's time the spiral may need, the heaviest part but for the flash. The rest is for the
 // page itself, for everything else on the computer, and for the day it gets warm.
 const ROOM = 0.5;
 
@@ -50,8 +50,9 @@ const work = (rung, width, height) => {
   const grains = rung.count / 262144, pixels = (width * height * ratioFor(rung, width, height) ** 2) / 1e6;
   return 0.2 + 1.25 * grains + 0.27 * pixels;
 };
-// How heavy each part of the scroll is, compared with the heaviest.
-const weight = track([0, 1.06], [0.5, 1], [0.8, 1], [1.3, 1], [1.7, 0.85], [1.78, 0.5], [2.9, 0.45]);
+// How heavy each part of the scroll is, compared with the spiral. The flash needs much more, but only
+// for a moment, and there is room for that.
+const weight = track([0, 1.06], [0.5, 1], [0.9, 1], [1.3, 1.12], [1.4, 1.6], [1.7, 1.55], [1.78, 0.85], [1.86, 1.25], [2.6, 1.2], [2.75, 0.8], [2.9, 0.8]);
 
 // How many steps of the screen a picture stays when there is no hurry: 60 a second, or a little more.
 const evenSteps = (interval) => Math.max(1, Math.ceil(9.5 / interval - 0.01));

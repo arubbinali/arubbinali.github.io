@@ -1,6 +1,6 @@
 // The shot, as numbers over scroll.
 //
-//  0 ─ dust ─ 0.3 ─ the line winds up into a spiral ─ 1.3 ─ white ─ 1.75 ─ slowly black again ─ 2.6 ─ directory ─ 2.9
+//  0 ─ dust ─ 0.3 ─ the line winds up into a spiral ─ 1.3 ─ the nebula flares up: white ─ 1.75 ─ slowly dark again ─ 2.6 ─ directory ─ 2.9
 
 export const LENGTH = 2.9;
 export const SPAN = 3.6; // screens of scrolling for all of it
@@ -73,10 +73,10 @@ export function shotAt(p, aspect, late = p) {
     wind: wind(s),
     coil: coil(s),
     dust: 1 - ease(1.5, CLEAR - 0.02, late), // what is left of it, ink on the white
-    // The flash. White rolls in from the edges until all of the screen is paper. Then the dark spreads out from the middle like smoke, and takes its time.
+    // The flash. The nebula flares up, from the edges on, until all of the screen is paper. Then the dark comes back from the middle, and takes its time.
     flood: ease(FLASH, 1.62, late),
     window: even(CLEAR - 0.02, 2.72, late),
-    sky: ease(2.35, LENGTH, late), // and the clouds come out of it last
+    sky: ease(1.8, 2.35, late), // and the clouds are there already when it does
   };
 }
 
@@ -85,5 +85,5 @@ export function shotAt(p, aspect, late = p) {
 // the other.
 export function fronts({ flood, window }) {
   if (flood <= 0 || window >= 1) return { paper: 9, dark: -9 };
-  return { paper: 2.3 - 4 * flood, dark: 4.7 * window - 1.7 };
+  return { paper: 3.2 - 4.9 * flood, dark: 4.7 * window - 1.7 };
 }

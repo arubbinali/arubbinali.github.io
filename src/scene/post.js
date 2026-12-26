@@ -73,3 +73,8 @@ export const film = (x, contrast = 1.42, middle = 0.5) => {
   const lifted = max(x, float(0)).pow(contrast);
   return lifted.div(lifted.add(middle));
 };
+// And back again: how much light it takes for something to come out as bright as this on the screen.
+export const lightFor = (shown, contrast = 1.42, middle = 0.5) => {
+  const f = max(shown, float(0)).pow(2.2).min(0.98).toVar();
+  return f.div(f.oneMinus()).mul(middle).pow(1 / contrast);
+};
