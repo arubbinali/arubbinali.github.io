@@ -255,7 +255,10 @@ export class Particles {
     along.mulAssign(min(float(1), u.longest.div(max(length(along), 1e-3))));
     const stroke = along.add(moved.mul(half)).toVar();
     const long = length(stroke).toVar();
-    stroke.mulAssign(min(long, u.longest).div(max(long, 1e-3)));
+    // Around the spiral a grain that lies on no fibre stays a point, however fast it goes by. It only
+    // gets fainter then.
+    const loose = lies.lessThan(1e-4), most = select(loose, mix(u.longest, float(1.2), smoothstep(0.5, 0.8, u.fast)), u.longest).toVar();
+    stroke.mulAssign(min(long, most).div(max(long, 1e-3)));
 
     // Size on screen, plus the blur of being out of focus.
     const perUnit = float(1).div(u.pixel.mul(away));
@@ -265,15 +268,16 @@ export class Particles {
     const radius = max(sqrt(sharp.mul(sharp).add(soft.mul(soft))), least).toVar();
     const given = min(sharp.mul(sharp).add(0.04).div(radius.mul(radius)), 1);
     const lying = length(along);
-    const spread = radius.add(lying).div(radius.add(max(long, lying))); // the faster, the fainter
+    const past = long.sub(most).max(0).div(u.dot.mul(14)).toVar();
+    const spread = radius.add(lying).div(radius.add(max(select(loose, min(long, most), long), lying))).div(select(loose, past.mul(past).add(1), float(1))); // the faster, the fainter
 
     const amount = now.light.mul(given).mul(spread).mul(u.share).toVar();
     // Long and wide strokes are what keeps a graphics card busy. Above a certain size only
     // some are drawn, and they carry the light of the others. The loose motes are spared.
-    const drawn = min(long, u.longest).add(radius).add(0.75).mul(radius.add(0.75)).mul(4);
+    const drawn = min(long, most).add(radius).add(0.75).mul(radius.add(0.75)).mul(4);
     const keep = u.room.div(drawn).toVar(), draw = share(i, 3242174889).toVar();
     amount.mulAssign(select(isMote, float(1), smoothstep(draw, draw.mul(1.3).add(1e-4), keep).mul(max(float(1.12).div(keep), 1))));
-    const out = max(abs(centre.x).mul(half.x).sub(half.x), abs(centre.y).mul(half.y).sub(half.y)).greaterThan(radius.add(min(long, u.longest)));
+    const out = max(abs(centre.x).mul(half.x).sub(half.x), abs(centre.y).mul(half.y).sub(half.y)).greaterThan(radius.add(min(long, most)));
     const hidden = A.z.lessThan(0.05).or(B.z.lessThan(0.05)).or(out).or(amount.lessThan(1e-5));
     this.spot.element(i).assign(vec4(centre, stroke));
     this.look.element(i).assign(vec2(select(hidden, float(0), radius), amount.mul(select(now.loosely.greaterThan(0.5), float(-1), float(1))))); // below 0: a sprinkle
