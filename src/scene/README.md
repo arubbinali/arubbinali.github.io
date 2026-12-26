@@ -3,6 +3,9 @@
 The background of the main page: one continuous shot, driven by scroll, that goes from dust
 through a spiral and a flash to the directory, and all the way back again.
 
+It is one light the whole way: the line winds itself up until it shines, its light fills everything,
+and when that goes down it stays on the clouds, and the words of the directory come out of it.
+
 ## The shot
 
 There is one world and one camera, and the same grains all the way: the line of dust is what
@@ -11,9 +14,16 @@ winds up into the spiral. One unit of scroll (`p` in `timeline.js`) is about one
 | `p` | What happens |
 | --- | --- |
 | 0 – 0.3 | Home. White dust, spun into a thin vertical thread with ribbons like silk around it. It leaves room for the words. |
-| 0.3 – 1.3 | Gravity winds the line up, the inside faster than the outside, into a spiral. At first the camera leans, from about 1 on it looks at the spiral straight on: it is round, and its turns get closer by the same share each until the two arms meet in the middle (`coil`). It gets slower and slower and never closes into a disc (`wound`). |
-| 1.3 – 2.3 | The flash. A nebula flares up behind the spiral, its bright rims first, until everything is white, and the picture turns into its own negative, ink on paper. The dust is gone behind it (`CLEAR`). Then the dark comes back from the middle, first between the clouds. The words over it change along (`data-tone`), each when the light behind it does. |
-| 2.4 | The directory: only the nebula is left behind the list of pages. |
+| 0.3 – 1 | Gravity winds the line up, the inside faster than the outside, into a spiral. At first the camera leans, from about 1 on it looks at the spiral straight on: it is round, and its turns get closer by the same share each until the two arms meet in the middle (`coil`). It gets slower and slower and never closes into a disc (`wound`). Once it is wound, the pull lets go and the line opens into silk again. |
+| 1 – 1.42 | The line shines. Its light reaches farther and farther, everywhere at once, until no dark is left between its turns. |
+| 1.42 | There is only light (`WHITE`). In it, unseen, the clouds take the place of the dust, and the words of the directory come, as white as it is. |
+| 1.42 – 1.92 | The light goes down. It leaves the sky first and stays longest on what is bright, the clouds, and the words can be read as it goes. |
+| 1.92 | The directory: only the nebula is left behind the list of pages. |
+
+The whole flash is one number, `flash`: how strong the light is. It goes up and it goes down, and
+`flashAt` in `paper.js` says what that looks like at each point of the picture. It is never hurried:
+however fast somebody scrolls, the scene only follows so quickly there (`update` in `index.js`), and
+most slowly while the dark comes back. That is also why going back and forth cannot make it flicker.
 
 The page always opens on the dust, also after a reload and on the way back from another page.
 
@@ -25,9 +35,9 @@ The page always opens on the dust, also after a reload and on the way back from 
 | `stage.js` | The link to the page: scroll, pointer, pausing, which kind of scene to show, starting and stopping it. |
 | `index.js` | The scene itself: builds everything, and draws one picture. |
 | `particles.js` | Where each grain is at a given scroll position and time. |
-| `paper.js`, `post.js` | Where the picture is a negative during the flash, and where it stays quiet behind the words. Glow and film curve. |
+| `paper.js`, `post.js` | The light of the flash, and the paper of light mode. Glow and film curve. |
 | `nebula.js` | How the nebula moves, and where the stars are: for the scene and for all other pages. |
-| `cosmos.js` | The nebula in the scene, and in the flash. |
+| `cosmos.js` | The nebula in the scene. The flash only asks how bright it is. |
 | `noise.js`, `random.js` | Textures drawn once at the start, and random numbers. |
 | `quality.js` | How much the device can do. |
 | `build.js` | Builds the shaders in the background, so the page stays free. |
@@ -60,19 +70,21 @@ loose powder. On fibres and ribbons a grain is drawn as a short stroke along its
 just long enough (`u.hair`) to meet the next one. That is why few grains look like silk too.
 
 Each ribbon has 64 strands, and each strand up to four threads that come apart and run together
-again. At home a stroke is not drawn as a line but as a row of fine points, a little beside each
-other, most of them faint and a few bright (`u.points`, in the last shader of `particles.js`). So
-one grain stands for five or six points, and even the lowest rung shows fine dust. What has come
-off the threads is scattered the same way. While the dust is wound up, the points close into lines.
+again. A stroke is not drawn as a line but as a row of fine points, a little beside each other, most
+of them faint and a few bright (in the last shader of `particles.js`). So one grain stands for five
+or six points, and even the lowest rung shows fine dust. What has come off the threads is scattered
+the same way. It is dust all the way: the arms of the spiral are made of the same points, and what
+floats around them stays a point however fast it goes by.
 
 ## The words
 
-`Stage.tint` knows where the words are and tells the scene. Behind them the light is a little
-calmer.
+The scene knows nothing of the words and leaves no room for them: a cut in the line would be seen.
+They have a soft edge in the colour of the ground instead (`--scene-halo`). `Stage.tint` knows where
+they are, and turns them to ink while the light is behind them, and back (`data-tone`).
 
 ## The picture
 
-compute → grains, nebula and stars, added up as light → glow → film curve, grain. Everything is grey;
+compute → grains, nebula and stars, added up as light → glow → film curve, flash, grain. Everything is grey;
 the one accent colour, the site's teal, belongs to the page and what is pointed at on it.
 
 ## Quality

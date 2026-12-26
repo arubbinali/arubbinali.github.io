@@ -7,7 +7,7 @@ import {
   AddEquation, BufferAttribute, BufferGeometry, CustomBlending, Mesh, NodeMaterial, OneFactor, Scene, OrthographicCamera,
 } from "three/webgpu";
 import {
-  Fn, If, Loop, abs, atan, clamp, cos, cross, dot, exp, float, floor, fract, instanceIndex, instancedArray, int, length, log, max, min, mix,
+  Fn, If, Loop, abs, acos, atan, clamp, cos, cross, dot, exp, float, floor, fract, instanceIndex, instancedArray, int, length, log, max, min, mix,
   ivec2, normalize, positionGeometry, pow, select, sin, smoothstep, sqrt, storage, textureLoad, uint, uniform, varying, vec2, vec3, vec4, vertexIndex,
 } from "three/tsl";
 import { bell, rand4 } from "./random.js";
@@ -24,6 +24,13 @@ const omega = (r, soft) => sqrt(float(0.5).div(pow(r.mul(r).add(soft), 1.5)));
 // told apart all the way into the middle, where the two arms meet.
 const CORE = 0.12, WIDE = 14;
 const swirl = (r) => log(float(WIDE).div(sqrt(r.mul(r).add(CORE))).add(1));
+const softOf = (q) => smoothstep(1.4, 0.3, q.min(0.72)).mul(4).add(0.4);
+// So once it is wound, all of the line lies on one curve. How far beside it is a place, seen from the
+// middle: 0 on it, 1 halfway to its next turn.
+export const besideLine = (at, u) => {
+  const r = length(at).max(1e-3).toVar(), turn = omega(r, softOf(float(1))).mul(u.wind).add(swirl(r).mul(u.coil)).toVar();
+  return acos(abs(dot(at, vec2(cos(turn), sin(turn)))).div(r).min(1)).mul(2 / Math.PI);
+};
 const share = (i, step) => float(i.mul(uint(step))).mul(1 / 4294967296); // golden ratio steps, exact for any count
 // The number of rounds is handed over while it runs. Known before, the driver would write
 // the loop out round by round, and be busy with that for a long time.
@@ -139,18 +146,18 @@ function dust(grain, u, { rough, silk }) {
       });
       const near = free.and(off.lessThan(0.13)).toVar(); // still among the threads: a sprinkle of dust, no longer one point
       loosely.assign(select(near, float(1), float(0)));
-      lie.mulAssign(select(free, select(near, u.points, float(0)), float(1)));
-      light.assign(pow(hair.y, 3).mul(2.6).add(0.25).mul(own2.z.mul(1.2).add(0.4)).mul(shine).mul(pow(c.y, 3).mul(1.5).add(0.6)).mul(broad.mul(0.3).add(0.5)).mul(select(free, mix(float(0.4), select(near, float(0.09), float(0.24)), u.points), float(0.058))));
-      size.assign(select(free, mix(pow(c.x, 12).mul(0.02).add(0.0085), float(0.0085), u.points), float(0.0075)));
+      lie.mulAssign(select(free.and(near.not()), float(0), float(1)));
+      light.assign(pow(hair.y, 3).mul(2.6).add(0.25).mul(own2.z.mul(1.2).add(0.4)).mul(shine).mul(pow(c.y, 3).mul(1.5).add(0.6)).mul(broad.mul(0.3).add(0.5)).mul(select(free, select(near, float(0.09), float(0.24)), float(0.058))));
+      size.assign(select(free, float(0.0085), float(0.0075)));
     }).Else(() => {
       const spread = pow(log(max(a.z, 1e-5)).negate(), 1.9).mul(select(b.x.lessThan(0.5), float(-0.5), float(0.5))).toVar();
       const n = rough.sample(vec2(x0.mul(0.02).add(time.mul(0.005)), a.y.mul(0.3).add(time.mul(0.00365)))).level(0).sub(0.5);
       pos.assign(vec3(x0.add(n.x.mul(3)), spread.add(n.y.mul(abs(spread))).add(sag), g.y.mul(abs(spread)).mul(0.6)));
       light.assign(pow(c.y, 7).mul(0.8).add(0.03));
-      size.assign(pow(c.x, 14).mul(mix(float(0.03), float(0.012), u.points)).add(0.0085));
+      size.assign(pow(c.x, 14).mul(0.012).add(0.0085));
     });
-    // Before it is wound up, the pull draws it tight.
-    const slack = smoothstep(0.2, 0.62, q).mul(-0.82).add(1).toVar();
+    // Before it is wound up, the pull draws it tight. Once it is, it lets go, and the line opens into silk again.
+    const slack = smoothstep(0.2, 0.62, q).mul(-0.82).add(1).add(smoothstep(0.72, 1.05, q).mul(2.2)).toVar();
     pos.assign(vec3(pos.x, pos.y.sub(sag).mul(slack).add(sag), pos.z.mul(slack)));
     lie.assign(vec3(lie.x, lie.yz.mul(slack)));
     // Arriving: out of the dark, slower and slower.
@@ -168,7 +175,7 @@ function dust(grain, u, { rough, silk }) {
       const x = abs(reached.add(a.z.sub(0.5).mul(0.04))).toVar(), wide = pow(x, 2.1).mul(27).add(smoothstep(0, 0.12, x).mul(3)).toVar();
       const near = mix(wide, pow(x, 1.3).mul(LINE), smoothstep(0.7, 1, q)).toVar();
       const w = settleIn(wide.mul(0.014).add(b.w.mul(0.2)).add(0.2), 1.15, q).toVar();
-      const r = mix(r0, near, w).toVar(), soft = smoothstep(1.4, 0.3, q.min(0.72)).mul(4).add(0.4).toVar(), speed = omega(r, soft).toVar();
+      const r = mix(r0, near, w).toVar(), soft = softOf(q).toVar(), speed = omega(r, soft).toVar();
       const turn = t0.add(speed.mul(wind)).add(swirl(r).mul(coil)).toVar();
       pos.assign(vec3(cos(turn).mul(r), sin(turn).mul(r), mix(pos.z, g.x.mul(near).mul(0.016), w)));
       // The strokes lie along the turns, and get longer as those do. How far around a turn goes for
@@ -248,13 +255,16 @@ export class Particles {
     const A = onScreen(dirA.xyz, u).toVar(), B = onScreen(dirB, was).toVar(), C = onScreen(dirC, u).toVar();
     const half = u.screen.mul(0.5);
     const moved = A.xy.sub(B.xy).mul(0.5).toVar();
-    const centre = A.xy.sub(moved).add(u.shift).toVar();
+    const centre = A.xy.sub(moved).toVar();
     // The mark's own length.
     const along = C.xy.sub(A.xy).div(part).mul(half).toVar();
     along.mulAssign(min(float(1), u.longest.div(max(length(along), 1e-3))));
     const stroke = along.add(moved.mul(half)).toVar();
     const long = length(stroke).toVar();
-    stroke.mulAssign(min(long, u.longest).div(max(long, 1e-3)));
+    // Around the spiral a grain that lies on no fibre stays a point, however fast it goes by. It only
+    // gets fainter then.
+    const loose = lies.lessThan(1e-4), most = select(loose, mix(u.longest, float(1.2), smoothstep(0.5, 0.8, u.fast)), u.longest).toVar();
+    stroke.mulAssign(min(long, most).div(max(long, 1e-3)));
 
     // Size on screen, plus the blur of being out of focus.
     const perUnit = float(1).div(u.pixel.mul(away));
@@ -264,15 +274,16 @@ export class Particles {
     const radius = max(sqrt(sharp.mul(sharp).add(soft.mul(soft))), least).toVar();
     const given = min(sharp.mul(sharp).add(0.04).div(radius.mul(radius)), 1);
     const lying = length(along);
-    const spread = radius.add(lying).div(radius.add(max(long, lying))); // the faster, the fainter
+    const past = long.sub(most).max(0).div(u.dot.mul(14)).toVar();
+    const spread = radius.add(lying).div(radius.add(max(select(loose, min(long, most), long), lying))).div(select(loose, past.mul(past).add(1), float(1))); // the faster, the fainter
 
     const amount = now.light.mul(given).mul(spread).mul(u.share).toVar();
     // Long and wide strokes are what keeps a graphics card busy. Above a certain size only
     // some are drawn, and they carry the light of the others. The loose motes are spared.
-    const drawn = min(long, u.longest).add(radius).add(0.75).mul(radius.add(0.75)).mul(4);
+    const drawn = min(long, most).add(radius).add(0.75).mul(radius.add(0.75)).mul(4);
     const keep = u.room.div(drawn).toVar(), draw = share(i, 3242174889).toVar();
     amount.mulAssign(select(isMote, float(1), smoothstep(draw, draw.mul(1.3).add(1e-4), keep).mul(max(float(1.12).div(keep), 1))));
-    const out = max(abs(centre.x).mul(half.x).sub(half.x), abs(centre.y).mul(half.y).sub(half.y)).greaterThan(radius.add(min(long, u.longest)));
+    const out = max(abs(centre.x).mul(half.x).sub(half.x), abs(centre.y).mul(half.y).sub(half.y)).greaterThan(radius.add(min(long, most)));
     const hidden = A.z.lessThan(0.05).or(B.z.lessThan(0.05)).or(out).or(amount.lessThan(1e-5));
     this.spot.element(i).assign(vec4(centre, stroke));
     this.look.element(i).assign(vec2(select(hidden, float(0), radius), amount.mul(select(now.loosely.greaterThan(0.5), float(-1), float(1))))); // below 0: a sprinkle
@@ -289,8 +300,8 @@ export class Particles {
     const which = instanceIndex.mul(uint(bunch)).add(vertexIndex.shiftRight(uint(2)));
     const [spot, look] = [[this.spot, "vec4"], [this.look, "vec2"]].map(([list, type]) => (bunch > 1 ? storage(list.value, type, count).toReadOnly().element(which) : list.toAttribute()));
     const material = new NodeMaterial();
-    const radius = look.x, long = length(spot.zw), scattered = look.y.lessThan(0), width = select(scattered, u.wide.mul(u.points), u.beside);
-    const grown = mix(radius.add(0.75), width.add(u.tiny).max(radius.add(0.75)), select(scattered, float(1), u.points)); // room for a soft edge
+    const radius = look.x, long = length(spot.zw), scattered = look.y.lessThan(0), width = select(scattered, u.wide, u.beside);
+    const grown = width.add(u.tiny).max(radius.add(0.75)); // room for a soft edge
     const local = varying(vec2(positionGeometry.x.mul(long.add(grown)), positionGeometry.y.mul(grown)), "vLocal");
     const shape = varying(vec4(long, radius, width, select(scattered, float(1), float(0))), "vShape");
     const amount = varying(abs(look.y), "vAmount"), who = varying(float(which.bitAnd(uint(65535))), "vWho");
@@ -301,21 +312,22 @@ export class Particles {
       return vec4(select(radius.lessThanEqual(0), vec2(3), spot.xy.add(at.div(u.screen.mul(0.5)))), 0.5, 1);
     })();
     material.fragmentNode = Fn(() => {
-      const past = max(abs(local.x).sub(shape.x), 0);
-      const d = length(vec2(past, local.y)).div(shape.y.add(0.7));
-      const edge = pow(max(float(1).sub(d.mul(d)), 0), mix(float(1.6), float(0.9), smoothstep(3, 9, shape.y)));
+      const seen = float(0).toVar(), rows = smoothstep(1.2, 3, shape.x).toVar();
+      If(rows.lessThan(1), () => {
+        const past = max(abs(local.x).sub(shape.x), 0), reach = shape.y.add(0.7);
+        seen.assign(pow(max(float(1).sub(past.mul(past).add(local.y.mul(local.y)).div(reach.mul(reach))), 0), 1.6));
+      });
       // Long strokes thin out toward their ends, like a light that passed by.
-      const fade = local.x.div(shape.x.add(shape.y).add(0.7));
-      const tail = mix(float(1), pow(max(float(1).sub(fade.mul(fade)), 0), 1.3).mul(1.5), smoothstep(2, 9, shape.x));
+      const fade = local.x.div(shape.x.add(shape.y).add(0.7)), left = max(float(1).sub(fade.mul(fade)), 0).toVar();
+      const tail = mix(float(1), left.mul(left.mul(0.45).add(1.05)), smoothstep(2, 9, shape.x));
       // Seen close, a stroke is a row of points: one in each piece of it, a little beside the line,
       // most of them faint and a few bright. Together they have the light of the stroke.
-      const seen = edge.toVar(), rows = max(u.points, shape.w).mul(smoothstep(1.2, 3, shape.x)).toVar();
       If(rows.greaterThan(0), () => {
         const pitch = u.pitch, at = local.x.div(pitch), k = floor(at).toVar();
         const n = int(who.add(0.5)), h = textureLoad(specks, ivec2(n.add(int(k)).bitAnd(255), n.shiftRight(8))).xy.toVar();
         const lies = h.y.mul(2).sub(1).toVar(), off = vec2(at.sub(k).sub(0.5).sub(fract(h.x.mul(16)).sub(0.5).mul(0.4)).mul(pitch), local.y.sub(lies.mul(max(abs(lies), shape.w)).mul(shape.z))).toVar();
         const point = max(float(1).sub(dot(off, off).div(u.tiny.mul(u.tiny))), 0).toVar(), bright = h.x.mul(h.x).toVar();
-        seen.assign(mix(edge, point.mul(sqrt(point)).mul(bright.mul(bright).mul(bright).mul(5).add(0.29)).mul(shape.y.add(0.7).mul(pitch).div(u.tiny.mul(u.tiny)).mul(0.918)), rows));
+        seen.assign(mix(seen, point.mul(sqrt(point)).mul(bright.mul(bright).mul(bright).mul(5).add(0.29)).mul(shape.y.add(0.7).mul(pitch).div(u.tiny.mul(u.tiny)).mul(0.918)), rows));
       });
       return vec4(amount.mul(seen).mul(tail), 0, 0, 0);
     })();

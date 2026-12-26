@@ -1,6 +1,6 @@
 // The link between the page and the scene. It knows how far the page is scrolled, starts
 // the scene once the page itself is there, and tells everyone who asks about each frame.
-import { CHAPTERS, CLEAR, LENGTH, SPAN, ease } from "./timeline.js";
+import { CHAPTERS, LENGTH, SPAN, WHITE } from "./timeline.js";
 import { Pace, RUNGS, limitsHere, ratioFor, tryOut } from "./quality.js";
 import { buildFirst } from "../idle.js";
 import { jumpTo } from "../smoothScroll.js";
@@ -51,7 +51,6 @@ export class Stage {
     this.track = null; // the part of the page that leads to the directory
     this.way = 0; // and how long that is
     this.kept = null;
-    this.stale = false; // a still has to be drawn again, because the words over it have moved
     this.retone = () => {};
     this.first = null; // a promise: what gets the graphics card before the scene does
   }
@@ -90,8 +89,8 @@ export class Stage {
     scene.draw();
   }
 
-  // The dark is back after the flash, and it is time for the directory.
-  get landed() { return (this.kind === "live" && this.scene?.ready ? this.scene.late : this.p) > LENGTH - 0.36; }
+  // The directory is there. Its words come out of the light by themselves.
+  get landed() { return this.p > WHITE; }
 
   // To the beginning at once, without the way back being seen.
   restart() {
@@ -100,23 +99,21 @@ export class Stage {
     if (this.scene?.ready) this.scene.pose({ p: 0, time: this.scene.time });
   }
 
-  // While the flash goes over the page: how much of its paper is behind a word, from 0 to 1? Asked
-  // in a few places along it.
-  paperBehind({ x, y, w }) { return [-0.8, -0.3, 0.3, 0.8].reduce((sum, k) => sum + this.scene.paperBehind(x + k * w, y) / 4, 0); }
+  // While the flash goes over the page: how much of its light is behind a word, from 0 to 1? Asked
+  // in a few places along it, and the middle of the answers counts.
+  flashBehind({ x, y, w }) { return [-0.8, -0.4, 0, 0.4, 0.8].map((k) => this.scene.flashBehind(x + k * w, y)).sort((a, b) => a - b)[2]; }
 
   // The words over the scene. Keeps data-tone on each part of the page in step with what is
-  // behind it: "dark", or "paper" while the scene shows as a negative. And it asks the scene
-  // for some quiet there. `look` says which elements have the words, if not the marked one,
-  // `solid` that they bring their own ground, and `own` that they need nothing from the scene.
+  // behind it: "dark", or "paper" while the flash is there. `look` says which elements have the
+  // words, if not the marked one, and `stays` that the flash does not concern them.
   tint(root, parts) {
-    const marks = parts.map((part) => ({ look: part.mark, ...part, tone: "", at: null, spot: { x: 0, y: 0, w: 0, h: 0 }, here: 0, ground: 0 }));
-    const places = () => marks.map(({ at }) => at && [at.x, at.y, at.w].map(Math.round)).join(";");
+    const marks = parts.map((part) => ({ look: part.mark, ...part, tone: "", at: null }));
     let fresh = 0; // seconds until the words are looked for again, because they can move
     const measure = () => {
       const { width, height } = this.scene;
       for (const m of marks) m.at = null;
       for (const m of marks) {
-        const seen = [...root.querySelectorAll(m.look)].filter((node) => window.getComputedStyle(node).visibility !== "hidden");
+        const seen = m.stays ? [] : [...root.querySelectorAll(m.look)].filter((node) => window.getComputedStyle(node).visibility !== "hidden");
         const boxes = seen.map((node) => node.getBoundingClientRect()).filter((box) => box.width);
         if (!boxes.length) continue;
         const [left, top] = ["left", "top"].map((side) => Math.min(...boxes.map((box) => box[side])));
@@ -124,8 +121,7 @@ export class Stage {
         const x = (left + right - width) / 2, y = (top + bottom - height) / 2, w = (right - left) / 2, h = (bottom - top) / 2;
         // Words close together turn at the same moment.
         const beside = marks.find(({ at }) => at && Math.abs(at.x - x) < at.w + w && Math.abs(at.y - y) < at.h + h + 40);
-        // Most of these are higher than their words, to be easy to touch.
-        m.at = { x, y, w, h: Math.min(h, Math.max(8, h - 12)) };
+        m.at = { x, y, w, h };
         m.at.where = beside ? beside.at.where : m.at;
       }
     };
@@ -137,34 +133,18 @@ export class Stage {
       if (node) { node.dataset.tone = tone; m.tone = tone; }
     };
     let left = 0, marked = false;
-    const flash = () => { const shot = this.scene?.shot; return Boolean(shot && !this.behind && shot.flood > 0 && shot.window < 1); };
-    this.retone = () => { const flipping = flash(); for (const m of marks) turn(m, ((flipping && m.at && this.paperBehind(m.at.where) > 0.5) !== this.light ? "paper" : "dark")); };
+    const flash = () => Boolean(this.scene?.ready && !this.behind && this.scene.flash > -6);
+    this.retone = () => {
+      const flipping = flash();
+      for (const m of marks) turn(m, (flipping && m.at ? this.flashBehind(m.at.where) > 0.5 : false) !== this.light ? "paper" : "dark");
+    };
     const stop = this.watch((_, dt) => {
-      const { scene } = this, flipping = flash();
+      const flipping = flash();
       left = flipping ? 0.5 : left - dt;
       if ((left > 0) !== marked) { marked = left > 0; root.toggleAttribute("data-flipping", marked); }
-      // At first the words are in the middle, with their own shade behind them.
-      const calm = scene?.shot ? 0.62 * ease(0.8, 1.2, this.p) * (this.p > CLEAR ? 0.6 : 1) : 0;
       fresh -= dt;
-      if (calm && fresh <= 0) {
-        const was = places();
-        measure();
-        fresh = 0.5;
-        if (was !== places()) this.stale = true;
-      }
-      if (scene?.ready) scene.u.calm.value = calm;
-      // The quiet moves along with the words, and comes and goes as softly as they do.
-      let i = 0;
-      const soon = this.kind === "still" ? 1 : 1 - Math.exp(-dt * 9);
-      for (const m of marks) {
-        const { at, spot } = m, paper = flipping && at ? this.paperBehind(at.where) : 0;
-        const firm = Math.min(1, 6 * paper * (1 - paper)); // while it is neither the one nor the other
-        if (at) for (const side in spot) spot[side] += (at[side] - spot[side]) * (m.here < 0.05 ? 1 : soon);
-        m.here += ((at ? 1 : 0) - m.here) * soon;
-        m.ground += ((paper > 0.5 ? 1 : 0) - m.ground) * (1 - Math.exp(-dt * 14));
-        if (scene?.ready && !m.own) scene.keepQuiet(i++, spot, m.solid ? 0 : (m.ground * 0.8 - 0.4) * firm, m.solid ? 0 : m.here * Math.max(calm, 0.85 * firm));
-        turn(m, (paper > 0.5) !== this.light ? "paper" : "dark");
-      }
+      if (flipping && fresh <= 0) { measure(); fresh = 0.5; }
+      this.retone();
     });
     return () => { stop(); this.retone = () => {}; window.removeEventListener("resize", forget); };
   }
@@ -189,23 +169,23 @@ export class Stage {
     const steps = (now) => (!pace ? 1 : resting(now) ? pace.even * (phone ? 2 : 1) : pace.steps);
     let drawn = 0;
     const live = (now, gap, dt) => {
-      const { scene } = this, dusty = scene.dusty !== false;
+      const { scene } = this, { dust } = scene;
       // Behind the directory there are only clouds, which every device can do.
       // And while ink runs over the page there is more to draw than the scene, for three seconds.
       if (scene.wet) pace.count(30);
-      const next = resting(now) || !dusty || scene.wet ? null : pace.frame(gap, interval * pace.steps);
+      const next = resting(now) || !dust || scene.wet ? null : pace.frame(gap, interval * pace.steps);
       if (next) use(next);
       scene.goal = this.scrolled();
       scene.pointer.x = this.pointer.x;
       scene.pointer.y = this.pointer.y;
       scene.wet = isTurning();
       scene.update(dt);
-      if ((scene.dusty !== false) !== dusty) pace.count(12);
+      if (scene.dust !== dust) pace.count(12);
       this.p = scene.camera.value;
       tell(dt);
       drawn += 1;
       const { p } = this, { rung } = pace;
-      if (drawn % 24 || !scene.canTime || !scene.dusty || scene.wet) scene.draw();
+      if (drawn % 24 || !scene.canTime || !scene.dust || scene.wet) scene.draw();
       else scene.timed().then((ms) => { if (pace.rung === rung && ms > 0) pace.took(ms, p); });
     };
 
@@ -218,14 +198,13 @@ export class Stage {
       const other = shown && want.p !== shown.p;
       if (other && !fading) { fading = now + 340; host.dataset.fading = ""; }
       const turn = !shown || (other && now >= fading);
-      if (turn || resized || (this.stale && !other)) {
+      if (turn || resized) {
         if (turn) { shown = want; fading = 0; delete host.dataset.fading; }
         if (resized) fit();
         scene.pose({ ...shown, time: scene.time });
         this.p = shown.p;
         tell(dt);
         scene.draw();
-        this.stale = false;
       } else tell(dt);
     };
 

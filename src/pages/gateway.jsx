@@ -145,13 +145,15 @@ export default function Gateway() {
   useEffect(() => { stage.onKind = setKind; setKind(stage.kind); return () => { stage.onKind = () => {}; }; }, [stage]);
 
   useEffect(() => stage.tint(page.current, [
-    { mark: ".mg-mode" }, { mark: ".theme-toggle" }, { mark: ".primary-menu", look: ".primary-menu .sm-toggle" }, { mark: ".mg-brand-wrap" }, { mark: ".mg-dock-cta", solid: true },
+    { mark: ".mg-mode" }, { mark: ".theme-toggle" }, { mark: ".primary-menu", look: ".primary-menu .sm-toggle" }, { mark: ".mg-brand-wrap" }, { mark: ".mg-dock-cta" },
     { mark: ".gateway-visit-counters" }, { mark: ".scene-rail", look: ".scene-rail button[aria-current]" },
-    { mark: ".mg-dock-logos", solid: true }, { mark: ".scene-hint", own: true }, { mark: ".directory", look: ".directory[data-here] .directory-inner", own: true }, { mark: ".directory-toggle", own: true },
+    { mark: ".mg-dock-logos" }, { mark: ".scene-hint" }, { mark: ".directory", stays: true }, { mark: ".directory-toggle" },
   ]), [stage]);
 
   return <main className="gateway-page" data-mode={mode} data-scene={kind} data-word={word} data-rest={waits ? (word === "dust" ? "wait" : "come") : undefined}
     ref={page} style={{ "--span": SPANS[kind] }}>
+    {/* The way down to the directory. It comes first: the scene watches how long it is. */}
+    <div className="scene-track" ref={(node) => { stage.track = node; }} />
     {/* One background for both modes: mounted here, never remounted on a switch. */}
     <LivingScene stage={stage} behind={mode === "developer"} />
     <WordOfDust stage={stage} waited={waits} away={asked === "developer"} onStand={wordStands} />
@@ -178,8 +180,6 @@ export default function Gateway() {
     <SceneGuide stage={stage} />
     <VisitCounter />
 
-    {/* The way down, and what is at the end of it. */}
-    <div className="scene-track" ref={(node) => { stage.track = node; }} />
     <Directory stage={stage} places={places} away={asked === "developer"} />
   </main>;
 }
