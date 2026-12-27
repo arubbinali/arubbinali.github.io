@@ -1,0 +1,124 @@
+.stage { display: grid; grid-template-columns: minmax(19rem, clamp(20rem, 31vw, 31rem)) minmax(0, 1fr); height: 100%; inset: 0; position: absolute; }
+.stage[data-waiting] :is(.ledger-page > *, .person, .heart) { opacity: 0; }
+
+/* The calculation. */
+.ledger { display: flex; flex-direction: column; grid-column: 1; grid-row: 1; min-height: 0; padding-left: var(--gutter); padding-top: calc(var(--bar) + clamp(.4rem, 2.2vh, 2rem)); position: relative; z-index: 2; }
+.ledger-view { flex: 1; min-height: 0; position: relative; }
+.ledger-page { display: flex; flex-direction: column; height: 100%; padding: clamp(.5rem, 2vh, 1.6rem) .9rem 1.4rem 0; }
+.ledger-page > * { flex: none; }
+.ledger-title { font-size: min(4.3rem, calc((clamp(20rem, 31vw, 31rem) - var(--gutter)) / 6)); line-height: 1.06; margin-left: -.045em; width: max-content; }
+.taken-line { align-items: baseline; cursor: text; display: grid; gap: 1rem; grid-template-columns: auto minmax(5rem, 1fr); position: relative; }
+.taken-name { color: var(--ink-dim); font-size: .96rem; transition: color .3s ease; }
+.taken-minus { color: transparent; font-size: 1.04rem; grid-area: 1 / 2; opacity: 0; overflow: hidden; pointer-events: none; text-align: right; transition: opacity .3s ease; white-space: nowrap; }
+.taken-minus b { color: var(--ink-dim); font-weight: 500; }
+.taken-minus i { font-style: normal; }
+.taken-line[data-some] .taken-minus { opacity: 1; }
+.taken-line input { background: none; grid-area: 1 / 2; border: 0; caret-color: var(--accent); font-size: 1.04rem; height: 2.15rem; min-width: 0; outline: none; padding: 0; text-align: right; user-select: text; width: 100%; }
+.taken-line input::placeholder { color: var(--ink-faint); opacity: 1; }
+.taken-line::before, .taken-line::after { background: var(--rule-faint); bottom: 0; content: ""; height: 1px; left: 0; pointer-events: none; position: absolute; right: 0; }
+.taken-line::after { background: var(--accent); height: 1.5px; transform: scaleX(0); transform-origin: 0 50%; transition: transform .7s var(--ease), background-color .3s ease; }
+.taken-line:focus-within::after { transform: none; }
+.taken-line:is(:hover, :focus-within, [data-some]) .taken-name { color: var(--ink); }
+.ledger-remark { color: var(--ink-soft); font-size: .88rem; line-height: 1.5; }
+.ledger-remark:not(:empty) { margin-top: .8rem; }
+.whole { align-items: baseline; display: flex; justify-content: space-between; opacity: 0; padding: .95rem 0 .5rem; transition: opacity .5s ease; }
+.whole[data-on] { opacity: 1; }
+.whole > span { font-size: .96rem; font-weight: 600; white-space: nowrap; }
+.whole strong { font-size: calc(clamp(1.7rem, 1.2rem + 1vw, 2.3rem) * var(--fit, 1)); font-weight: 600; letter-spacing: -.035em; line-height: 1.1; }
+
+.shares { position: relative; }
+.share { position: relative; }
+.share-line { align-items: baseline; display: grid; gap: .7rem; grid-template-columns: minmax(0, 1fr) auto 4rem minmax(5.4rem, max-content); min-height: 2.35rem; padding: .42rem 0; text-align: left; width: 100%; }
+.share-name { font-size: .98rem; font-weight: 600; transition: color .3s ease, transform .5s var(--ease); }
+.share-part, .share-percent, .share-amount { text-align: right; white-space: nowrap; }
+.share-part { font-size: 1.5rem; font-weight: 600; line-height: 1; }
+.share-part .share-none { font-size: .92rem; }
+.share-percent { color: var(--ink-dim); font-size: .92rem; }
+.share-amount { font-size: .98rem; font-weight: 500; }
+.share-none { color: var(--ink-dim); font-size: .92rem; font-weight: 500; }
+.share-part > span { display: inline-block; }
+.fraction { font-variant-numeric: lining-nums; }
+.fraction[data-real] { font-feature-settings: "frac"; letter-spacing: .01em; }
+.share-line:focus-visible { outline-offset: 2px; }
+.share[data-at] .share-name { color: var(--accent); transform: translateX(5px); }
+.share-each { color: var(--ink-dim); display: none; font-size: .88rem; gap: .7rem; grid-template-columns: minmax(0, 1fr) 4.1rem 4rem minmax(5.4rem, max-content); padding: 0 0 .5rem; text-align: right; }
+.share-each[data-on] { display: grid; }
+.share-each > :first-child { text-align: left; }
+.share-each .fraction { font-size: 1.36rem; line-height: 1; }
+/* In two lines: who and which part, and below it how much that is. */
+[data-tight] :is(.share-line, .share-each[data-on]) { gap: 0 .7rem; grid-template-columns: minmax(0, 1fr) auto; }
+[data-tight] .share-line { padding: .5rem 0 .35rem; }
+[data-tight] .share-line .share-percent { justify-self: start; }
+[data-tight] .share-line .share-amount { min-height: 1.5rem; }
+[data-tight] .share-each[data-on] > :nth-child(3) { text-align: left; }
+.share-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .6s var(--ease), opacity .3s ease; }
+.share[data-open] .share-fold { grid-template-rows: 1fr; opacity: 1; }
+.share-more { color: var(--ink-soft); font-size: .92rem; line-height: 1.6; min-height: 0; overflow: hidden; visibility: hidden; transition: visibility .6s; }
+.share[data-open] .share-more { visibility: visible; }
+.share-more p { max-width: 30rem; padding-bottom: .35rem; text-wrap: pretty; }
+.share-more > :last-child { padding-bottom: 1rem; }
+.change { display: grid; gap: .3rem; padding-top: .4rem; }
+.change-line { align-items: center; display: grid; gap: .8rem; grid-template-columns: 3.2rem 3.2rem minmax(0, 1fr); }
+.change-line span:first-child { color: var(--ink-dim); }
+.change-line .fraction { color: var(--ink); font-size: 1.4rem; font-weight: 600; line-height: 1; }
+.change-line i { background: var(--ink-faint); border-radius: 2px; height: 2px; transform: scaleX(0); transform-origin: 0 50%; transition: transform .9s var(--ease) .1s; width: var(--long); }
+.change-line[data-word="now"] i { background: var(--accent); transition-delay: .24s; }
+.share[data-open] .change-line i { transform: none; }
+
+.ledger-other:not(:empty) { padding-top: .3rem; }
+.share-line.is-left { border-top: 1px solid var(--rule); }
+.share-line.is-left .share-name { font-weight: 500; }
+.ledger-note { color: var(--ink-soft); font-size: .94rem; line-height: 1.6; max-width: 30rem; padding-top: .7rem; text-wrap: pretty; }
+.ledger-note.is-odd { display: grid; gap: .7rem; grid-template-columns: auto 1fr; }
+.ledger-note .icon { color: var(--ink-dim); height: 1.3rem; margin-top: .1rem; width: 1.3rem; }
+.ledger-foot { margin-top: auto; padding-top: 1.5rem; }
+.ledger-foot .pills { align-items: center; gap: 1.3rem; }
+.ledger-quiet { color: var(--ink-dim); font-size: .84rem; line-height: 1.5; padding-top: .8rem; text-wrap: balance; }
+
+/* The family. */
+.picture { grid-column: 2; grid-row: 1; margin-top: var(--bar); min-width: 0; position: relative; z-index: 1; }
+.heart { display: grid; justify-items: center; left: 0; pointer-events: none; position: absolute; top: 0; width: 0; }
+.heart > * { position: absolute; translate: 0 -50%; white-space: nowrap; }
+.heart span { color: var(--ink-dim); font-size: .84rem; top: -.05rem; }
+.heart strong { font-size: 1.12rem; font-variant-numeric: tabular-nums lining-nums; font-weight: 600; letter-spacing: -.02em; top: .75rem; }
+.heart:has(strong:not(:empty)) span { top: -.75rem; }
+.heart[data-small]:has(strong:not(:empty)) span, .heart[data-none] strong { display: none; }
+.heart[data-small] strong { top: 0; }
+.heart[data-none]:has(strong:not(:empty)) span { display: block; top: 0; }
+
+.person { left: 0; position: absolute; top: 0; width: 0; }
+.person-name { display: block; height: 0; position: relative; width: 0; }
+.person-name > i { background: transparent; border: 1.5px solid var(--ink-faint); border-radius: 50%; height: .66rem; left: -.33rem; position: absolute; top: -.33rem; transition: transform .5s var(--ease), background-color .3s ease, border-color .3s ease, box-shadow .35s ease; width: .66rem; }
+.person-name > i::before, .person-name > i::after { background: var(--on-ink); border-radius: 1px; content: ""; height: 1.5px; inset: 0; margin: auto; opacity: 0; position: absolute; transition: opacity .25s ease; width: .3rem; }
+.person-name > i::after { transform: rotate(90deg); }
+.person-text { color: var(--ink-dim); display: flex; flex-direction: column; font-size: .98rem; line-height: 1.25; padding: .3rem .35rem; position: absolute; transition: color .3s ease, transform .6s var(--ease); white-space: nowrap; }
+.person-share { color: var(--ink-soft); font-size: .92rem; height: 1.45rem; line-height: 1.45rem; }
+.person-share:empty { display: none; }
+[data-side="left"] .person-text { align-items: flex-end; right: .75rem; top: 0; translate: 0 -50%; }
+[data-side="right"] .person-text { left: .75rem; top: 0; translate: 0 -50%; }
+[data-side="over"] .person-text { align-items: center; bottom: .5rem; left: 0; translate: -50% 0; }
+[data-side="under"] .person-text { align-items: center; left: 0; top: .5rem; translate: -50% 0; }
+.person-name:focus-visible { outline: none; }
+.person-name:focus-visible .person-text { border-radius: 4px; outline: 2px solid var(--accent); outline-offset: 1px; }
+.person:not([data-here]):not([data-barred]) .person-name:is(:hover, :focus-visible) { color: var(--accent); }
+.person:not([data-here]):not([data-barred]) .person-name:is(:hover, :focus-visible) .person-text { color: var(--accent); }
+.person:not([data-here]):not([data-barred]) .person-name:is(:hover, :focus-visible) > i { background: var(--accent); border-color: var(--accent); transform: scale(1.7); }
+.person:not([data-here]):not([data-barred]) .person-name:is(:hover, :focus-visible) > i::before, .person:not([data-here]):not([data-barred]) .person-name:is(:hover, :focus-visible) > i::after { opacity: 1; }
+.person[data-barred]:not([data-here]) { opacity: .42; }
+.person[data-here] .person-text { color: var(--ink); font-weight: 600; }
+.person[data-here] .person-share { font-weight: 500; }
+.person[data-here] .person-name > i { background: var(--ink); border-color: var(--ink); }
+.person[data-at] .person-name > i { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 .28rem var(--accent-wash); }
+.person[data-at] .person-label { color: var(--accent); }
+.person-label { transition: color .3s ease; }
+.person-share .fraction { font-size: 1.5rem; }
+
+.person-count { display: none; }
+.person[data-here] .person-count { display: flex; opacity: 0; position: absolute; transition: opacity .25s ease; }
+.person[data-here]:is(:hover, :focus-within) .person-count { opacity: 1; }
+.person-count .round { height: 1.9rem; width: 1.9rem; }
+.person-count .icon { height: 1.05rem; width: 1.05rem; }
+[data-side="left"] .person-count { right: calc(1.1rem + var(--wide, 5rem)); top: -.95rem; }
+[data-side="right"] .person-count { left: calc(1.1rem + var(--wide, 5rem)); top: -.95rem; }
+[data-side="over"] .person-count { bottom: 1.35rem; left: calc(var(--wide, 5rem) / 2 + .1rem); }
+[data-side="under"] .person-count { left: calc(var(--wide, 5rem) / 2 + .1rem); top: .5rem; }

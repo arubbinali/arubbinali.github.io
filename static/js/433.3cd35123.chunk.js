@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunk=self.webpackChunk||[]).push([[433],{4433(e,n,s){s.r(n),s.d(n,{default:()=>d});s(4134);var t=s(8236),a=s(2614);function d(){const e=(0,t.A)(1440);return(0,a.jsx)("div",{className:"stage-window",ref:e,children:(0,a.jsx)("iframe",{src:"/demos/dank/index.html",title:"The window of dank_app.py, with a pretend bot"})})}}}]);

@@ -8,9 +8,9 @@ Software Engineering student at Monash University Malaysia. Python developer wit
 
 ### Projects
 
-- [Query Visualizer](https://doaor.com/works/projects.html#mysql) (2024): Python, CustomTkinter, SQL
-- [Islamic Inheritance Calculator](https://doaor.com/works/projects.html#inheritance) (2021): Python
-- [MathLab GUI](https://doaor.com/works/projects.html#mathlab) (2023): Python, Tkinter
+- [Query Visualizer](https://doaor.com/works/projects.html#mysql) (2026): Python, SQL, JavaScript, WebGL
+- [Islamic Inheritance Calculator](https://doaor.com/works/projects.html#inheritance) (2026): Python, JavaScript, WebGL
+- [MathLab GUI](https://doaor.com/works/projects.html#mathlab) (2026): Python, JavaScript, WebGL
 - [Enhanced School Website](https://doaor.com/works/projects.html#school) (2024): HTML, CSS, JavaScript
 - [Discord bot scripts & simulators](https://doaor.com/works/projects.html#discord) (2026): Python, Playwright, Flask
 
@@ -48,7 +48,7 @@ Software Engineering student at Monash University Malaysia, building with Python
 
 [Projects Selected work, prototypes, and deployed builds. ](https://doaor.com/works/projects.html)
 6 projects [Docs Source code and technical documentation. ](https://doaor.com/works/docs.html)
-16 files [Certifications Professional credentials and learning milestones. ](https://doaor.com/works/certifications.html)
+77 files [Certifications Professional credentials and learning milestones. ](https://doaor.com/works/certifications.html)
 4 certificates [Learning Sources The tools and places that shaped how I build. ](https://doaor.com/works/learningsources.html)
 28 places [About About the portfolio and the person behind it.](https://doaor.com/works/about.html)
 
@@ -62,11 +62,44 @@ URL: https://doaor.com/works/projects.html
 
 ## Projects
 
-My original projects, with their history, their demos and their documentation. Most of them run right here in the page.
+My projects, with their history, their demos and their documentation. Most of them run right here in the page. Three have a new version now, and the older one is still there.
 
 ### Query Visualizer
 
-Python, CustomTkinter and SQL, September 2024
+[December 2026](#mysql-2026) [September 2024](#mysql-2024)
+
+#### December 2026
+
+Rebuilt from the ground up, in Python, JavaScript and WebGL
+
+Runs SQL and shows exactly which rows it changes, with the old and the new value side by side. The databases, the query and its answer are one workspace now.
+
+It connects to a MySQL server, or opens with sample data, so it can be tried right away.
+
+Made with: Python, SQL, JavaScript, WebGL
+
+Runs on: Windows, and here in the browser with sample data
+
+Based on: The version of September 2024, made with [Ahmad](https://github.com/Badareharm/)
+
+Source: 3,534 lines in 19 files
+
+#### What is new
+
+- Every changed row before and after, with a slider between the two
+- No guessing: if a change cannot be followed, it says so
+- Asks first when a query would delete or change everything
+- MySQL errors in plain words, with the place in the query marked
+- The tables of a database as a picture, with the links between them
+- Sorting, searching, copying and CSV, smooth with 100,000 rows
+
+#### A closer look
+
+[Download for Windows (11 MB)](https://github.com/arubbinali/query-visualizer/releases/latest/download/Query-Visualizer.exe) [GitHub source](https://github.com/arubbinali/query-visualizer) [Docs](https://doaor.com/works/docs.html#mysql-docs)
+
+#### September 2024
+
+Python, CustomTkinter and SQL
 
 A graphical MySQL query executor developed in [Python](https://www.python.org/), [Tkinter](https://docs.python.org/3/library/tkinter.html), [CustomTkinter](https://customtkinter.tomschimansky.com/), and [SQL](https://www.mysql.com/). It includes Data Manipulation and Data Query Language executors, query history, and a table-schema viewer.
 
@@ -82,11 +115,44 @@ Source: 731 lines in four files
 
 #### Recordings of the original
 
-[GitHub source](https://github.com/arubbinali/query-visualizer) [Docs](https://doaor.com/works/docs.html#mysql-docs)
+[GitHub source](https://github.com/arubbinali/query-visualizer/tree/main/september-2024) [Docs](https://doaor.com/works/docs.html#mysql-docs-2024)
 
 ### Islamic Inheritance Calculator
 
-Python, November 2021, Grade 9
+[December 2026](#inheritance-2026) [November 2021](#inheritance-2021)
+
+#### December 2026
+
+Rebuilt from the ground up, in Python, JavaScript and WebGL
+
+You build the family in a picture, and the inheritance divides into its shares while you do. Debts and the will come off first, and every share has its fraction, its amount and the reason for it.
+
+The rules are those of the version from November 2021. It is an aid for calculating. For a real case, please ask a scholar.
+
+Made with: Python, JavaScript, WebGL
+
+Runs on: Windows, and here in the browser
+
+Checked: The same shares as the version of 2021 in all 246,623 families compared
+
+Source: 1,599 lines in 14 files
+
+#### What is new
+
+- A picture of the family instead of a long list of questions
+- What cannot be combined cannot be chosen, and it says why
+- Exact fractions instead of rounded numbers
+- Shares that had to be increased or reduced, before and after
+- Why somebody receives a share, or nothing
+- The result as a clean PDF
+
+#### A closer look
+
+[Download for Windows (6 MB)](https://github.com/arubbinali/islamic-inheritance-calculator/releases/latest/download/Inheritance-Calculator.exe) [GitHub source](https://github.com/arubbinali/islamic-inheritance-calculator) [Docs](https://doaor.com/works/docs.html#inheritance-docs)
+
+#### November 2021
+
+Python, made in Grade 9
 
 A terminal-based graphical inheritance calculator developed solely in [Python](https://www.python.org/), designed to model inheritance distribution according to [Islamic jurisprudence laws](https://islamqa.info/en/answers/225165/rules-of-inheritance-in-islam).
 
@@ -127,11 +193,44 @@ Source: 2,222 lines
 
 #### Recordings of the original
 
-[GitHub source](https://github.com/arubbinali/islamic-inheritance-calculator) [Docs](https://doaor.com/works/docs.html#inheritance-docs)
+[GitHub source](https://github.com/arubbinali/islamic-inheritance-calculator/tree/main/november-2021) [Docs](https://doaor.com/works/docs.html#inheritance-docs-2021)
 
 ### MathLab GUI
 
-Python and Tkinter, November 2023, Grade 11
+[December 2026](#mathlab-2026) [November 2023](#mathlab-2023)
+
+#### December 2026
+
+Rebuilt from the ground up, in Python, JavaScript and WebGL
+
+Ten tools in one window: a calculator for whole expressions, quadratic, cubic and quartic equations, digital storage, a clock, a timer, a stopwatch, a notepad and a student form.
+
+Change a number in an equation and its curve follows, with the roots marked on it and the steps beside it.
+
+Made with: Python, JavaScript, WebGL
+
+Runs on: Windows, and here in the browser
+
+Based on: The version of November 2023, made with [Shariq](https://github.com/shariqnauman/) and [Ahmad](https://github.com/Badareharm/)
+
+Source: 3,608 lines in 28 files
+
+#### What is new
+
+- One home that every tool opens out of, and Ctrl+K to jump to any of them
+- Equations set as in a book, with real and complex roots
+- Digital storage in steps of 1000 or 1024, in both directions
+- A timer and a stopwatch that go on while you do something else
+- Several notes, saved while you type
+- A student form that checks what is entered, and exports to Excel
+
+#### A closer look
+
+[Download for Windows (6 MB)](https://github.com/arubbinali/mathlab-gui/releases/latest/download/MathLab-GUI.exe) [GitHub source](https://github.com/arubbinali/mathlab-gui) [Docs](https://doaor.com/works/docs.html#gui-docs)
+
+#### November 2023
+
+Python and Tkinter, made in Grade 11
 
 A prototype GUI application developed in [Python](https://www.python.org/) with [Tkinter](https://docs.python.org/3/library/tkinter.html) and [CustomTkinter](https://customtkinter.tomschimansky.com/), featuring mathematical calculators, time, utility, and miscellaneous modules.
 
@@ -151,7 +250,7 @@ Inside: 18 pages, 67 buttons, 117 functions, 141 validations
 
 #### Recordings of the original
 
-[GitHub source](https://github.com/arubbinali/mathlab-gui) [Docs](https://doaor.com/works/docs.html#gui-docs)
+[GitHub source](https://github.com/arubbinali/mathlab-gui/tree/main/november-2023) [Docs](https://doaor.com/works/docs.html#gui-docs-2023)
 
 ### Enhanced School Website
 
@@ -265,9 +364,63 @@ URL: https://doaor.com/works/docs.html
 
 ## Docs
 
-The original source of my projects and my certification notes, file by file. Open one to read it here.
+The source of my projects and my certification notes, file by file. Open one to read it here.
 
 ### Query Visualizer
+
+[December 2026](#mysql-docs-2026) [September 2024](#mysql-docs-2024)
+
+#### December 2026
+
+19 files, 3,534 source lines. This is the code that runs on this site. What the three apps share is with it on GitHub.
+
+Python
+
+app.py Python 184 lines
+
+query_visualizer/changes.py Python 197 lines
+
+query_visualizer/demo.py Python 533 lines
+
+query_visualizer/errors.py Python 191 lines
+
+query_visualizer/results.py Python 208 lines
+
+query_visualizer/server.py Python 252 lines
+
+query_visualizer/sql.py Python 266 lines
+
+query_visualizer/workspace.py Python 228 lines
+
+The page, in JavaScript
+
+ui/app.js JavaScript 71 lines
+
+ui/connect.js JavaScript 64 lines
+
+ui/editor.js JavaScript 131 lines
+
+ui/forms.js JavaScript 103 lines
+
+ui/places.js JavaScript 33 lines
+
+ui/scrub.js JavaScript 25 lines
+
+ui/structure.js JavaScript 71 lines
+
+ui/table.js JavaScript 304 lines
+
+ui/words.js JavaScript 99 lines
+
+ui/workspace.js JavaScript 377 lines
+
+How it looks, in CSS
+
+ui/app.css CSS 197 lines
+
+[GitHub source](https://github.com/arubbinali/query-visualizer) [View the project](https://doaor.com/works/projects.html#mysql-2026)
+
+#### September 2024
 
 Four modules, 731 source lines
 
@@ -279,23 +432,139 @@ DMLExecutor.py Python 131 lines
 
 TableDescription.py Python 208 lines
 
-[GitHub source](https://github.com/arubbinali/query-visualizer) [View the project](https://doaor.com/works/projects.html#mysql)
+[GitHub source](https://github.com/arubbinali/query-visualizer/tree/main/september-2024) [View the project](https://doaor.com/works/projects.html#mysql-2024)
 
 ### Islamic Inheritance Calculator
+
+[December 2026](#inheritance-docs-2026) [November 2021](#inheritance-docs-2021)
+
+#### December 2026
+
+14 files, 1,599 source lines. This is the code that runs on this site. What the three apps share is with it on GitHub.
+
+Python
+
+app.py Python 51 lines
+
+inheritance/estate.py Python 49 lines
+
+inheritance/rules.py Python 246 lines
+
+inheritance/words.py Python 170 lines
+
+The page, in JavaScript
+
+ui/app.js JavaScript 40 lines
+
+ui/figures.js JavaScript 23 lines
+
+ui/forms.js JavaScript 158 lines
+
+ui/ledger.js JavaScript 145 lines
+
+ui/pattern.js JavaScript 101 lines
+
+ui/picture.js JavaScript 196 lines
+
+ui/report.js JavaScript 184 lines
+
+ui/state.js JavaScript 51 lines
+
+How it looks, in CSS
+
+ui/app.css CSS 124 lines
+
+ui/paper.css CSS 61 lines
+
+[GitHub source](https://github.com/arubbinali/islamic-inheritance-calculator) [View the project](https://doaor.com/works/projects.html#inheritance-2026)
+
+#### November 2021
 
 Inheritance.py, 2,222 source lines
 
 Inheritance.py Python 2,222 lines
 
-[GitHub source](https://github.com/arubbinali/islamic-inheritance-calculator) [View the project](https://doaor.com/works/projects.html#inheritance)
+[GitHub source](https://github.com/arubbinali/islamic-inheritance-calculator/tree/main/november-2021) [View the project](https://doaor.com/works/projects.html#inheritance-2021)
 
 ### MathLab GUI
+
+[December 2026](#gui-docs-2026) [November 2023](#gui-docs-2023)
+
+#### December 2026
+
+28 files, 3,608 source lines. This is the code that runs on this site. What the three apps share is with it on GitHub.
+
+Python
+
+app.py Python 280 lines
+
+mathlab/calculate.py Python 481 lines
+
+mathlab/equations.py Python 617 lines
+
+mathlab/notes.py Python 70 lines
+
+mathlab/spreadsheet.py Python 38 lines
+
+mathlab/storage.py Python 42 lines
+
+mathlab/students.py Python 81 lines
+
+mathlab/timer.py Python 72 lines
+
+The page, in JavaScript
+
+ui/about.js JavaScript 42 lines
+
+ui/app.js JavaScript 124 lines
+
+ui/calculator.js JavaScript 183 lines
+
+ui/clock.js JavaScript 34 lines
+
+ui/equation.js JavaScript 149 lines
+
+ui/forms.js JavaScript 255 lines
+
+ui/home.js JavaScript 100 lines
+
+ui/math.js JavaScript 38 lines
+
+ui/notepad.js JavaScript 108 lines
+
+ui/place.js JavaScript 7 lines
+
+ui/plot.js JavaScript 178 lines
+
+ui/rest.js JavaScript 24 lines
+
+ui/stopwatch.js JavaScript 57 lines
+
+ui/storage.js JavaScript 75 lines
+
+ui/students.js JavaScript 88 lines
+
+ui/time.js JavaScript 38 lines
+
+ui/timer.js JavaScript 88 lines
+
+ui/tools.js JavaScript 26 lines
+
+ui/watch.js JavaScript 22 lines
+
+How it looks, in CSS
+
+ui/app.css CSS 291 lines
+
+[GitHub source](https://github.com/arubbinali/mathlab-gui) [View the project](https://doaor.com/works/projects.html#mathlab-2026)
+
+#### November 2023
 
 MathLab GUI.py, 2,334 source lines
 
 MathLab GUI.py Python 2,334 lines
 
-[GitHub source](https://github.com/arubbinali/mathlab-gui) [View the project](https://doaor.com/works/projects.html#mathlab)
+[GitHub source](https://github.com/arubbinali/mathlab-gui/tree/main/november-2023) [View the project](https://doaor.com/works/projects.html#mathlab-2023)
 
 ### Enhanced School Website
 
@@ -499,10 +768,32 @@ URL: https://doaor.com/history
 
 Every published change to this site, dated in UTC. Each one leads to its exact code on GitHub.
 
-852 changes since September 2024
+874 changes since September 2024
 
 ### December 2026
 
+- [27 'open' in the terminal leads all the way to the part of the page Fix 83e17f7](https://github.com/arubbinali/arubbinali.github.io/commit/83e17f7)
+- [27 In low windows the directory still ends above the buttons Fix a029779](https://github.com/arubbinali/arubbinali.github.io/commit/a029779)
+- [27 The files of the apps lie in a folder named after their version New 905b636](https://github.com/arubbinali/arubbinali.github.io/commit/905b636)
+- [27 A link from the main page to something further down another page gets all the way there Fix 4205e47](https://github.com/arubbinali/arubbinali.github.io/commit/4205e47)
+- [27 The apps keep their settings under the maker's name Clean-up 3519ad4](https://github.com/arubbinali/arubbinali.github.io/commit/3519ad4)
+- [26 A version is found by the name of its project and its year New b372bba](https://github.com/arubbinali/arubbinali.github.io/commit/b372bba)
+- [26 The versions stand in the directory and in the tree of the main page New 149a021](https://github.com/arubbinali/arubbinali.github.io/commit/149a021)
+- [26 The docs have the source of both versions New 88ad77d](https://github.com/arubbinali/arubbinali.github.io/commit/88ad77d)
+- [26 Two versions of three projects, the newest first New 9310e2f](https://github.com/arubbinali/arubbinali.github.io/commit/9310e2f)
+- [26 The three apps of December 2026, with their Python in the browser New 9ad7c6f](https://github.com/arubbinali/arubbinali.github.io/commit/9ad7c6f)
+- [26 The data, the search and the terminal know the versions of a project New 19148e4](https://github.com/arubbinali/arubbinali.github.io/commit/19148e4)
+- [26 A link to a part of a page gets there on a first visit too, and the apps are pages of their own Fix 95b840c](https://github.com/arubbinali/arubbinali.github.io/commit/95b840c)
+- [26 The new shot in the README of the scene Docs 7c63a3f](https://github.com/arubbinali/arubbinali.github.io/commit/7c63a3f)
+- [26 Directory and Back up follow the new shot New bbc9430](https://github.com/arubbinali/arubbinali.github.io/commit/bbc9430)
+- [26 Words and buttons can be read all the time while the main page turns white and dark again Fix eafd2ae](https://github.com/arubbinali/arubbinali.github.io/commit/eafd2ae)
+- [26 The words of the directory come out of the light New 2355418](https://github.com/arubbinali/arubbinali.github.io/commit/2355418)
+- [26 The spiral shines until there is only light, and that goes down onto the clouds New 3fb9001](https://github.com/arubbinali/arubbinali.github.io/commit/3fb9001)
+- [26 The spiral is no longer cut behind the words of the main page Fix 05a6a9a](https://github.com/arubbinali/arubbinali.github.io/commit/05a6a9a)
+- [26 Loose dust around the spiral stays fine points while it moves Fix 0f4964d](https://github.com/arubbinali/arubbinali.github.io/commit/0f4964d)
+- [26 The dust of the main page stays dust in the spiral New 236c593](https://github.com/arubbinali/arubbinali.github.io/commit/236c593)
+- [26 The directory can be reached on slow devices and without a graphics card Fix 174abcf](https://github.com/arubbinali/arubbinali.github.io/commit/174abcf)
+- [26 The buttons at the foot of the main page fade in Published dbcdcb0](https://github.com/arubbinali/arubbinali.github.io/commit/dbcdcb0)
 - [26 The buttons at the foot of the main page fade in after the intro Fix b004b07](https://github.com/arubbinali/arubbinali.github.io/commit/b004b07)
 - [26 The projects like on GitHub, the film of the Query Visualizer and the nebula Published 52f8208](https://github.com/arubbinali/arubbinali.github.io/commit/52f8208)
 - [26 The learning sources are no longer wider than a phone Fix 6807495](https://github.com/arubbinali/arubbinali.github.io/commit/6807495)
