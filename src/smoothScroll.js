@@ -2,6 +2,7 @@
 // the wheel does instead of jumping.
 let lenis = null;
 const holders = new Set(); // what keeps the page still at the moment: a menu, the terminal, …
+let waiting = null; // the place to go to as soon as nothing does any more
 export const setSmoothScroll = (instance) => { lenis = instance; if (holders.size) lenis?.stop(); };
 
 const HEADER = 100;
@@ -22,14 +23,18 @@ export function jumpTo(top) {
 // It moves again once nobody holds it any more. `who` is any name or object.
 export function holdScroll(on, who = "page") {
   if (on) holders.add(who); else holders.delete(who);
-  if (holders.size) lenis?.stop(); else lenis?.start();
+  if (holders.size) { lenis?.stop(); return; }
+  lenis?.start();
+  if (waiting) scrollToSection(waiting);
 }
 
 export function scrollToSection(id) {
+  waiting = null;
   const named = document.getElementById(id);
   if (!named) return;
   // One of several versions may be out of sight: it comes out first, and the way leads to its heading.
   named.dispatchEvent(new CustomEvent("reveal", { bubbles: true }));
+  if (holders.size) { waiting = id; return; } // what the link was in is still closing
   const target = document.getElementById(named.dataset.lands) || named;
   // Sections with their own scroll margin already clear the fixed header.
   const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
