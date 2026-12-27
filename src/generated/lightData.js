@@ -51,9 +51,29 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
+    "hash": "3bdaefa",
+    "date": "2026-12-27T08:57:43+05:00",
+    "message": "Merge branch 'main' into two-versions"
+  },
+  {
+    "hash": "9d6cb8c",
+    "date": "2026-12-27T08:52:43+05:00",
+    "message": "Merge branch 'nebula-flight'"
+  },
+  {
+    "hash": "60066e4",
+    "date": "2026-12-27T08:52:41+05:00",
+    "message": "deploy: the apps no longer take the host's own script for a lost file"
+  },
+  {
     "hash": "42ea6bd",
     "date": "2026-12-27T06:11:50+05:00",
     "message": "fix: only an app's own files count as lost, not what the host adds to a page"
+  },
+  {
+    "hash": "d756b07",
+    "date": "2026-12-27T06:08:05+05:00",
+    "message": "prototype: no more woven pattern on steep dark flanks"
   },
   {
     "hash": "fc1e9fe",
@@ -64,6 +84,16 @@ export const SITE_COMMITS = [
     "hash": "e05631d",
     "date": "2026-12-27T05:59:57+05:00",
     "message": "feat: an app that gets lost on the way is asked for again, and otherwise says so"
+  },
+  {
+    "hash": "a923555",
+    "date": "2026-12-27T05:57:20+05:00",
+    "message": "prototype: the final measurements"
+  },
+  {
+    "hash": "39f0e99",
+    "date": "2026-12-27T05:48:50+05:00",
+    "message": "prototype: no more faint straight lines in the glow of lit edges"
   },
   {
     "hash": "2358cbd",
@@ -79,35 +109,5 @@ export const SITE_COMMITS = [
     "hash": "a029779",
     "date": "2026-12-27T05:37:31+05:00",
     "message": "fix: in low windows the directory still ends above the buttons"
-  },
-  {
-    "hash": "905b636",
-    "date": "2026-12-27T05:29:58+05:00",
-    "message": "feat: the files of the apps lie in a folder named after their version"
-  },
-  {
-    "hash": "4205e47",
-    "date": "2026-12-27T05:25:10+05:00",
-    "message": "fix: a link from the main page to something further down another page gets all the way there"
-  },
-  {
-    "hash": "3519ad4",
-    "date": "2026-12-27T05:20:38+05:00",
-    "message": "chore: the apps keep their settings under the maker's name"
-  },
-  {
-    "hash": "b372bba",
-    "date": "2026-12-27T04:58:32+05:00",
-    "message": "feat: a version is found by the name of its project and its year"
-  },
-  {
-    "hash": "149a021",
-    "date": "2026-12-27T04:56:40+05:00",
-    "message": "feat: the versions stand in the directory and in the tree of the main page"
-  },
-  {
-    "hash": "88ad77d",
-    "date": "2026-12-27T04:56:39+05:00",
-    "message": "feat: the docs have the source of both versions"
   }
 ];

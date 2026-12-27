@@ -768,18 +768,25 @@ URL: https://doaor.com/history
 
 Every published change to this site, dated in UTC. Each one leads to its exact code on GitHub.
 
-878 changes since September 2024
+903 changes since September 2024
 
 ### December 2026
 
+- [27 The apps no longer take the host's own script for a lost file Published 60066e4](https://github.com/arubbinali/arubbinali.github.io/commit/60066e4)
 - [27 Only an app's own files count as lost, not what the host adds to a page Fix 42ea6bd](https://github.com/arubbinali/arubbinali.github.io/commit/42ea6bd)
+- [27 Prototype: no more woven pattern on steep dark flanks d756b07](https://github.com/arubbinali/arubbinali.github.io/commit/d756b07)
 - [27 The apps start over by themselves when a file gets lost on the way Published fc1e9fe](https://github.com/arubbinali/arubbinali.github.io/commit/fc1e9fe)
 - [27 An app that gets lost on the way is asked for again, and otherwise says so New e05631d](https://github.com/arubbinali/arubbinali.github.io/commit/e05631d)
+- [27 Prototype: the final measurements a923555](https://github.com/arubbinali/arubbinali.github.io/commit/a923555)
+- [27 Prototype: no more faint straight lines in the glow of lit edges 39f0e99](https://github.com/arubbinali/arubbinali.github.io/commit/39f0e99)
 - [27 Query Visualizer, the inheritance calculator and MathLab GUI in two versions Published 2358cbd](https://github.com/arubbinali/arubbinali.github.io/commit/2358cbd)
 - [27 'open' in the terminal leads all the way to the part of the page Fix 83e17f7](https://github.com/arubbinali/arubbinali.github.io/commit/83e17f7)
 - [27 In low windows the directory still ends above the buttons Fix a029779](https://github.com/arubbinali/arubbinali.github.io/commit/a029779)
+- [27 Prototype: sharp from the first moment bce2d2e](https://github.com/arubbinali/arubbinali.github.io/commit/bce2d2e)
 - [27 The files of the apps lie in a folder named after their version New 905b636](https://github.com/arubbinali/arubbinali.github.io/commit/905b636)
 - [27 A link from the main page to something further down another page gets all the way there Fix 4205e47](https://github.com/arubbinali/arubbinali.github.io/commit/4205e47)
+- [27 Prototype: how it works, what was measured, and how to change the look fde50cb](https://github.com/arubbinali/arubbinali.github.io/commit/fde50cb)
+- [27 Prototype: plan the work of every frame, so that none comes late 7338129](https://github.com/arubbinali/arubbinali.github.io/commit/7338129)
 - [27 The apps keep their settings under the maker's name Clean-up 3519ad4](https://github.com/arubbinali/arubbinali.github.io/commit/3519ad4)
 - [26 A version is found by the name of its project and its year New b372bba](https://github.com/arubbinali/arubbinali.github.io/commit/b372bba)
 - [26 The versions stand in the directory and in the tree of the main page New 149a021](https://github.com/arubbinali/arubbinali.github.io/commit/149a021)
@@ -788,6 +795,13 @@ Every published change to this site, dated in UTC. Each one leads to its exact c
 - [26 The three apps of December 2026, with their Python in the browser New 9ad7c6f](https://github.com/arubbinali/arubbinali.github.io/commit/9ad7c6f)
 - [26 The data, the search and the terminal know the versions of a project New 19148e4](https://github.com/arubbinali/arubbinali.github.io/commit/19148e4)
 - [26 A link to a part of a page gets there on a first visit too, and the apps are pages of their own Fix 95b840c](https://github.com/arubbinali/arubbinali.github.io/commit/95b840c)
+- [26 Prototype: all parts of a picture count alike until it is known how long they take 86d409f](https://github.com/arubbinali/arubbinali.github.io/commit/86d409f)
+- [26 Prototype: single wrong distances no longer tear small holes into close edges 53faae0](https://github.com/arubbinali/arubbinali.github.io/commit/53faae0)
+- [26 Prototype: the next picture comes in without a visible edge, and near veils get the same light as all other dust e1b3fc3](https://github.com/arubbinali/arubbinali.github.io/commit/e1b3fc3)
+- [26 Prototype: calmer distances far out in the gas, so that no contour lines show there 0f6c5fe](https://github.com/arubbinali/arubbinali.github.io/commit/0f6c5fe)
+- [26 Prototype: shorter steps just before thin dust, and no more lines where the steps or a veil begin 4a4710f](https://github.com/arubbinali/arubbinali.github.io/commit/4a4710f)
+- [26 Prototype: the folder is called _prototype now, so that GitHub leaves it out when it publishes the site 029a996](https://github.com/arubbinali/arubbinali.github.io/commit/029a996)
+- [26 Prototype: half the rays for the same picture, no new sheets while flying, and a workload that fits what is left of a frame a390118](https://github.com/arubbinali/arubbinali.github.io/commit/a390118)
 - [26 The new shot in the README of the scene Docs 7c63a3f](https://github.com/arubbinali/arubbinali.github.io/commit/7c63a3f)
 - [26 Directory and Back up follow the new shot New bbc9430](https://github.com/arubbinali/arubbinali.github.io/commit/bbc9430)
 - [26 Words and buttons can be read all the time while the main page turns white and dark again Fix eafd2ae](https://github.com/arubbinali/arubbinali.github.io/commit/eafd2ae)
@@ -797,6 +811,17 @@ Every published change to this site, dated in UTC. Each one leads to its exact c
 - [26 Loose dust around the spiral stays fine points while it moves Fix 0f4964d](https://github.com/arubbinali/arubbinali.github.io/commit/0f4964d)
 - [26 The dust of the main page stays dust in the spiral New 236c593](https://github.com/arubbinali/arubbinali.github.io/commit/236c593)
 - [26 The directory can be reached on slow devices and without a graphics card Fix 174abcf](https://github.com/arubbinali/arubbinali.github.io/commit/174abcf)
+- [26 Prototype: the last part of a picture always gets drawn in time, and the flight catches up if it ever falls behind b67b849](https://github.com/arubbinali/arubbinali.github.io/commit/b67b849)
+- [26 Prototype: finished pictures are developed like photos of real nebulae, softer veils, and rays that no longer miss thin dust 806212d](https://github.com/arubbinali/arubbinali.github.io/commit/806212d)
+- [26 Prototype: spread the work over the frames by how long each part takes, so no frame is late at full screen size 189accc](https://github.com/arubbinali/arubbinali.github.io/commit/189accc)
+- [26 Prototype: veils like long torn bands of dust, quiet folds inside the walls, and a sharpness that follows the graphics chip c501674](https://github.com/arubbinali/arubbinali.github.io/commit/c501674)
+- [26 Prototype: dust with form and brushed fibres in the shadows, torn veils, a softer far world, and half the steps 6813b03](https://github.com/arubbinali/arubbinali.github.io/commit/6813b03)
+- [26 Prototype: a glow with rays off every lit edge, gas in thin sheets, clean outlines and stars of every size c67c4a7](https://github.com/arubbinali/arubbinali.github.io/commit/c67c4a7)
+- [26 Prototype: light from behind the dust, a camera that opens and closes slowly, and finer dust close up b79e005](https://github.com/arubbinali/arubbinali.github.io/commit/b79e005)
+- [26 Prototype: a test page, clean edges, darker skies and dust that stays fine up close f7c6dea](https://github.com/arubbinali/arubbinali.github.io/commit/f7c6dea)
+- [26 Prototype: deeper blacks, looser edges, and rays that cost a third less fd95142](https://github.com/arubbinali/arubbinali.github.io/commit/fd95142)
+- [26 Prototype: fly through the nebula 1e06fce](https://github.com/arubbinali/arubbinali.github.io/commit/1e06fce)
+- [26 Prototype: a flight through a nebula, the dust and its light e35ed1f](https://github.com/arubbinali/arubbinali.github.io/commit/e35ed1f)
 - [26 The buttons at the foot of the main page fade in Published dbcdcb0](https://github.com/arubbinali/arubbinali.github.io/commit/dbcdcb0)
 - [26 The buttons at the foot of the main page fade in after the intro Fix b004b07](https://github.com/arubbinali/arubbinali.github.io/commit/b004b07)
 - [26 The projects like on GitHub, the film of the Query Visualizer and the nebula Published 52f8208](https://github.com/arubbinali/arubbinali.github.io/commit/52f8208)
