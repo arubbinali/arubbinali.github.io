@@ -768,10 +768,12 @@ URL: https://doaor.com/history
 
 Every published change to this site, dated in UTC. Each one leads to its exact code on GitHub.
 
-876 changes since September 2024
+878 changes since September 2024
 
 ### December 2026
 
+- [27 Only an app's own files count as lost, not what the host adds to a page Fix 42ea6bd](https://github.com/arubbinali/arubbinali.github.io/commit/42ea6bd)
+- [27 The apps start over by themselves when a file gets lost on the way Published fc1e9fe](https://github.com/arubbinali/arubbinali.github.io/commit/fc1e9fe)
 - [27 An app that gets lost on the way is asked for again, and otherwise says so New e05631d](https://github.com/arubbinali/arubbinali.github.io/commit/e05631d)
 - [27 Query Visualizer, the inheritance calculator and MathLab GUI in two versions Published 2358cbd](https://github.com/arubbinali/arubbinali.github.io/commit/2358cbd)
 - [27 'open' in the terminal leads all the way to the part of the page Fix 83e17f7](https://github.com/arubbinali/arubbinali.github.io/commit/83e17f7)

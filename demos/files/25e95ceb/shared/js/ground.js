@@ -19,12 +19,14 @@
   });
 
   // On the way here a file can get lost. Then the page starts over by itself, twice at most, and
-  // after that it says so.
+  // after that it says so. Only its own files count, and not what a host adds to a page.
+  const files = new URL("../../", document.currentScript.src).href;
+  const vital = (one) => (one.tagName === "SCRIPT" ? one.src : one.rel === "stylesheet" ? one.href : "").startsWith(files);
   const key = `${root.dataset.home}-tries`;
   const tries = () => { try { return Number(sessionStorage.getItem(key)); } catch { return 2; } };
   const put = (count) => { try { sessionStorage.setItem(key, count); } catch { /* closed */ } };
   let lost = false;
-  addEventListener("error", ({ target }) => { lost ||= target.tagName === "SCRIPT" || target.rel === "stylesheet"; }, true);
+  addEventListener("error", ({ target }) => { lost ||= vital(target); }, true);
   addEventListener("load", () => {
     const count = lost ? tries() : 0;
     if (lost && count < 2) { put(count + 1); setTimeout(() => location.reload(), 600 * (count + 1)); return; }

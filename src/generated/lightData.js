@@ -51,6 +51,16 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
+    "hash": "42ea6bd",
+    "date": "2026-12-27T06:11:50+05:00",
+    "message": "fix: only an app's own files count as lost, not what the host adds to a page"
+  },
+  {
+    "hash": "fc1e9fe",
+    "date": "2026-12-27T06:05:21+05:00",
+    "message": "deploy: the apps start over by themselves when a file gets lost on the way"
+  },
+  {
     "hash": "e05631d",
     "date": "2026-12-27T05:59:57+05:00",
     "message": "feat: an app that gets lost on the way is asked for again, and otherwise says so"
@@ -99,15 +109,5 @@ export const SITE_COMMITS = [
     "hash": "88ad77d",
     "date": "2026-12-27T04:56:39+05:00",
     "message": "feat: the docs have the source of both versions"
-  },
-  {
-    "hash": "9310e2f",
-    "date": "2026-12-27T04:56:39+05:00",
-    "message": "feat: two versions of three projects, the newest first"
-  },
-  {
-    "hash": "9ad7c6f",
-    "date": "2026-12-27T04:56:38+05:00",
-    "message": "feat: the three apps of December 2026, with their Python in the browser"
   }
 ];
