@@ -81,6 +81,8 @@ vec2 airAt(vec3 p, vec2 finer) {
   }
   return s;
 }
+// The mean of two numbers when all in between falls by the same share again and again, like the glow at an edge.
+float falling(float a, float b) { a += 1e-6; b += 1e-6; float d = log(a / b); return abs(d) < .02 ? .5 * (a + b) : (a - b) / d; }
 // The dust gets dense within a short way under the surface. What lies between two samples is worked out
 // exactly, as if the depth went up or down evenly from one to the other. So nothing thin is missed.
 float dust(float a, float b, float w) {
@@ -104,7 +106,7 @@ void main() {
   // Where the ray is inside a veil: there the steps are small.
   vec4 hung = vec4(1e3);
   for (int i = 0; i < 2; i++) if (veilAcross[i].w > 0. && veilAt[i].z - eye.z < 4.6) { float d = dot(dir, veilAcross[i].xyz), m = dot(veilAt[i].xyz - eye, veilAcross[i].xyz); vec2 w = vec2(m - THICK * 2., m + THICK * 2.) / (abs(d) < .05 ? .05 : d); if (i == 0) hung.xy = vec2(min(w.x, w.y), max(w.x, w.y)); else hung.zw = vec2(min(w.x, w.y), max(w.x, w.y)); }
-  float left = 1., sum = 0., was = -1., h = 0., veiled = 0., sloped = 1., mistWas = 0., thinWas = 0., gasWas = 0., lightWas = 0., baseWas = -1., stream = 0., streamWas = 0.; vec2 past = vec2(0.), far = vec2(0.); int back = 0; bool fresh = true, finished = false;
+  float left = 1., sum = 0., was = -1., h = 0., veiled = 0., sloped = 1., mistWas = 0., thinWas = 0., gasWas = 0., lightWas = 0., baseWas = -1., corona = 0., coronaWas = 0., streaks = 0., streaksWas = 0.; vec2 lag = vec2(0., 1e-4), far = vec2(0.); int back = 0; bool fresh = true, finished = false;
   for (int i = 0; i < 420; i++) {
     vec3 p = eye + dir * t; vec2 finer = blocksAt(p), side = abs((p.xy - centre(p.z)) * blockWide.xy * 2.);
     vec4 place = placeAt(p, finer);
@@ -135,12 +137,15 @@ void main() {
     if (!fresh && .5 * (base + baseWas + steepest * h) > max(-reach, max(base, baseWas) + .03) && h > foot * 4. && back < 3) { back++; h *= .5; t -= h; continue; }
     back = 0; baseWas = base; sloped = slope;
     // How steeply we go into the dust, over about one cell: 0 where we only touch it. That is the outline.
-    float steep = fresh ? 1. : (base - past.x) / max(t - past.y, 1e-4), kept = fresh ? 0. : exp(-h / (cell * 1.2)); past = mix(vec2(base, t), past, kept);
+    // (Worked out exactly for a depth that grows evenly between two samples, or it would depend on where the steps fall.)
+    float steep = 1.;
+    if (fresh) lag = vec2(0., 1e-4);
+    else { float over = cell * 1.2, kept = exp(-h / over); lag = lag * kept + vec2(slope, 1.) * over * (1. - kept); steep = lag.x / lag.y; }
     float cosine = dot(from, dir), phase = .8 * towards(cosine, .5) + .2;
     float cloudy = smoothstep(still, .95, gas), mist = (glow * light * cloudy * cloudy * 3. * (.3 + exp(min(base, 0.) * 2.6)) + haze * light * light * (.35 + gas) * smoothstep(0., 6., t)) * fade, thin = 0.;
     bool gauze = (t > hung.x - .001 && t < hung.y) || (t > hung.z - .001 && t < hung.w); // a step may end a hair before it
     if (gauze) thin = veil(p, foot, t);
-    stream = 0.;
+    corona = streaks = 0.;
     if (!fresh) {
       float d = dust(was, s, soft) * dense * inversesqrt(closer) * mix(1., .45, loose) * fade, gone = .5 * (thin + thinWas), full = d + gone;
       // Near a surface: does it look at the star, and is there a fold in between?
@@ -154,8 +159,14 @@ void main() {
       // Gas streams away from the edges that the star shines on, in fine rays. They are only seen from the
       // side: along them there is nothing but an even glow.
       if (base > -1.1 && s < .02 && left > .02) {
-        vec3 d = p - starAt[share.x > share.y ? 0 : 1]; float r = length(d), sight = dot(d, dir) / r;
-        if (aired.x > 1e-4) stream = aired.x * (.25 + 1.5 * mix(.4, 1., smoothstep(.05, .4, 1. - sight * sight)) * smoothstep(.32, .75, textureLod(rough, d / r * 3.1 + u * .1, max(0., log2(3.1 / max(r, .3) * max(foot, h * .8) * 128.))).r)) * mix(1., smoothstep(.75, .1, steep), passing) * fade;
+        // Where both stars count, the rays of both: with only the stronger one there would be a straight border.
+        float rays = 0., both = 1e-4;
+        if (aired.x > 1e-4) for (int k = 0; k < 2; k++) {
+          float counts = smoothstep(.2, .5, share[k]); if (counts <= 0.) continue;
+          vec3 d = p - starAt[k]; float r = length(d), sight = dot(d, dir) / r; both += counts;
+          rays += counts * (.25 + 1.5 * mix(.4, 1., smoothstep(.05, .4, 1. - sight * sight)) * smoothstep(.32, .75, textureLod(rough, d / r * 3.1 + u * .1, max(0., log2(3.1 / max(r, .3) * max(foot, h * .8) * 128.))).r));
+        }
+        corona = aired.x; streaks = rays / both * mix(1., smoothstep(.75, .1, steep), passing) * fade;
       }
       if (close && s > -4. * w && bright) {
         float e = clamp(foot * 6., .006, .018), small = (detail.y - fine(p + from * e, u + from * e, level, leftOut, max(torn, loose), vary, soft, true).y) / e;
@@ -170,7 +181,7 @@ void main() {
       float half1 = h > .1 ? placeAt(p - dir * h * .5, finer).w : gas;
       float torn2 = sin(p.x * 1.1 + 1.7 * sin(p.z * .6 + p.y * .8)) * sin(p.y * 1.3 + 1.9 * sin(p.x * .7 - p.z * .5)) + .4 * sin(p.z * 1.7 + p.x);
       float sheet = curtains * .12 * (h > .1 ? .5 * (edge(gasWas - .56, half1 - .56, .06) + edge(half1 - .56, gas - .56, .06)) : edge(gasWas - .56, gas - .56, .06)) * smoothstep(-.35, .9, torn2) * smoothstep(1., 5., t) * fade;
-      float shine = arrives * edge(was, s, w) * rim * outline * faces * own * fade + light * sheet + .5 * (stream + streamWas) * aura + .5 * (mist + mistWas)
+      float shine = arrives * edge(was, s, w) * rim * outline * faces * own * fade + light * sheet + falling(coronaWas, corona) * .5 * (streaks + streaksWas) * aura + .5 * (mist + mistWas)
         + d * (body * arrives * phase * own * (.12 * around + .88 * faces) * mix(.45, 1.25, gas) + dark * power * around) + gone * light * phase * .21 * exp(-gone * .35);
       if (shine > 0. || full > 0.) {
         float hold = exp(-full * h), came = left * shine * (full * h > 1e-3 ? (1. - hold) / full : h);
@@ -178,7 +189,7 @@ void main() {
         left *= hold; veiled += gone * h;
       }
     }
-    was = s; mistWas = mist; thinWas = thin; gasWas = gas; lightWas = light; streamWas = stream; fresh = false;
+    was = s; mistWas = mist; thinWas = thin; gasWas = gas; lightWas = light; coronaWas = corona; streaksWas = streaks; fresh = false;
     // The end of a layer, or nothing left to see behind this: on to the next one.
     if (left < enough || t >= end - 1e-4) {
       done[which] = vec4(sum, left < enough ? 0. : left, far.y > 1e-9 ? far.x / far.y / along : 0., veiled);
