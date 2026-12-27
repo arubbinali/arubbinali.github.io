@@ -71,13 +71,14 @@ Measured on a laptop with Intel Arc graphics (Core Ultra 5 125H) at 120 frames a
 
 | Screen | To the screen | New pictures | Frames on time | Longest gap | Sharpness | Busy |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1280 × 720 | 1.7 ms | 1.3 ms | 960 of 960 | 8.8 ms | 1.08 | 35 % |
-| 1440 × 900 | 1.3 ms | 1.6 ms | 960 of 960 | 9.1 ms | 1.08 | 35 % |
-| 1920 × 1080 | 2.5 ms | 1.8 ms | 960 of 960 | 8.8 ms | 1.0 to 1.08 | 52 % |
-| 2880 × 1800 | 3.6 ms | 1.9 ms | 960 of 960 | 8.9 ms | 0.65 to 0.85 | 66 % |
+| 1280 × 720 | 1.9 ms | 1.5 ms | 960 of 960 | 8.8 ms | 1.08 | 41 % |
+| 1440 × 900 | 2.3 ms | 2.2 ms | 960 of 960 | 8.7 ms | 1.03 to 1.08 | 54 % |
+| 1920 × 1080 | 2.5 ms | 2.2 ms | 960 of 960 | 9.4 ms | 0.99 to 1.08 | 56 % |
+| 2880 × 1800 | 3.8 ms | 1.9 ms | 960 of 960 | 8.8 ms | 0.73 to 0.92 | 68 % |
 
 Sharpness 1 means one point of a picture for each point of the screen. The first view is there after
-two and a half to three seconds.
+about three seconds, and after five or six the very first time, when the browser still has to build the
+programs.
 
 ## Changing the look
 
