@@ -51,6 +51,16 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
+    "hash": "e05631d",
+    "date": "2026-12-27T05:59:57+05:00",
+    "message": "feat: an app that gets lost on the way is asked for again, and otherwise says so"
+  },
+  {
+    "hash": "2358cbd",
+    "date": "2026-12-27T05:46:37+05:00",
+    "message": "deploy: Query Visualizer, the inheritance calculator and MathLab GUI in two versions"
+  },
+  {
     "hash": "83e17f7",
     "date": "2026-12-27T05:41:51+05:00",
     "message": "fix: 'open' in the terminal leads all the way to the part of the page"
@@ -99,15 +109,5 @@ export const SITE_COMMITS = [
     "hash": "9ad7c6f",
     "date": "2026-12-27T04:56:38+05:00",
     "message": "feat: the three apps of December 2026, with their Python in the browser"
-  },
-  {
-    "hash": "19148e4",
-    "date": "2026-12-27T04:56:37+05:00",
-    "message": "feat: the data, the search and the terminal know the versions of a project"
-  },
-  {
-    "hash": "95b840c",
-    "date": "2026-12-27T04:56:37+05:00",
-    "message": "fix: a link to a part of a page gets there on a first visit too, and the apps are pages of their own"
   }
 ];

@@ -23,7 +23,7 @@ function hear(message) {
 
 // Whoever leaves a website does not wait for Python. What still had to be written down then is kept
 // in the browser itself, and is the first thing to be done the next time.
-let leaving = null;
+let leaving = null, unread = []; // `unread` is from the last time, and Python has not seen it yet
 const memory = {
   put(messages) { try { if (messages.length) localStorage.setItem(`${home}-left`, JSON.stringify(messages)); else localStorage.removeItem(`${home}-left`); } catch { /* closed or full */ } },
   take() { try { const kept = JSON.parse(localStorage.getItem(`${home}-left`) || "[]"); this.put([]); return kept; } catch { return []; } },
@@ -34,24 +34,36 @@ if (host) {
   host.addEventListener("message", (event) => hear(event.data));
   send = (message) => host.postMessage(message);
 } else if (home) {
-  const python = new Worker(new URL("./python.worker.js", import.meta.url));
-  let lost = null;
+  const files = new URL(`../../${home}/python.zip`, import.meta.url).href, packages = (document.documentElement.dataset.packages || "").split(" ").filter(Boolean);
+  unread = memory.take();
+  let python = null, lost = null, tries = 0, early = unread.map((message) => JSON.stringify(message)); // what is asked for before Python is there
   there = new Promise((done, fail) => {
-    const fails = (why) => {
-      console.error(why);
-      lost = { message: "Python could not be loaded.", original: why };
-      for (const id of [...waiting.keys()]) hear({ id, error: lost });
-      fail(new Refused(lost));
+    const start = () => {
+      const one = new Worker(new URL("./python.worker.js", import.meta.url));
+      const fails = (why) => {
+        if (python !== one) return;
+        console.error(why);
+        // On the way here a file can get lost. Then it starts over, twice at most.
+        if (early && tries < 2) { tries += 1; python = null; one.terminate(); setTimeout(start, 600 * tries); return; }
+        lost = { message: "Python could not be loaded.", original: why };
+        for (const id of [...waiting.keys()]) hear({ id, error: lost });
+        fail(new Refused(lost));
+      };
+      python = one;
+      one.onmessage = ({ data }) => { if (typeof data === "string") hear(JSON.parse(data)); else if (data.file) give(data.file, data.data); else if (data.ready) { early = null; unread = []; done(); } else fails(data.failed); };
+      one.onerror = (event) => fails(event.message || "The worker did not start");
+      one.postMessage({ begin: { files, name: home, packages } });
+      for (const message of early) one.postMessage(message);
     };
-    python.onmessage = ({ data }) => { if (typeof data === "string") hear(JSON.parse(data)); else if (data.file) give(data.file, data.data); else if (data.ready) done(); else fails(data.failed); };
-    python.onerror = (event) => fails(event.message || "The worker did not start");
+    start();
   });
   there.catch(() => {});
-  python.postMessage({ begin: { files: new URL(`../../${home}/python.zip`, import.meta.url).href, name: home, packages: (document.documentElement.dataset.packages || "").split(" ").filter(Boolean) } });
-  for (const message of memory.take()) python.postMessage(JSON.stringify(message));
   send = (message) => {
     leaving?.push({ do: message.do, with: message.with });
-    if (lost || message.do?.startsWith("shell.")) { if (message.id) hear(lost ? { id: message.id, error: lost } : { id: message.id, ok: null }); } else python.postMessage(JSON.stringify(message));
+    if (lost || message.do?.startsWith("shell.")) { if (message.id) hear(lost ? { id: message.id, error: lost } : { id: message.id, ok: null }); return; }
+    const text = JSON.stringify(message);
+    early?.push(text);
+    python?.postMessage(text);
   };
 } else {
   send = async (message) => {
@@ -96,7 +108,7 @@ export function atClosing(run) {
 }
 const finish = () => Promise.allSettled([...lasts].map((run) => run()));
 on("closing", () => finish().then(() => tell("shell.closed")));
-if (!host) addEventListener("pagehide", () => { leaving = home ? [] : null; finish(); if (home) memory.put(leaving); leaving = null; });
+if (!host) addEventListener("pagehide", () => { leaving = home ? [...unread] : null; finish(); if (home) memory.put(leaving); leaving = null; });
 if (home && !host) addEventListener("pageshow", (event) => { if (event.persisted) memory.put([]); }); // it was only out of sight
 
 export async function copyText(text) {
