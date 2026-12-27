@@ -47,7 +47,7 @@ if (host) {
     python.onerror = (event) => fails(event.message || "The worker did not start");
   });
   there.catch(() => {});
-  python.postMessage({ begin: { files: new URL("python.zip", document.baseURI).href, name: home, packages: (document.documentElement.dataset.packages || "").split(" ").filter(Boolean) } });
+  python.postMessage({ begin: { files: new URL(`../../${home}/python.zip`, import.meta.url).href, name: home, packages: (document.documentElement.dataset.packages || "").split(" ").filter(Boolean) } });
   for (const message of memory.take()) python.postMessage(JSON.stringify(message));
   send = (message) => {
     leaving?.push({ do: message.do, with: message.with });

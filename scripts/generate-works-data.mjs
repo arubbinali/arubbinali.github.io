@@ -42,15 +42,16 @@ await writeFile(outputPath, `// Generated from old/Docs.html and src/works/sourc
 
 // The apps of December 2026 run on this site just as they are, from public/demos. The docs show those
 // very files, and fetch one when somebody opens it. Here is only what there is, and how long it is.
-const demos = resolve(root, "public", "demos"), apps = {};
+// They lie in a folder whose name changes with every version of them.
+const [mark] = await readdir(resolve(root, "public", "demos", "files")), demos = resolve(root, "public", "demos", "files", mark), apps = {};
 const text = async (path) => (await readFile(path, "utf8")).replace(/\r\n/g, "\n").trimEnd().split("\n").length;
 for (const { app, title, note } of DOC_GROUPS.filter((group) => group.app)) {
   const files = async (folder, ends) => (await readdir(resolve(demos, app, folder), { recursive: true })).map((name) => name.replaceAll("\\", "/")).filter((name) => name.endsWith(ends)).sort();
   const python = (await files("python", ".py")).sort((a, b) => a.split("/").length - b.split("/").length);
   const page = [...(await files(".", ".js")), ...(await files(".", ".css"))].filter((name) => !name.startsWith("python/"));
   apps[app] = [
-    ...await Promise.all(python.map(async (name) => ({ title: name, language: "python", lines: await text(resolve(demos, app, "python", name)), url: `/demos/${app}/python/${name}` }))),
-    ...await Promise.all(page.map(async (name) => ({ title: `ui/${name}`, language: name.endsWith(".css") ? "css" : "javascript", lines: await text(resolve(demos, app, name)), url: `/demos/${app}/${name}` }))),
+    ...await Promise.all(python.map(async (name) => ({ title: name, language: "python", lines: await text(resolve(demos, app, "python", name)), url: `/demos/files/${mark}/${app}/python/${name}` }))),
+    ...await Promise.all(page.map(async (name) => ({ title: `ui/${name}`, language: name.endsWith(".css") ? "css" : "javascript", lines: await text(resolve(demos, app, name)), url: `/demos/files/${mark}/${app}/${name}` }))),
   ];
   const lines = apps[app].reduce((sum, file) => sum + file.lines, 0), right = `${apps[app].length} files · ${lines.toLocaleString("en")} source lines`;
   if (note !== right) throw new Error(`src/data/works.mjs says "${note}" about the docs of ${title}, but it should be "${right}".`);

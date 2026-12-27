@@ -9,6 +9,7 @@ await access(join(buildRoot, "llms.txt")).catch(() => { throw new Error("The bui
 // Old fingerprinted bundles are never requested again; without this every
 // deploy adds another copy to the repository.
 await rm(join(projectRoot, "static"), { recursive: true, force: true });
+await rm(join(projectRoot, "demos", "files"), { recursive: true, force: true }); // the apps, in a folder named after their version
 
 for (const entry of await readdir(buildRoot)) {
   await cp(join(buildRoot, entry), join(projectRoot, entry), {
