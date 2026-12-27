@@ -65,7 +65,7 @@ const PROJECTS = [
     facts: [["Made with", "Python, JavaScript, WebGL"], ["Runs on", "Windows, and here in the browser"], ["Checked", "The same shares as the version of 2021 in all 246,623 families compared"], ["Source", LINES["inheritance-calculator"]]],
     lists: [["What is new", ["A picture of the family instead of a long list of questions", "What cannot be combined cannot be chosen, and it says why", "Exact fractions instead of rounded numbers", "Shares that had to be increased or reduced, before and after", "Why somebody receives a share, or nothing", "The result as a clean PDF"]]],
     pictures: [["Why a share is what it is", PICTURES.reason], ["When the shares have to be reduced", PICTURES.reduced], ["The result on paper", PICTURES.paper]],
-    links: <><AppDownload repo={REPOS.inheritance} size={7} /><Pill href={REPOS.inheritance.url}>GitHub source</Pill><Pill href="/works/docs.html#inheritance-docs">Docs</Pill></>,
+    links: <><AppDownload repo={REPOS.inheritance} size={6} /><Pill href={REPOS.inheritance.url}>GitHub source</Pill><Pill href="/works/docs.html#inheritance-docs">Docs</Pill></>,
   }, {
     id: "2021", line: "Python, made in Grade 9",
     stage: <ProjectDemo id="inheritance" clip="Preview of the inheritance calculator running in a terminal" />,
@@ -89,7 +89,7 @@ const PROJECTS = [
     facts: [["Made with", "Python, JavaScript, WebGL"], ["Runs on", "Windows, and here in the browser"], ["Based on", <>The version of November 2023, made with {SHARIQ} and {AHMAD}</>], ["Source", LINES["mathlab-gui"]]],
     lists: [["What is new", ["One home that every tool opens out of, and Ctrl+K to jump to any of them", "Equations set as in a book, with real and complex roots", "Digital storage in steps of 1000 or 1024, in both directions", "A timer and a stopwatch that go on while you do something else", "Several notes, saved while you type", "A student form that checks what is entered, and exports to Excel"]]],
     pictures: [["The home of all tools", PICTURES.home], ["The timer", PICTURES.timer], ["Sizes in relation to each other", PICTURES.storage]],
-    links: <><AppDownload repo={REPOS.mathlab} size={7} /><Pill href={REPOS.mathlab.url}>GitHub source</Pill><Pill href="/works/docs.html#gui-docs">Docs</Pill></>,
+    links: <><AppDownload repo={REPOS.mathlab} size={6} /><Pill href={REPOS.mathlab.url}>GitHub source</Pill><Pill href="/works/docs.html#gui-docs">Docs</Pill></>,
   }, {
     id: "2023", line: "Python and Tkinter, made in Grade 11",
     stage: <ProjectDemo id="mathlab" clip="Preview of the MathLab GUI calculators and tools" />,

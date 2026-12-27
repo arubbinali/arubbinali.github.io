@@ -38,7 +38,10 @@ export function scrollToSection(id) {
     window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY - (margin || HEADER));
     return;
   }
-  if (lenis) lenis.scrollTo(target, { offset, duration: 1.2, easing: easeInOut });
+  if (lenis) {
+    lenis.resize(); // the page may have come up just now, and it is not as long as the one before
+    lenis.scrollTo(target, { offset, duration: 1.2, easing: easeInOut });
+  }
   else target.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
