@@ -25,6 +25,8 @@ const SHARPEST = 1.08, LEAST = 0.45; // the pictures against the screen. A littl
 const LOAD = 0.3; // how much of the time the graphics chip may spend on new pictures, at most
 const BUSY = 0.8; // and how much of it on everything together
 const FULL = 0.9; // how full a single frame may get, or it comes too late
+const FIRST = 1200; // thousandths of a second for the first pictures, before we fly
+const QUICK = 6.9; // and from one frame to the next, at least: nobody needs more than 144 a second
 const MOST = 4.4e6; // no picture has more points than this, or they need too much memory
 const PARTS = [16, 10]; // for each part of a picture, how long it takes
 const START = 0.3; // so much of the time for a usual tile goes by for every tile, however small: it has to wait for its longest ray
@@ -267,7 +269,7 @@ export class Flight {
   async init() {
     const { g } = this, { gl } = g, began = performance.now(); this.took = {};
     // How often does this screen show a new frame? There is time to find out while everything gets ready.
-    let last = 0, least = 40, waiting = true; const look = (now) => { if (last) least = Math.min(least, Math.max(4, now - last)); last = now; if (waiting) requestAnimationFrame(look); }; requestAnimationFrame(look);
+    let last = 0, least = 40, waiting = true; const look = (now) => { if (last) least = Math.min(least, now - last); last = now; if (waiting) requestAnimationFrame(look); }; requestAnimationFrame(look);
     const all = { push: PUSH, eddy: EDDY, rough: ROUGH, bend: BEND, field: FIELD, shade: SHADE, look: LOOK, store: STORE, storeDepth: STORE_DEPTH, calm: CALM, develop: DEVELOP, show: SHOW, nearby: NEARBY, meter: METER };
     this.programs = Object.fromEntries(Object.entries(all).map(([name, code]) => [name, g.program(code)]));
     this.programs.stars = g.program(STARS[1], STARS[0]); this.programs.suns = g.program(SUNS[1], SUNS[0]);
@@ -289,7 +291,7 @@ export class Flight {
     this.tiles = [0, 1, 2].map(() => g.sheet(TILE[0] / 2, TILE[1], "RGBA16F", { smooth: false }));
     this.pictures = new Pictures(this, this.here, { every: 0.28, cuts: [BEGINS, 1.6, 3.2, 14] });
     this.backdrop = new Pictures(this, this.there, { every: 1.2, cuts: [0.05, 14], scale: AWAY, larger: 1.07, share: 0.7, offset: 40 });
-    waiting = false; if (least < 40) this.beat = least; this.beats = [this.beat, this.beat, 0];
+    waiting = false; if (least < 40) this.beat = Math.max(QUICK, least); this.beats = [this.beat, this.beat, 0];
     return this;
   }
 
@@ -303,12 +305,13 @@ export class Flight {
     g.free(this.nearby); this.nearby = g.sheet(Math.ceil(width / 4), Math.ceil(height / 4), "RGBA16F");
   }
 
-  // The best sharpness that leaves enough time for everything else. `pace` is how long a tile takes.
-  sharpness() {
+  // The best sharpness that leaves enough time for everything else. `pace` is how long a tile takes. When we
+  // don't fly yet, all that counts is how long one has to wait for the first pictures.
+  sharpness(flying = true) {
     const speed = Math.max(this.speed, SPEED / 2), load = Math.min(LOAD, Math.max(LOAD / 3, BUSY - this.pass / this.beat)) * this.dare;
     // How many tiles in a thousandth of a second, if the pictures were as sharp as the screen.
-    const tiles = [this.pictures, this.backdrop].reduce((sum, p) => sum + (this.width * this.height * (p.larger * p.share) ** 2) / (TILE[0] * TILE[1]) / Math.max(1, p.time(speed)), 0);
-    return Math.min(this.sharpest, Math.max(LEAST, Math.sqrt(load / (tiles * this.pace))));
+    const tiles = [this.pictures, this.backdrop].reduce((sum, p) => sum + (this.width * this.height * (p.larger * p.share) ** 2) / (TILE[0] * TILE[1]) / (flying ? Math.max(1, p.time(speed)) : FIRST / 2), 0);
+    return Math.min(this.sharpest, Math.max(LEAST, Math.sqrt((flying ? load : 1) / (tiles * this.pace))));
   }
 
   // Draws some tiles and waits for them, to see how fast this graphics chip is.
@@ -317,16 +320,21 @@ export class Flight {
     const began = performance.now(), before = slot.tiles.length; pictures.work(slot, some, Infinity, true); this.g.wait();
     this.pace = (performance.now() - began) / Math.max(1, before - slot.tiles.length);
     for (const p of [this.pictures, this.backdrop]) p.times.fill(((1 - START) * this.pace) / (TILE[0] * TILE[1])); // until it is known for every part, all are alike
-    // The same for the way to the screen. The first tries take longer, until everything is in its place.
-    this.pass = Math.min(...Array.from({ length: 6 }, () => { const from = performance.now(); this.show(); this.g.wait(); return performance.now() - from; }));
-    if (!this.fixed) this.quality = this.sharpness();
+    if (!this.fixed) this.quality = this.sharpness(false);
+  }
+
+  // The same for the way to the screen, as soon as there is something to show. The first tries take longer,
+  // until everything is in its place, and waiting takes time as well.
+  measurePass() {
+    const least = (work) => Math.min(...Array.from({ length: 5 }, () => { const from = performance.now(); work(); this.g.wait(); return performance.now() - from; }));
+    this.pass = Math.max(0.2, least(() => this.show()) - least(() => {}));
   }
 
   // While flying, the pace is measured again with every picture, as a warm or a tired laptop gets slower.
   learn(took) { this.pace = this.pace ? this.pace + (took - this.pace) * 0.4 : took; }
 
-  // The sharpness for the next picture: up only little by little, but down as far as it has to be.
-  settle() { if (this.pace && !this.fixed) this.quality = Math.min(this.quality + 0.06, this.sharpness()); }
+  // The sharpness for the next picture: up only step by step, but down as far as it has to be.
+  settle() { if (this.pass && !this.fixed) this.quality = Math.min(this.quality + 0.12, this.sharpness()); }
 
   // More dust (up to 1) or less (down to -1). Everything has to be worked out anew for it.
   density(much) {
@@ -350,7 +358,7 @@ export class Flight {
       all += s.corners.length + STRIPS; left += s.tiles.length + s.strips;
     }
     if (left === Infinity) return 0;
-    if (!left) this.open = this.pictures.slots[0].open;
+    if (!left) { this.open = this.pictures.slots[0].open; this.measurePass(); }
     return 1 - left / all;
   }
 
@@ -387,9 +395,9 @@ export class Flight {
   // late.) And if frames come late in spite of all the planning, because other programs need the graphics
   // chip too, we do less for a while.
   listen(seconds) {
-    const { beats } = this, gap = Math.min(40, Math.max(4, seconds * 1000));
+    const { beats } = this, gap = Math.min(40, Math.max(QUICK, seconds * 1000));
     beats[2] += seconds; if (beats[2] > 5) { beats[0] = beats[1]; beats[1] = gap; beats[2] = 0; }
-    if (gap < beats[1]) beats[1] += (gap - beats[1]) * 0.5;
+    if (gap < beats[1]) beats[1] += (gap - beats[1]) * 0.2;
     this.beat = Math.min(beats[0], beats[1]);
     this.dare = gap > this.beat * 1.5 ? Math.max(0.4, this.dare * 0.97) : Math.min(1, this.dare + 0.0001);
   }
