@@ -153,8 +153,11 @@ void main() {
   // A ray goes as far at once as this number allows. Next to a thin sheet the slope promises too much. So
   // the neighbours are asked too: where one of them is near the dust, we are not far from it either.
   // Farther away the slope right here says nothing any more, and the number would only jump about.
-  float room = s.x / mix(clamp(length(g), .8, 6.), 1.1, smoothstep(.08, .4, -s.x)); vec2 sky = vec2(0., 1e-4); to = normalize(to + 1e-5);
-  if (s.x > -1.2 && s.x < .6) for (int i = 0; i < 28; i++) {
+  float room = s.x / mix(clamp(length(g), .8, 6.), 1.1, smoothstep(.08, .4, -s.x)); vec2 sky = vec2(.5, 1.) * 1e-3; to = normalize(to + 1e-5);
+  // (On steep flanks the depth grows so fast that this has to count in cells. Else the place right behind the
+  // surface has no number of its own, and the surface shows the grid.)
+  float steep = 3. * cell.z * length(g);
+  if ((s.x > -1.2 || -s.x < steep) && (s.x < .6 || s.x < steep)) for (int i = 0; i < 28; i++) {
     int k = i % 14; float far = i < 14 ? 2. : 4.5;
     vec3 way = k < 6 ? vec3(k == 0, k == 1, k == 2) - vec3(k == 3, k == 4, k == 5) : normalize(vec3(k & 1, (k >> 1) & 1, k > 9) * 2. - 1.), d = way * far; float there = own(u + d * texel), l = length(d * cell);
     if (s.x < 0.) room = max(room, min(there, 0.) * .6 - l);
