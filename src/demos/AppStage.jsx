@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { FiDownload, FiMaximize2, FiPlay, FiX } from "react-icons/fi";
+import { FiDownload, FiMaximize2, FiPlay, FiRotateCw, FiX } from "react-icons/fi";
 import { glideTo } from "../smoothScroll";
 import useFit from "./useFit";
 
@@ -19,8 +19,8 @@ export function AppPicture({ dark, light, alt, ...rest }) {
 // somebody wants to try it. It is the same one as for Windows, with its Python in the browser. On a
 // phone it opens on a page of its own, where there is more room.
 export default function AppStage({ app, name, alt, picture }) {
-  const [open, setOpen] = useState(false), [there, setThere] = useState(false);
-  const stage = useRef(null), frame = useRef(null), start = useRef(null), box = useFit(WIDE);
+  const [open, setOpen] = useState(false), [there, setThere] = useState(false), [lost, setLost] = useState(false);
+  const stage = useRef(null), frame = useRef(null), start = useRef(null), tries = useRef(0), box = useFit(WIDE), address = `/demos/${app}/`;
   const look = () => { const top = stage.current.getBoundingClientRect().top; if (top < 100 || top > window.innerHeight * 0.4) glideTo(top + window.scrollY - 120, 0.9); };
   const begin = (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0 || narrow()) return;
@@ -28,17 +28,27 @@ export default function AppStage({ app, name, alt, picture }) {
     setOpen(true);
     look();
   };
-  const end = () => { setOpen(false); setThere(false); window.requestAnimationFrame(() => start.current?.focus({ preventScroll: true })); };
+  // Its page can get lost on the way. Then it is asked for again, twice at most, while the picture stays.
+  const load = () => { setLost(false); if (frame.current) frame.current.src = address; };
+  const came = () => {
+    let page = null;
+    try { page = frame.current.contentDocument.documentElement.dataset.home; } catch { /* the page of the browser that says so */ }
+    if (page === app) { tries.current = 0; setThere(true); frame.current.contentWindow.focus(); }
+    else if (tries.current < 2) { tries.current += 1; window.setTimeout(load, 600 * tries.current); }
+    else { tries.current = 0; setLost(true); }
+  };
+  const end = () => { tries.current = 0; setOpen(false); setThere(false); setLost(false); window.requestAnimationFrame(() => start.current?.focus({ preventScroll: true })); };
   return <div className="stage is-app" ref={stage} data-there={there || undefined}>
     <div className="stage-window" ref={box}>
       <AppPicture {...picture} alt={alt} />
-      {open && <iframe ref={frame} src={`/demos/${app}/`} title={name} allow="clipboard-read; clipboard-write; fullscreen" onLoad={(event) => { setThere(true); event.currentTarget.contentWindow.focus(); }} />}
+      {open && <iframe ref={frame} src={address} title={name} allow="clipboard-read; clipboard-write; fullscreen" onLoad={came} />}
     </div>
-    {open ? <div className="stage-start stage-bar"><span role="status">{name}, running in your browser</span><div>
-      {document.fullscreenEnabled && <button type="button" onClick={() => frame.current.requestFullscreen().catch(() => {})}><FiMaximize2 aria-hidden="true" />Full screen</button>}
+    {open ? <div className="stage-start stage-bar"><span role="status">{lost ? `${name} could not be loaded` : `${name}, running in your browser`}</span><div>
+      {lost && <button type="button" onClick={load}><FiRotateCw aria-hidden="true" />Try again</button>}
+      {!lost && document.fullscreenEnabled && <button type="button" onClick={() => frame.current.requestFullscreen().catch(() => {})}><FiMaximize2 aria-hidden="true" />Full screen</button>}
       <button type="button" onClick={end}><FiX aria-hidden="true" />Close</button>
     </div></div>
-      : <div className="stage-start"><a className="pill" ref={start} href={`/demos/${app}/`} onClick={begin}><FiPlay aria-hidden="true" />Try it in your browser</a><span>Loads Python the first time, about 5 MB. <span className="for-phones">Hold your phone sideways for it.</span></span></div>}
+      : <div className="stage-start"><a className="pill" ref={start} href={address} onClick={begin}><FiPlay aria-hidden="true" />Try it in your browser</a><span>Loads Python the first time, about 5 MB. <span className="for-phones">Hold your phone sideways for it.</span></span></div>}
   </div>;
 }
 

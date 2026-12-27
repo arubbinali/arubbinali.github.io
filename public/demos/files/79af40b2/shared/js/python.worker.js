@@ -3,11 +3,18 @@
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.28.3/full/";
 let python = null, hear = null, keeps = false, again = false;
 
+// If its machine code gets lost on the way, Pyodide says nothing and waits forever. So this listens.
+const broken = new Promise((_, fail) => {
+  const make = WebAssembly.instantiateStreaming;
+  WebAssembly.instantiateStreaming = (...given) => make.apply(WebAssembly, given).catch((error) => { fail(error); throw error; });
+});
+broken.catch(() => {});
+
 async function begin({ files, name, packages }) {
   importScripts(`${PYODIDE}pyodide.js`);
   const kept = `/kept/${name}`;
   const [one, code] = await Promise.all([
-    loadPyodide({ indexURL: PYODIDE, env: { HOME: "/home/pyodide", ENHANCED_DATA: kept } }),
+    Promise.race([loadPyodide({ indexURL: PYODIDE, env: { HOME: "/home/pyodide", ENHANCED_DATA: kept } }), broken]),
     fetch(files).then((answer) => { if (!answer.ok) throw new Error(`${files}: ${answer.status}`); return answer.arrayBuffer(); }),
   ]);
   python = one;
