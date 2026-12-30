@@ -28,7 +28,7 @@ span.go{color:var(--dim)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body><div id="art" aria-hidden="true"></div>
-<main><div class="col"><h1>GAMES</h1><p>Little games that run in your browser. Pick one and play.</p><ul id="list"></ul><p class="note">yes these are vibe coded and are still under development :)</p></div></main>
+<main><div class="col"><h1>GAMES</h1><p>Little games that run in your browser.</p><ul id="list"></ul><p class="note">yes these are vibe coded and are still under development :)</p></div></main>
 <script>
 fetch('games.json').then(r=>r.json()).then(games=>{
   const art=document.querySelector('#art'),list=document.querySelector('#list'),covers={},clips={};
