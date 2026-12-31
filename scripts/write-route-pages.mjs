@@ -85,9 +85,6 @@ for (const [file, path, title, about] of ROUTES) {
 
   let html = template
     .replace(/<title>[^<]*<\/title>/, () => `<title>${esc(title)}</title>`)
-    .replace(/(<meta name="description" content=")[^"]*(")/, (_, a, b) => a + esc(description) + b)
-    .replace(/(<meta property="og:title" content=")[^"]*(")/, (_, a, b) => a + esc(title) + b)
-    .replace(/(<meta property="og:description" content=")[^"]*(")/, (_, a, b) => a + esc(description) + b)
     .replace(/(<meta property="og:url" content=")[^"]*(")/, (_, a, b) => `${a}${SITE}${path}${b}`)
     .replace(/<noscript>[\s\S]*?<\/noscript>/, "")
     .replace('<div id="root"></div>', () => `<div id="root"><div class="static-copy">${siteNav}${body}</div></div>`)
