@@ -7,7 +7,7 @@ import {
 } from "three/tsl";
 import { Builder, breathe } from "./build.js";
 import { bakeRough } from "./noise.js";
-import { Smoke } from "./smoke.js";
+import { Valley } from "./valley.js";
 import { wander } from "./nebula.js";
 import { FULL, Particles } from "./particles.js";
 import { Glow, film, target } from "./post.js";
@@ -33,7 +33,7 @@ function sceneUniforms() {
   return {
     eye: v3(), right: v3(), up: v3(), ahead: v3(), eyeWas: v3(), rightWas: v3(), upWas: v3(), aheadWas: v3(),
     fast: n(), slow: n(), time: n(), wind: n(), coil: n(), fastWas: n(), slowWas: n(), timeWas: n(), windWas: n(), coilWas: n(),
-    bloom: n(0.06), flash: n(-9), dust: n(1), light: n(), still: n(),
+    bloom: n(0.06), flash: n(-9), dust: n(1), light: n(), still: n(), woods: n(),
     screen: v2(), pixel: n(0.001), plane: v2(), dot: n(1), fine: n(0.35), focus: n(50), aperture: n(0), widest: n(30), longest: n(90),
     share: n(1), hush: n(0.06), gap: n(0), grain: n(1), toss: v2(), looks: uniform(2, "int"), exposure: n(1), hair: n(0.05), bar: n(90), room: n(110), calm: n(),
     threads: n(4), pitch: n(2.6), beside: n(0.8), wide: n(5), tiny: n(1), largest: n(1e3),
@@ -83,8 +83,8 @@ export class LivingScene {
       const on = screenUV.mul(vec2(2, -2)).add(vec2(-1, 1)), way = u.ahead.add(u.right.mul(on.x)).add(u.up.mul(on.y)).toVar();
       return u.eye.xy.sub(way.xy.mul(u.eye.z.div(way.z)));
     });
-    this.smoke = await new Smoke().init(make);
-    this.particles.scene.add(this.smoke.mesh);
+    this.valley = new Valley().init(this.canvas.clientWidth / this.canvas.clientHeight);
+    this.particles.scene.add(this.valley.mesh);
     await make.drawing(this.particles.scene, this.particles.camera, this.main);
 
     this.glow = new Glow(this.main.texture);
@@ -104,6 +104,7 @@ export class LivingScene {
       const shown = seen.toVar();
       // The flash. It ends on the white of the paper, which is softer than that of the screen.
       If(u.flash.greaterThan(-9), () => { shown.assign(max(seen, mix(seen, mix(float(0.945), float(1), u.light.mul(u.still)), flashAt(behind(), pixel.div(u.dot), u, seen, specks)))); });
+      const plain = shown.toVar();
       // Light mode is the same picture as a negative: the same light, printed dark on paper. While ink
       // runs over the page it is the plain negative instead, because that is what the ink makes of the dark one.
       If(u.light.greaterThan(0), () => {
@@ -115,7 +116,10 @@ export class LivingScene {
       const h = specks.sample(pixel.add(u.toss).mul(1 / 256)).level(0);
       const speck = h.x.add(h.y).sub(1).toVar();
       shown.addAssign(speck.mul(shown.mul(shown.oneMinus()).mul(4).mul(0.032).add(0.005)).mul(u.grain));
-      return vec4(vec3(shown), 1);
+      // The woods have a cold green in the dark, and by day they are blue and green in the mist.
+      const tint = vec3(plain).mul(mix(vec3(-0.27, 0, 0.045), vec3(-0.07, 0, 0.012), smoothstep(0, 0.7, plain))).mul(smoothstep(1, 0.6, plain));
+      const day = vec3(-0.34, 0.02, 0.1).mul(max(float(0.945).sub(shown), 0));
+      return vec4(vec3(shown).add(mix(tint, mix(tint.negate(), day, u.still), u.light).mul(u.woods)), 1);
     })();
     this.finalQuad = new QuadMesh(final);
     await make.drawing(this.finalQuad, this.finalQuad.camera);
@@ -136,7 +140,7 @@ export class LivingScene {
     this.main.setSize(w, h);
     this.glow.setSize(w, h);
     u.screen.value.set(w, h);
-    this.smoke.resize(w, h, this.count > 200000 ? 0.6 : 0.25);
+    this.valley.resize(w, h, ...(this.count > 200000 ? [4, 0.13] : [1.6, 0.06]));
     u.bar.value = (100 * h) / height;
   }
 
@@ -152,7 +156,7 @@ export class LivingScene {
   }
 
   // How much of the light of the flash is there, from 0 to 1. x and y are pixels from the middle.
-  flashBehind(x, y) { return flashThere(this.smoke.brightness((2 * x) / this.width, (-2 * y) / this.height), this); }
+  flashBehind(x, y) { return flashThere(this.valley.brightness((2 * x) / this.width, (-2 * y) / this.height), this); }
 
   // How long one picture at p takes, in milliseconds.
   async cost(p) {
@@ -229,6 +233,7 @@ export class LivingScene {
     pointer.fx.step(pointer.x, dt);
     pointer.fy.step(pointer.y, dt);
     if (this.moves) this.time += step;
+    this.hue = Math.max(0, Math.min(1, (this.hue ?? 1) + (this.wet ? -step / 0.25 : step / 1.4))); // no colour while there is ink on the page
     this.u.still.value = Math.max(0, Math.min(1, this.u.still.value + (this.wet ? -step : step) / 1.2));
     this.state(last, step);
   }
@@ -260,9 +265,9 @@ export class LivingScene {
     const was = shotAt(before(p, last.p), aspect);
     u.wind.value = shot.wind; u.windWas.value = was.wind; u.coil.value = shot.coil; u.coilWas.value = was.coil;
     u.flash.value = shot.flash; u.dust.value = this.dust ? 1 : 0;
-    // The smoke is far away and hardly follows the camera.
+    // The nearest trees follow the camera a little, the mountains hardly at all.
     const turned = sway(t), [x, y] = wander(t);
-    this.smoke.show(this.dust ? 0 : 1, t, [x - turned.yaw * DEG * 0.2, y + turned.tilt * DEG * 0.2]);
+    u.woods.value = this.valley.show(this.dust ? 0 : 1, t, [x * 0.2 + turned.yaw * DEG * 0.1, y * 0.2 - turned.tilt * DEG * 0.08], u.light.value * ease(0, 1, u.still.value), this.posed ? 0 : dt) * (this.posed ? 1 : this.hue ?? 1);
     u.focus.value = shot.distance;
     u.calm.value = 0.62 * (1 - ease(0.45, 0.85, p));
     const close = ease(0.42, 0.8, wound(p)); // in the spiral the strokes lie close together, and fewer and shorter ones will do
@@ -285,7 +290,7 @@ export class LivingScene {
   draw() {
     const { renderer, particles } = this;
     particles.mesh.visible = this.dust;
-    if (this.dust) renderer.compute(particles.program); else this.smoke.render(renderer, this.posed);
+    if (this.dust) renderer.compute(particles.program); else this.valley.render(this.posed);
     renderer.setRenderTarget(this.main);
     renderer.clear();
     renderer.render(particles.scene, particles.camera);
@@ -312,7 +317,7 @@ export class LivingScene {
   dispose() {
     const { renderer } = this, { device, gl } = renderer.backend;
     renderer.onDeviceLost = () => {};
-    this.smoke?.end();
+    this.valley?.end();
     renderer.dispose();
     device?.destroy();
     gl?.getExtension("WEBGL_lose_context")?.loseContext();
