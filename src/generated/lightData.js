@@ -51,6 +51,21 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
+    "hash": "d6dd236",
+    "date": "2026-12-31T14:42:44+05:00",
+    "message": "feat: a misty valley of spruces behind the directory, instead of the smoke"
+  },
+  {
+    "hash": "25c996e",
+    "date": "2026-12-31T13:30:23+05:00",
+    "message": "deploy: the new logo, smoke, an even spiral and the docs with line numbers"
+  },
+  {
+    "hash": "541cfa7",
+    "date": "2026-12-31T13:30:07+05:00",
+    "message": "fix: the title of the main page is doaor"
+  },
+  {
     "hash": "69f7db5",
     "date": "2026-12-31T13:27:25+05:00",
     "message": "feat: the new logo, one line that winds up"
@@ -94,20 +109,5 @@ export const SITE_COMMITS = [
     "hash": "fc3f897",
     "date": "2026-12-30T20:38:57+05:00",
     "message": "games: only Raptor stays on the site"
-  },
-  {
-    "hash": "71fc2b6",
-    "date": "2026-12-27T09:00:58+05:00",
-    "message": "deploy: the scroll of the main page as one light, with its new styles"
-  },
-  {
-    "hash": "3bdaefa",
-    "date": "2026-12-27T08:57:43+05:00",
-    "message": "Merge branch 'main' into two-versions"
-  },
-  {
-    "hash": "9d6cb8c",
-    "date": "2026-12-27T08:52:43+05:00",
-    "message": "Merge branch 'nebula-flight'"
   }
 ];

@@ -768,10 +768,13 @@ URL: https://doaor.com/history
 
 Every published change to this site, dated in UTC. Each one leads to its exact code on GitHub.
 
-913 changes since September 2024
+916 changes since September 2024
 
 ### December 2026
 
+- [31 A misty valley of spruces behind the directory, instead of the smoke New d6dd236](https://github.com/arubbinali/arubbinali.github.io/commit/d6dd236)
+- [31 The new logo, smoke, an even spiral and the docs with line numbers Published 25c996e](https://github.com/arubbinali/arubbinali.github.io/commit/25c996e)
+- [31 The title of the main page is doaor Fix 541cfa7](https://github.com/arubbinali/arubbinali.github.io/commit/541cfa7)
 - [31 The new logo, one line that winds up New 69f7db5](https://github.com/arubbinali/arubbinali.github.io/commit/69f7db5)
 - [31 A link shows only the logo and doaor New 6458186](https://github.com/arubbinali/arubbinali.github.io/commit/6458186)
 - [31 Smoke behind the directory, and the spiral turns faster little by little New 8ea0b94](https://github.com/arubbinali/arubbinali.github.io/commit/8ea0b94)
