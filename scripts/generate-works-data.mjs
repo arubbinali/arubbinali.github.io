@@ -29,6 +29,9 @@ while ((match = pattern.exec(source))) {
   snippets.push({ id: `code-${snippets.length + 1}`, title, section: (ids.at(-1)?.[1] || "documentation").replace(/-/g, " "), language, code });
 }
 
+// The old page shows only the first lines of the school website. Here is all of it, from the site itself.
+for (const snippet of snippets.filter((one) => one.section === "school docs")) snippet.code = (await readFile(resolve(root, "old", "for site", "move", snippet.title), "utf8")).replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").trimEnd();
+
 // The scripts of the Discord project lie in files of their own.
 const scripts = resolve(root, "src", "works", "source", "dank-memer");
 for (const title of ["dank_app.py", "dank_bot.py", "dashboard.html", "lottery_sim_webapp.py", "fight_sim_webapp.py"]) {

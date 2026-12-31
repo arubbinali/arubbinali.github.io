@@ -147,12 +147,12 @@ html[data-print="paper"] .app-picture > .is-light { opacity: 1; }
 .code-bar > span + span { color: var(--ink-dim); padding-right: 10px; }
 .code-copy svg { height: 15px; width: 15px; }
 .code-pane { height: min(68svh, 680px); overflow: auto; overscroll-behavior: contain; scrollbar-color: rgb(244 245 248 / .28) transparent; scrollbar-width: thin; }
-.is-docs:is(#school-docs) .code-pane { height: auto; }
 .page .code-pane:focus-visible { outline-offset: -3px; }
 .code-inner { min-width: max-content; padding: 16px 0 22px; }
-.works-virtual-code { color: #cbccd0; font: 400 .84rem/1.62 "Cascadia Code", "SF Mono", Consolas, Menlo, monospace; margin: 0; padding: 0 20px; tab-size: 4; white-space: pre; }
+.works-virtual-code { color: #cbccd0; font: 400 .84rem/1.62 "Cascadia Code", "SF Mono", Consolas, Menlo, monospace; margin: 0; padding: 0 20px 0 0; tab-size: 4; white-space: pre; }
 .works-virtual-code code { font: inherit; }
 .works-code-line { display: block; white-space: pre; }
+.works-code-line::before { background: #080809; box-sizing: content-box; color: #85878f; content: attr(data-line); display: inline-block; left: 0; margin-right: 6px; padding: 0 14px 0 18px; position: sticky; text-align: right; user-select: none; width: calc(var(--digits, 2) * 1ch); }
 .tok-keyword, .tok-tag { color: #fff; font-weight: 600; }
 .tok-string { color: color-mix(in srgb, var(--accent) 62%, #f4f5f8); }
 .tok-number, .tok-entity { color: color-mix(in srgb, var(--accent) 24%, #f4f5f8); }
@@ -233,6 +233,7 @@ html[data-print="paper"] .app-picture > .is-light { opacity: 1; }
   .file > summary > span + span { justify-self: end; }
   .file > summary > i { grid-area: sign; }
   .code { border-radius: 10px; }
-  .works-virtual-code { font-size: .76rem; padding: 0 14px; }
+  .works-virtual-code { font-size: .76rem; padding-right: 14px; }
+  .works-code-line::before { margin-right: 2px; padding: 0 10px 0 12px; }
   .works-list span { grid-column: 1; }
 }

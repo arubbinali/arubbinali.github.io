@@ -54,7 +54,7 @@ export const DOC_GROUPS = [
     { id:"2026", name:"December 2026" },
     { id:"2023", name:"November 2023", note:"MathLab GUI.py · 2,334 source lines", source:REPOS.mathlab.older },
   ] },
-  { id:"school-docs", icon:"project", eyebrow:"Web project", title:"Enhanced School Website", note:"HTML, CSS, and JavaScript · 3,270 source lines", project:"/works/projects.html#school" },
+  { id:"school-docs", icon:"project", eyebrow:"Web project", title:"Enhanced School Website", note:"HTML, CSS, and JavaScript · 3,380 source lines", project:"/works/projects.html#school" },
   { id:"discord-docs", icon:"python", eyebrow:"Python · Discord", title:"Discord bot scripts & simulators", note:"Dank Memer · five files, 4,371 source lines", source:REPOS.discord.url, project:"/works/projects.html#discord" },
   { id:"pcap-docs", icon:"certification", eyebrow:"Certification notes", title:"PCAP", note:"Associate Python notes · 6,257 source lines", source:"https://github.com/arubbinali/docs/blob/main/Python%20Institute/PCAP/PCAP.py", project:"/works/certifications.html#pcap" },
   { id:"pcep-docs", icon:"certification", eyebrow:"Certification notes", title:"PCEP", note:"Entry-level Python notes · 1,541 source lines", source:"https://github.com/arubbinali/docs/blob/main/Python%20Institute/PCEP/PCEP.py", project:"/works/certifications.html#pcep" },

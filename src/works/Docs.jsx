@@ -1,4 +1,4 @@
-import React, { memo, useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import Lenis from "lenis";
 import { FiCheck, FiCopy } from "react-icons/fi";
 import AnimatedDetails, { DetailsRevealed } from "../components/AnimatedDetails";
@@ -65,8 +65,6 @@ function openings(code, language) {
 
 const highlightedLine = (open) => (line, language, index) => read(line, language, open[index]).pieces.map(([kind, text], i) => kind ? <span className={`tok-${kind}`} key={i}>{text}</span> : text);
 
-const Short = memo(function Short({ code, language }) { const show = highlightedLine(openings(code, language)); return code.split(/\r?\n/).map((line, i) => <span className="works-code-line" key={i}>{show(line, language, i)}{"\n"}</span>); });
-
 function Copy({ code }) {
   const [done, setDone] = useState(false), later = useRef(0);
   useEffect(() => () => window.clearTimeout(later.current), []);
@@ -87,23 +85,23 @@ function useCode({ code, url }, wanted) {
 }
 
 // Rendered once before the height of the opening is measured, and then kept.
-function Code({ item: file, preview }) {
+function Code({ item: file }) {
   const pane = useRef(null), revealed = useContext(DetailsRevealed);
   const [code, failed] = useCode(file, revealed), item = useMemo(() => ({ ...file, code }), [file, code]);
-  const show = useMemo(() => (revealed && !preview && item.code !== null ? highlightedLine(openings(item.code, item.language)) : null), [revealed, preview, item]);
+  const show = useMemo(() => (revealed && item.code !== null ? highlightedLine(openings(item.code, item.language)) : null), [revealed, item]);
   useEffect(() => {
-    if (preview || !revealed || !show || !pane.current) return undefined;
+    if (!revealed || !show || !pane.current) return undefined;
     const wheel = new Lenis({ wrapper: pane.current, content: pane.current.querySelector(".code-inner"), duration: 1.2, easing: (t) => Math.min(1, 1.001 - 2 ** (-10 * t)), smoothWheel: true });
     let frame;
     const step = (time) => { wheel.raf(time); frame = window.requestAnimationFrame(step); };
     frame = window.requestAnimationFrame(step);
     return () => { window.cancelAnimationFrame(frame); wheel.destroy(); };
-  }, [preview, revealed, show]);
+  }, [revealed, show]);
   return <div className="code">
-    {revealed && <div className="code-bar"><span>{item.title}</span>{preview ? <span>The first lines only</span> : item.code !== null && <Copy code={item.code} />}</div>}
-    <div ref={pane} className="code-pane" data-lenis-prevent={preview ? undefined : "true"} tabIndex="0" role="region" aria-label={`The code of ${item.title}`}>
+    {revealed && <div className="code-bar"><span>{item.title}</span>{item.code !== null && <Copy code={item.code} />}</div>}
+    <div ref={pane} className="code-pane" data-lenis-prevent="true" tabIndex="0" role="region" aria-label={`The code of ${item.title}`}>
       {revealed && item.code === null && <p className="code-wait" role="status">{failed ? "This file could not be loaded. It is on GitHub too." : "Loading"}</p>}
-      {revealed && item.code !== null && <div className="code-inner">{preview ? <pre className="works-virtual-code"><code><Short code={item.code} language={item.language} /></code></pre> : <VirtualCode code={item.code} language={item.language} paneRef={pane} renderLine={show} />}</div>}
+      {revealed && item.code !== null && <div className="code-inner"><VirtualCode code={item.code} language={item.language} paneRef={pane} renderLine={show} /></div>}
     </div>
   </div>;
 }
@@ -114,7 +112,7 @@ const SHORT = { "mysql-docs": "Query Visualizer", "inheritance-docs": "Inheritan
 const TREE = CHAPTERS.map(([id, name, groups]) => ({ id, name, children: groups.map((group) => ({ id: group.id, name: SHORT[group.id], children: group.versions?.map((one) => ({ id: `${group.id}-${one.id}`, name: one.name })) })) }));
 const TITLES = { "pcap-docs": "PCAP notes", "pcep-docs": "PCEP notes" };
 
-const Files = ({ list, preview }) => <div className="files" data-rise="">{list.map((item) => <AnimatedDetails className="file" key={item.title} summary={<><strong>{item.title}</strong><span>{NAMES[item.language] || item.language}</span><span>{preview ? "Preview" : `${(item.lines || item.code.split("\n").length).toLocaleString("en")} lines`}</span><i aria-hidden="true" /></>}><Code item={item} preview={preview} /></AnimatedDetails>)}</div>;
+const Files = ({ list }) => <div className="files" data-rise="">{list.map((item) => <AnimatedDetails className="file" key={item.title} summary={<><strong>{item.title}</strong><span>{NAMES[item.language] || item.language}</span><span>{`${(item.lines || item.code.split("\n").length).toLocaleString("en")} lines`}</span><i aria-hidden="true" /></>}><Code item={item} /></AnimatedDetails>)}</div>;
 
 // The files of a project, and where else they are. `version` is one of several.
 function Source({ group, version = {} }) {
@@ -122,7 +120,7 @@ function Source({ group, version = {} }) {
   const files = newest ? APP_FILES[group.app] : WORKS_CODE_SNIPPETS.filter((item) => item.section === group.id.replace(/-/g, " ")), project = `${group.project}${version.id ? `-${version.id}` : ""}`;
   return <>
     <p className="part-line" data-rise="">{note.replace(" · ", ", ")}{newest && ". This is the code that runs on this site. What the three apps share is with it on GitHub."}</p>
-    {newest ? LANGUAGES.map(([id, name]) => <section className="files-group" key={id}><h4 data-rise="">{name}</h4><Files list={files.filter((item) => item.language === id)} /></section>) : <Files list={files} preview={group.id === "school-docs"} />}
+    {newest ? LANGUAGES.map(([id, name]) => <section className="files-group" key={id}><h4 data-rise="">{name}</h4><Files list={files.filter((item) => item.language === id)} /></section>) : <Files list={files} />}
     <div className="pills" data-rise="">{source && <Pill href={source}>GitHub source</Pill>}<Pill href={project}>{project.includes("projects") ? "View the project" : "View the certification"}</Pill></div>
   </>;
 }

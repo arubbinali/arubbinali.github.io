@@ -104,7 +104,7 @@ const PROJECTS = [
     stage: <SchoolSite />,
     text: <><p>I officially presented my <A to="https://pisjes.edu.sa/">school</A>'s enhanced variant of its existing website to the school's <A to="https://www.linkedin.com/in/adnannasir/">principal and web developer</A>. The project was approved on 16 November 2024.</p>
       <p>The complete main page is right here, so it can be explored directly and compared with the school's website as it appeared on that date.</p></>,
-    facts: [["Made with", "HTML, CSS, JavaScript"], ["Time", TIME.school], ["Source", "3,270 lines"]],
+    facts: [["Made with", "HTML, CSS, JavaScript"], ["Time", TIME.school], ["Source", "3,380 lines"]],
     lists: [["What is new", ["Dark mode", "Interactive navigation, buttons, and footer", "Modern widget shadows and visual system", "Smoother transitions and fluid animations", "Color variants and enhanced typography"]]],
     links: <><Pill href={SCHOOL}>See the website</Pill><Pill href="https://web.archive.org/web/20241116012342/https://pisjes.edu.sa/">The original on that day</Pill><Pill href="/works/docs.html#school-docs">Docs</Pill></>,
   },
