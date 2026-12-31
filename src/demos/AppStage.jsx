@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import { FiDownload, FiMaximize2, FiPlay, FiRotateCw, FiX } from "react-icons/fi";
+import { DOWNLOADS } from "../data/repos.mjs";
 import { glideTo } from "../smoothScroll";
 import useFit from "./useFit";
 
@@ -54,5 +55,6 @@ export default function AppStage({ app, name, alt, picture }) {
 
 // The newest version is always at this address. `size` in MB.
 export function AppDownload({ repo, size }) {
+  if (!DOWNLOADS) return null;
   return <a className="pill" href={`${repo.url}/releases/latest/download/${repo.file}`}><FiDownload aria-hidden="true" />Download for Windows ({size} MB)</a>;
 }

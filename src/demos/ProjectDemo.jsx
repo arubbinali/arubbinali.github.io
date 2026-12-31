@@ -3,6 +3,7 @@ import { FiDownload, FiPlay, FiX } from "react-icons/fi";
 import Film from "./Film";
 import FILMS from "./films";
 import { whenStill } from "../components/still";
+import { DOWNLOADS } from "../data/repos.mjs";
 import { glideTo } from "../smoothScroll";
 import "./demos.css";
 
@@ -35,7 +36,7 @@ const releaseAssets = () => (releaseRequest ??= askForReleases());
 
 export function DesktopDownload({ file }) {
   const [asset, setAsset] = useState(null);
-  useEffect(() => { let live = true; releaseAssets().then((assets) => { if (live) setAsset(assets.find((item) => item.name === file) || null); }); return () => { live = false; }; }, [file]);
+  useEffect(() => { if (!DOWNLOADS) return undefined; let live = true; releaseAssets().then((assets) => { if (live) setAsset(assets.find((item) => item.name === file) || null); }); return () => { live = false; }; }, [file]);
   if (!asset) return null;
   return <a className="pill" href={asset.url}><FiDownload aria-hidden="true" />Download for Windows ({Math.round(asset.size / 1048576)} MB)</a>;
 }
