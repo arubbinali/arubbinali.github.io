@@ -3,9 +3,9 @@
   "name": "doaor",
   "icons": [
     {
-      "src": "logo.png",
+      "src": "logo.png?v=2",
       "type": "image/png",
-      "sizes": "any"
+      "sizes": "512x512"
     }
   ],
   "start_url": "/",
