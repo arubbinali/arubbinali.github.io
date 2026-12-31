@@ -17,16 +17,14 @@ export const PLACES = [
   { href: "/about", name: "About this space", where: "This site", text: "Who made it, Discord, GitHub, LinkedIn" },
   { href: "/stats", name: "Stats", where: "This site", text: "Views and visits" },
   { href: "/history", name: "Commit history", where: "This site", text: "Every published change on GitHub" },
-  { href: "/games/", name: "Games", where: "This site", text: "Little games that run in your browser" },
+  { href: "/simulator/", name: "Simulator", where: "This site", text: "Fly an F-22 in your browser", also: "game games flight plane jet" },
+  { href: "/simulator/fly/", name: "Raptor", where: "Simulator", text: "The flight simulator itself, alone or online", also: "game games f-22 fly play" },
   ...lockedPlaces().map(({ route, name, line }) => ({ href: route, name, where: "This site", text: line, locked: true })),
 ];
 
 // What a search offers before anybody has typed something.
-export const FIRST = ["/works/projects.html", "/works/docs.html", "/works/certifications.html", "/works/learningsources.html", "/games/", "/about", "/stats", "/history"]
+export const FIRST = ["/works/projects.html", "/works/docs.html", "/works/certifications.html", "/works/learningsources.html", "/simulator/", "/about", "/stats", "/history"]
   .map((href) => PLACES.find((place) => place.href === href)).filter(Boolean);
-
-// `games` is what /games/games.json holds.
-export const gamePlaces = (games = []) => games.filter((game) => game.ready).map((game) => ({ href: `/games/${game.id}/`, name: game.name, where: "Games", text: game.line }));
 
 // The name itself first, then names that begin with it, then all others, and last what has every one of the words somewhere.
 export function findPlaces(words, places = PLACES) {

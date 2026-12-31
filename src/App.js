@@ -46,7 +46,7 @@ function SitePageTransition() {
 
       const destination = new URL(anchor.href, window.location.href);
       if (destination.origin !== window.location.origin) return;
-      if (/^\/(old|games|demos)(\/|$)/.test(destination.pathname)) return; // pages of their own
+      if (/^\/(old|games|simulator|demos)(\/|$)/.test(destination.pathname)) return; // pages of their own
 
       const current = new URL(window.location.href);
       const sameDocument = destination.pathname === current.pathname && destination.search === current.search;

@@ -144,13 +144,8 @@ export const COMMANDS = [
   { name: "docs", group: "site", line: "source code and notes", run({ out, state }) {
     list(out, DOC_GROUPS.map((one) => ({ label: one.title, meta: one.note, run: `open ${pageAt(state.map, `/works/docs.html#${one.id}`).path}`, route: `/works/docs.html#${one.id}`, ...(one.source && { link: { text: "GitHub", href: one.source } }) })));
   } },
-  { name: "games", also: ["play"], group: "site", takes: "game", usage: "games | play <game>", example: "games", line: "little games that run in the browser", run({ out, state, args }) {
-    const games = seek(state.map, "", "games"), one = args.length ? seek(state.map, "games", args.join(" ")) : null;
-    if (args.length && one?.parent !== games) { lost(out, state, args.join(" "), "play"); return; }
-    if (one) { open(out, state, one, ""); return; }
-    if (!games.children.length) { open(out, state, games, ""); return; }
-    list(out, games.children.map((node) => ({ label: node.name, meta: node.line, run: `play ${node.id}`, route: node.route })));
-  } },
+  { name: "simulator", also: ["games"], group: "site", line: "the flight simulator, with a film of it", run({ out, state }) { open(out, state, seek(state.map, "", "simulator"), ""); } },
+  { name: "fly", also: ["play"], group: "site", line: "straight into the F-22", run({ out, state }) { open(out, state, seek(state.map, "", "simulator/raptor"), ""); } },
   { name: "skills", group: "site", line: "languages, frameworks and tools", run({ out }) { PROFILE.skills.forEach(([label, text]) => out.entries.push(row(label, text))); } },
   { name: "sources", also: ["learning"], group: "site", line: "the tools and places behind it all", run({ out }) {
     LEARNING_GROUPS.forEach(({ title, items }) => out.entries.push({ kind: "flow", title, segments: items.map(([text, href]) => ({ text, href })) }));
@@ -172,7 +167,7 @@ export const COMMANDS = [
     hint(out, "All of it: ", "open history");
   } },
 
-  { name: "open", also: ["start", "go"], group: "move", takes: "place", needs: true, usage: "open <page>", example: "open mathlab", line: "open a page, a project or a game", run({ out, state, text, raw }) {
+  { name: "open", also: ["start", "go"], group: "move", takes: "place", needs: true, usage: "open <page>", example: "open mathlab", line: "open a page or a project", run({ out, state, text, raw }) {
     const [page, words] = text.split("?"), node = seek(state.map, state.path, page); // /light/signs?find=word leads to that word
     if (node) open(out, state, words ? { ...node, route: `${node.route}?${words}` } : node, raw); else lost(out, state, text, "open");
   } },
@@ -360,7 +355,7 @@ function one(state, text, options) {
   }
   const args = words(text), name = (args.shift() || "").toLowerCase(), command = findCommand(name);
   // "go to the docs", "time in tokyo": the small words do not matter.
-  if (["place", "folder", "game", "city"].includes(command?.takes)) while (args.length > 1 && SMALL.test(args[0])) args.shift();
+  if (["place", "folder", "city"].includes(command?.takes)) while (args.length > 1 && SMALL.test(args[0])) args.shift();
   const rest = args.join(" ");
   if (command && !(name === "=" && !rest)) {
     if (command.needs && !rest) usage(out, command.name);
@@ -412,7 +407,7 @@ export function runLine(state, raw, options = {}) {
 // What a new tab says: where one can go from here.
 export function welcome(state) {
   const out = { entries: [], patch: {}, effects: [] }, map = state.map || mapOf();
-  const pages = ["works/projects", "works/docs", "works/certifications", "works/learning", "games", "about", "stats", "light"].map((path) => at(map, path)).filter((node) => node.path);
+  const pages = ["works/projects", "works/docs", "works/certifications", "works/learning", "simulator", "about", "stats", "light"].map((path) => at(map, path)).filter((node) => node.path);
   list(out, pages.map((node) => ({ label: node.name, meta: node.line, run: `open ${node.path}`, route: node.route, locked: isShut(node, state) })));
   return { entries: out.entries, picks: out.patch.picks };
 }

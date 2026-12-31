@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Raptor, a flight simulator in the browser</title>
+<meta name="description" content="Fly an F-22 over a chain of islands, in your browser: storms, night landings and dogfights, alone or online in lobbies of up to 15.">
+<link rel="canonical" href="https://doaor.com/simulator/"><meta property="og:title" content="Raptor, a flight simulator in the browser"><meta property="og:description" content="Fly an F-22 over a chain of islands: storms, night landings and dogfights, alone or online."><meta property="og:image" content="https://doaor.com/simulator/cover.jpg"><meta property="og:url" content="https://doaor.com/simulator/"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/logo.png">
+<style>
+@font-face{font-family:Montserrat;font-weight:500;src:url(fonts/montserrat-latin-500-normal.woff2)}
+@font-face{font-family:Montserrat;font-weight:600;src:url(fonts/montserrat-latin-600-normal.woff2)}
+@font-face{font-family:Montserrat;font-weight:700;src:url(fonts/montserrat-latin-700-normal.woff2)}
+:root{--c:#22e6d0;--bg:#05070a;--ink:#f6f6f6;--dim:#aab6bc}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;background:var(--bg);color:var(--ink);font:500 14px/1.55 Montserrat,sans-serif;overflow-x:hidden}
+#art{position:fixed;inset:0;overflow:hidden}
+#art img,#art video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:66% 50%}
+#art video{opacity:0;transition:opacity .6s}#art video.on{opacity:1}
+#art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,6,10,.84),rgba(3,6,10,.46) 36%,transparent 62%)}
+main{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:72px clamp(24px,6vw,96px)}
+.col{width:min(430px,100%)}
+.kind{font-weight:600;color:var(--c);margin:0 0 10px}
+h1{font-size:clamp(46px,7vw,86px);font-weight:700;letter-spacing:-.045em;line-height:.95;margin:0 0 14px}
+p{color:#d3dce0;margin:0 0 28px;max-width:37ch;text-wrap:pretty}
+.go{display:flex;justify-content:space-between;align-items:baseline;gap:20px;padding:15px 0;border-block:1px solid rgba(255,255,255,.18);color:var(--ink);text-decoration:none;font-size:25px;font-weight:700;letter-spacing:-.02em;transition:color .2s,padding .25s}
+.go small{font-size:12px;font-weight:500;letter-spacing:0;color:#c3cdd2;text-align:right}
+.go:hover,.go:focus-visible{color:var(--c);padding-left:10px}
+.note{color:#ff9a3c;font-weight:600;margin:22px 0 0}
+.home,#hold{position:absolute;z-index:1;color:#d3dce0;font:600 13px/1 Montserrat,sans-serif;text-decoration:none;background:none;border:0;padding:12px 0;cursor:pointer;transition:color .2s}
+.home{top:22px;left:clamp(24px,6vw,96px)}
+#hold{position:fixed;right:clamp(20px,3vw,44px);bottom:20px;padding:12px 14px;border-radius:8px;background:rgba(5,7,10,.5)}#hold[hidden]{display:none}
+.home:hover,#hold:hover{color:var(--c)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--c);outline-offset:3px}
+@media(max-width:700px){#art::after{background:linear-gradient(0deg,rgba(3,6,10,.94) 34%,rgba(3,6,10,.25) 78%,rgba(3,6,10,.45))}main{align-items:flex-end;padding-bottom:76px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body><div id="art" aria-hidden="true"><img src="cover.jpg" alt="" fetchpriority="high"></div>
+<main><a class="home" href="/">doaor</a><div class="col"><div class="kind">Flight simulator</div><h1>RAPTOR</h1><p>An F-22 over a chain of islands. Storms, night landings and dogfights, alone or online in lobbies of up to 15.</p><a class="go" id="fly" href="fly/">Fly <small>Free, nothing to install</small></a><p class="note">yes this is vibe coded and is still under development :)</p></div></main>
+<button id="hold" type="button" hidden>Pause film</button>
+<script>
+(async()=>{
+  // the cover shows at once, the film fades in over it. Whoever wants less motion or data keeps the cover
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData)return;
+  const small=Math.min(innerWidth,innerHeight)*devicePixelRatio<900||/(^|-)[23]g$/.test(navigator.connection?.effectiveType||'');
+  // the newer film is smaller, but only good where the computer has a part for it
+  const easy=async()=>{try{const i=await navigator.mediaCapabilities.decodingInfo({type:'file',video:{contentType:'video/mp4; codecs="av01.0.09M.08"',width:1920,height:1080,bitrate:3.7e6,framerate:60}});return i.supported&&i.smooth&&i.powerEfficient;}catch{return false;}};
+  const v=document.createElement('video'),b=document.querySelector('#hold');let held=false;
+  v.muted=v.loop=v.playsInline=true;v.preload='auto';v.src=small?'film-720.mp4':await easy()?'film-1080-av1.mp4':'film-1080.mp4';
+  v.onplaying=()=>{v.classList.add('on');b.hidden=false;};document.querySelector('#art').append(v);
+  const play=()=>v.play().catch(()=>{});play();
+  b.onclick=()=>{held=!held;held?v.pause():play();b.textContent=held?'Play film':'Pause film';};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)v.pause();else if(!held)play();});
+})();
+</script></body></html>

@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { FiSearch } from "react-icons/fi";
-import { FIRST, PLACES, findPlaces, gamePlaces } from "../data/find.mjs";
-import { useGames } from "../data/games";
+import { FIRST, findPlaces } from "../data/find.mjs";
 import Lock from "../locks/Lock";
 import { useLocks } from "../locks/locks";
 import { onSectionLink } from "../smoothScroll";
@@ -16,16 +15,16 @@ export default function SiteSearch({ light = false }) {
   const [open, setOpen] = useState(false), [words, setWords] = useState(""), unlocked = useLocks().open;
   const all = useRef(null), field = useRef(null), icon = useRef(null);
   const [leaves, setLeaves] = useState(null); // what was found, while it fades away
-  const wanted = words.trim().toLowerCase(), [library, setLibrary] = useState(null), games = useGames(open);
+  const wanted = words.trim().toLowerCase(), [library, setLibrary] = useState(null);
   useEffect(() => {
     if (open && unlocked) import("../light/library").then(setLibrary).catch(() => {});
   }, [open, unlocked]);
   const found = useMemo(() => {
     if (!wanted) return FIRST;
     const passages = library?.findInLibrary(wanted) || [];
-    const places = findPlaces(wanted, [...PLACES, ...gamePlaces(games)]);
+    const places = findPlaces(wanted);
     return (light ? [...passages, ...places] : [...places, ...passages]).slice(0, 9);
-  }, [wanted, library, light, games]);
+  }, [wanted, library, light]);
 
   // At once, so that the field has the focus within the tap: only then phones show their keyboard.
   const unroll = () => { flushSync(() => { setOpen(true); setLeaves(null); }); field.current?.focus({ preventScroll: true }); };

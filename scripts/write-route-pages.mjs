@@ -100,6 +100,9 @@ for (const [file, path, title, about] of ROUTES) {
   await writeFile(target, html);
 }
 
+// Not a part of the app: it comes from the game's own folder, already finished.
+open.push(["simulator/index.html", "/simulator/", "Simulator | doaor", "Raptor, a flight simulator in the browser: an F-22 over a chain of islands, alone or online."]);
+
 const summary = open.map(([, path, title, description]) => `- [${path === "/" ? "Home" : title.split(" | ")[0]}](${SITE}${path}): ${description}`).join("\n");
 await writeFile(join(build, "llms.txt"), `# doaor: ${PROFILE.name}\n\n> ${PROFILE.headline}. ${PROFILE.bio.join(" ")}\n\nThe text of every page in one file: ${SITE}/llms-full.txt\n\n## Pages\n\n${summary}\n\n## Elsewhere\n\n${PROFILE.contact.filter(([, , href]) => href).map(([label, value, href]) => `- [${label}](${href}): ${value}`).join("\n")}\n${Object.values(REPOS).map(({ title, url }) => `- [Source code: ${title}](${url})`).join("\n")}\n`);
 await writeFile(join(build, "llms-full.txt"), `${full.join("\n\n---\n\n")}\n`);

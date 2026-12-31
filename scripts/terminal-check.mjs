@@ -1,9 +1,8 @@
 // Tries every command of the terminal in both window styles, follows everything one can click on
 // in its output, and fails on anything that does not work.
 // Usage: npm run terminal:check  (node scripts/terminal-check.mjs)
-import { readFileSync } from "node:fs";
 import { LOCKED, isLocked, lockOf } from "../src/data/locks.mjs";
-import { PLACES, findPlaces, gamePlaces } from "../src/data/find.mjs";
+import { PLACES, findPlaces } from "../src/data/find.mjs";
 import { CERTIFICATIONS, DOC_GROUPS, LEARNING_GROUPS, PROJECT_ENTRIES } from "../src/data/works.mjs";
 import { calc, isSum, shown } from "../src/terminal/calc.mjs";
 import {
@@ -12,12 +11,11 @@ import {
 } from "../src/terminal/engine.mjs";
 import { ghostFor, lit, suggestFor } from "../src/terminal/suggest.mjs";
 
-const games = JSON.parse(readFileSync(new URL("../public/games/games.json", import.meta.url), "utf8"));
-const map = mapOf(games), pages = everything(map), ROUTES = new Set([map, ...pages].map((node) => node.route));
+const map = mapOf(), pages = everything(map), ROUTES = new Set([map, ...pages].map((node) => node.route));
 const NOW = new Date(2026, 11, 25, 21, 30);
 const CHANGES = [["edf1c1f", "2026-12-25T07:19", "deploy: something new"], ["cffbf93", "2026-12-24T06:57", "docs: a word about it"], ["116fb1c", "2026-12-23T06:42", "feat: more"]];
 const ENV = { site: "doaor.com", built: "React 19", system: "Windows", browser: "Chrome 143", screen: "1440 x 900", uptime: "42s" };
-const places = [...PLACES, ...gamePlaces(games)];
+const places = PLACES;
 
 const results = [];
 const record = (ok, label, detail = "") => results.push({ ok: Boolean(ok), label, detail });
@@ -95,7 +93,7 @@ for (const theme of ["windows", "mac"]) {
   record(effect(run(theme, "unlock", shut), "ask") && !effect(run(theme, "unlock"), "ask"), `${theme}: unlock`);
   record(effect(run(theme, "lock"), "lock") && !effect(run(theme, "lock", shut), "lock"), `${theme}: lock`);
   record(run(theme, "lock", { path: "light" }).patch.path === "", `${theme}: lock leaves a locked folder`);
-  for (const line of ["help", "ls", "tree", "projects", "certs", "docs", "games", "bio", "contact", "find light", "find notes"]) {
+  for (const line of ["help", "ls", "tree", "projects", "certs", "docs", "simulator", "fly", "bio", "contact", "find light", "find notes"]) {
     const out = run(theme, line, shut);
     record(!isError(out), `${theme}: ${line} while locked`);
     follow(theme, `${line} (locked)`, out, shut);
@@ -103,7 +101,7 @@ for (const theme of ["windows", "mac"]) {
   }
 
   // 4. A number answers the last list.
-  for (const line of ["projects", "certs", "docs", "games", "ls", "find python", "history"]) {
+  for (const line of ["projects", "certs", "docs", "ls", "find python", "history"]) {
     const out = run(theme, line), { picks } = out.patch;
     record(picks?.length === out.entries.filter((entry) => entry.n).length, `${theme}: ${line} can be answered with a number`);
     picks.forEach((pick, i) => record(JSON.stringify(run(theme, String(i + 1), { picks })) === JSON.stringify({ ...run(theme, pick, { picks }), ran: String(i + 1) }), `${theme}: ${i + 1} after ${line}`));
@@ -158,7 +156,7 @@ for (const theme of ["windows", "mac"]) {
 
 // 9. While somebody types: every suggestion is a line that works, and says what it does.
 const state = { ...base, theme: "windows", history: [] };
-for (const line of ["p", "pro", "c", "l", "o", "s", "g", "w", "ma", "open ", "open m", "open works/", "open works/docs/p", "cd ", "cd w", "cat s", "ls ", "play ", "theme ", "mode ", "help ", "help c", "time ", "time to", "cal ", "visits ", "echo a && pro", "size "]) {
+for (const line of ["p", "pro", "c", "l", "o", "s", "g", "w", "ma", "open ", "open m", "open works/", "open works/docs/p", "cd ", "cd w", "cat s", "ls ", "theme ", "mode ", "help ", "help c", "time ", "time to", "cal ", "visits ", "echo a && pro", "size "]) {
   const all = suggestFor(state, line);
   record(all.length, `something is suggested for "${line}"`);
   record(all.length <= 6 && new Set(all.map((one) => one.insert)).size === all.length, `no more than six for "${line}", each once`);

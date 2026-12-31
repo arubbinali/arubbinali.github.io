@@ -768,10 +768,13 @@ URL: https://doaor.com/history
 
 Every published change to this site, dated in UTC. Each one leads to its exact code on GitHub.
 
-903 changes since September 2024
+906 changes since September 2024
 
 ### December 2026
 
+- [30 Games: the big Raptor upgrade (not live yet) 8a77781](https://github.com/arubbinali/arubbinali.github.io/commit/8a77781)
+- [30 Games: only Raptor stays on the site fc3f897](https://github.com/arubbinali/arubbinali.github.io/commit/fc3f897)
+- [27 The scroll of the main page as one light, with its new styles Published 71fc2b6](https://github.com/arubbinali/arubbinali.github.io/commit/71fc2b6)
 - [27 The apps no longer take the host's own script for a lost file Published 60066e4](https://github.com/arubbinali/arubbinali.github.io/commit/60066e4)
 - [27 Only an app's own files count as lost, not what the host adds to a page Fix 42ea6bd](https://github.com/arubbinali/arubbinali.github.io/commit/42ea6bd)
 - [27 Prototype: no more woven pattern on steep dark flanks d756b07](https://github.com/arubbinali/arubbinali.github.io/commit/d756b07)

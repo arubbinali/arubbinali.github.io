@@ -1,15 +1,12 @@
-import React, { memo, useEffect, useMemo, useRef, useState } from "react";
-import { useGames } from "../data/games";
+import React, { memo, useEffect, useRef, useState } from "react";
 import { placesOf } from "../data/places.mjs";
 import Lock from "../locks/Lock";
 import { useLocks } from "../locks/locks";
 import SiteTree from "./SiteTree";
 import "./directory.css";
 
-export function usePlaces() {
-  const games = useGames();
-  return useMemo(() => placesOf(games), [games]);
-}
+const PLACES = placesOf();
+export const usePlaces = () => PLACES;
 
 // Every page as a plain link, in groups, like folders. The name of a project leads to its newest
 // version, and below it are all of them.
@@ -20,7 +17,7 @@ function PlaceList({ places, at, onAt, open }) {
     ["My works", page("works"), by((place) => place.parent === "works" && !child(place.id).length)],
     ["Projects", page("projects"), child("projects")],
     ["Certifications", page("certifications"), child("certifications")],
-    ["Games", page("games"), child("games")],
+    ["Simulator", page("simulator"), child("simulator")],
     ["This site", null, by((place) => ["about", "stats", "history"].includes(place.id))],
     [open ? "Unlocked" : "Locked", null, by((place) => place.locked)],
   ];

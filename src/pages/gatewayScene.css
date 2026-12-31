@@ -61,8 +61,8 @@ html[data-ground="paper"] .gateway-page .living-scene[data-failed] { filter: inv
 .gateway-page :is(.mg-cta a, .scene-hint, .directory-toggle):is(:hover, :focus-visible) { --fill: var(--key-lit); color: var(--key-lit-ink); }
 .gateway-page :is(.mg-cta a, .directory-toggle) { box-shadow: 0 0 22px transparent; }
 .gateway-page :is(.mg-cta a, .directory-toggle):is(:hover, :focus-visible) { box-shadow: 0 0 22px var(--key-glow); }
-.gateway-page .mg-cta .mg-cta-games { --fill: #ff9a3c; color: #050607; }
-.gateway-page .mg-cta .mg-cta-games:is(:hover, :focus-visible) { --fill: #ffb469; box-shadow: 0 0 22px rgb(255 154 60 / .3); }
+.gateway-page .mg-cta .mg-cta-fly { --fill: #ff9a3c; color: #050607; }
+.gateway-page .mg-cta .mg-cta-fly:is(:hover, :focus-visible) { --fill: #ffb469; box-shadow: 0 0 22px rgb(255 154 60 / .3); }
 .mg-mode button, .gateway-stats-toggle { transition: color .35s ease, text-shadow .6s ease; }
 /* While the picture turns, the letters turn quickly. The soft edge around them would be blurred
    anew for every picture, so it turns at once, when they are halfway: that way they always
@@ -155,10 +155,10 @@ html[data-ground="paper"]:not(:has(.gateway-page)) :is(.mg-terminal, .mg-term-do
 /* While the ink is wet the colours are washed out: under it they would come out as something
    else. They are back when it is dry. */
 html[data-inked] :is(.gateway-page, .gateway-page [data-tone]) { --glow-on: var(--glow-off); --key-glow: transparent; --key-lit: var(--key); --key-lit-ink: var(--key-ink); --primary-accent: rgb(var(--tone-rgb)); --tone-accent: rgb(var(--tone-rgb)); }
-html[data-inked] .gateway-page .mg-cta .mg-cta-games { --fill: var(--key); box-shadow: 0 0 22px transparent; color: var(--key-ink); }
+html[data-inked] .gateway-page .mg-cta .mg-cta-fly { --fill: var(--key); box-shadow: 0 0 22px transparent; color: var(--key-ink); }
 html[data-inked] .gateway-page .primary-menu.primary-menu { --sm-accent: rgb(var(--tone-rgb)) !important; }
 html[data-inked] .mg-mode-indicator { background: var(--tone-ink) !important; }
-.mg-dock-cta .mg-cta-games, .mg-mode-indicator { transition-duration: .45s; }
+.mg-dock-cta .mg-cta-fly, .mg-mode-indicator { transition-duration: .45s; }
 :is(.mg-terminal, .mg-term-dock, .tm-finder) { filter: invert(0) hue-rotate(0deg) brightness(1) grayscale(0); }
 html[data-inked] :is(.mg-terminal, .mg-term-dock, .tm-finder) { filter: invert(0) hue-rotate(0deg) brightness(1) grayscale(1); }
 html[data-ground="paper"][data-inked]:has(.gateway-page) :is(.mg-terminal, .mg-term-dock, .tm-finder) { filter: invert(1) hue-rotate(180deg) brightness(.945) grayscale(1); }

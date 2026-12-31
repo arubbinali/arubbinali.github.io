@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FiAward, FiCode, FiFolder, FiHelpCircle, FiMail, FiMonitor, FiSearch, FiSidebar } from "react-icons/fi";
 import { useLocation, useNavigate } from "react-router-dom";
-import { PLACES, findPlaces, gamePlaces } from "../data/find.mjs";
-import { useGames } from "../data/games";
+import { PLACES, findPlaces } from "../data/find.mjs";
 import { CHANGES, MONTHS } from "../generated/history";
 import Lock from "../locks/Lock";
 import { lockAgain, openWith, tryWord, useLocks } from "../locks/locks";
@@ -34,13 +33,12 @@ const next = () => (count += 1);
 
 // The terminal of the site: on the main page, and as a window over every other one.
 export default function GatewayTerminal({ onExit, onNavigate, onMinimizedChange, restoreCount = 0, active: on = true }) {
-  const navigate = useNavigate(), here = useLocation().pathname, { open: unlocked } = useLocks(), light = useWish(), games = useGames(on);
+  const navigate = useNavigate(), here = useLocation().pathname, { open: unlocked } = useLocks(), light = useWish();
   const [library, setLibrary] = useState(null); // the texts of Light, once they may be read
   useEffect(() => { if (on && unlocked) import("../light/library").then(setLibrary).catch(() => {}); }, [on, unlocked]);
   const texts = unlocked && library ? library.ENTRIES : null;
-  const map = useMemo(() => mapOf(games, texts?.map(({ id, title, description }) => ({ id, name: title, line: description, route: `/light/${id}` }))), [games, texts]);
-  const places = useMemo(() => [...PLACES, ...gamePlaces(games)], [games]);
-  const find = useCallback((words) => [...findPlaces(words, places), ...(texts ? library.findInLibrary(words) : [])], [places, texts, library]);
+  const map = useMemo(() => mapOf(texts?.map(({ id, title, description }) => ({ id, name: title, line: description, route: `/light/${id}` }))), [texts]);
+  const find = useCallback((words) => [...findPlaces(words), ...(texts ? library.findInLibrary(words) : [])], [texts, library]);
   const read = useCallback((id) => {
     const entry = texts?.find((one) => one.id === id), text = entry && library.textOf(entry, library.READERS[0]);
     if (!text) return null;
@@ -68,7 +66,7 @@ export default function GatewayTerminal({ onExit, onNavigate, onMinimizedChange,
   const add = (id, block) => change(id, (one) => ({ blocks: [...one.blocks.slice(-119), { id: next(), entries: [], ...block }] }));
 
   const goTo = (route) => {
-    if (/^\/(games|old)(\/|$)/.test(route)) { window.location.assign(route); return; } // these are not part of the app
+    if (/^\/(simulator|games|old)(\/|$)/.test(route)) { window.location.assign(route); return; } // these are not part of the app
     if (onNavigate) onNavigate(route); else navigate(route, { state: { skipIntro: true } });
   };
   const wear = (value) => { setStyle(value === "auto" ? ownStyle() : value); remember("theme", value === "auto" ? null : value); };

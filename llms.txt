@@ -16,6 +16,7 @@ The text of every page in one file: https://doaor.com/llms-full.txt
 - [About](https://doaor.com/about): About doaor and Arub bin Ali.
 - [Stats](https://doaor.com/stats): A live record of visits and page activity on doaor.
 - [History](https://doaor.com/history): The commit history behind doaor.
+- [Simulator](https://doaor.com/simulator/): Raptor, a flight simulator in the browser: an F-22 over a chain of islands, alone or online.
 
 ## Elsewhere
 

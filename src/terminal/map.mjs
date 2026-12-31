@@ -7,8 +7,8 @@ import { LIGHT_PAGES } from "./site.mjs";
 // How a name is compared: "My works", "my-works" and "myworks" are the same.
 export const plain = (text) => String(text || "").toLowerCase().replace(/\.html$/, "").replace(/[^\p{L}\p{N}]+/gu, "");
 
-// `games` is what /games/games.json holds, `texts` what is in Light.
-export function mapOf(games = [], texts = LIGHT_PAGES) {
+// `texts` is what is in Light.
+export function mapOf(texts = LIGHT_PAGES) {
   const map = { id: "", name: "doaor.com", line: "The main page.", route: "/", path: "", parent: null, children: [], also: [] };
   const known = new Map([["", map]]);
   const add = (parent, { id, name, short, line, route, locked, also = [] }) => {
@@ -16,10 +16,10 @@ export function mapOf(games = [], texts = LIGHT_PAGES) {
     parent.children.push(node);
     return node;
   };
-  for (const place of placesOf(games)) {
-    const short = { learningsources: ["learning", ["learningsources", "sources"]] }[place.id];
+  for (const place of placesOf()) {
+    const short = { learningsources: ["learning", ["learningsources", "sources"]], simulator: ["simulator", ["games", "game", "flight simulator"]] }[place.id];
     const name = place.parent === "certifications" ? CERTIFICATIONS.find((one) => one.id === place.id).title : place.name;
-    known.set(place.id, add(known.get(place.parent || ""), { ...place, name, id: short ? short[0] : place.version || place.id.replace(/^game-/, ""), also: short ? short[1] : [place.brief || place.name] }));
+    known.set(place.id, add(known.get(place.parent || ""), { ...place, name, id: short ? short[0] : place.version || place.id, also: short ? short[1] : [place.brief || place.name] }));
   }
   const page = WORKS_PAGES.find(({ key }) => key === "about");
   add(known.get("works"), { id: page.key, name: page.title, line: page.summary, route: `/works/${page.id}` });
