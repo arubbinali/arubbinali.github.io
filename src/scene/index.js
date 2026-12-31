@@ -7,7 +7,7 @@ import {
 } from "three/tsl";
 import { Builder, breathe } from "./build.js";
 import { bakeRough } from "./noise.js";
-import { Cosmos } from "./cosmos.js";
+import { Smoke } from "./smoke.js";
 import { wander } from "./nebula.js";
 import { FULL, Particles } from "./particles.js";
 import { Glow, film, target } from "./post.js";
@@ -83,9 +83,8 @@ export class LivingScene {
       const on = screenUV.mul(vec2(2, -2)).add(vec2(-1, 1)), way = u.ahead.add(u.right.mul(on.x)).add(u.up.mul(on.y)).toVar();
       return u.eye.xy.sub(way.xy.mul(u.eye.z.div(way.z)));
     });
-    this.cosmos = new Cosmos();
-    this.particles.scene.add(this.cosmos.clouds, this.cosmos.stars);
-    this.cosmos.load(renderer);
+    this.smoke = await new Smoke().init(make);
+    this.particles.scene.add(this.smoke.mesh);
     await make.drawing(this.particles.scene, this.particles.camera, this.main);
 
     this.glow = new Glow(this.main.texture);
@@ -137,7 +136,7 @@ export class LivingScene {
     this.main.setSize(w, h);
     this.glow.setSize(w, h);
     u.screen.value.set(w, h);
-    this.cosmos.resize(renderer, w, h);
+    this.smoke.resize(w, h, this.count > 200000 ? 0.6 : 0.25);
     u.bar.value = (100 * h) / height;
   }
 
@@ -153,7 +152,7 @@ export class LivingScene {
   }
 
   // How much of the light of the flash is there, from 0 to 1. x and y are pixels from the middle.
-  flashBehind(x, y) { return flashThere(this.cosmos.brightness((2 * x) / this.width, (-2 * y) / this.height), this); }
+  flashBehind(x, y) { return flashThere(this.smoke.brightness((2 * x) / this.width, (-2 * y) / this.height), this); }
 
   // How long one picture at p takes, in milliseconds.
   async cost(p) {
@@ -220,6 +219,7 @@ export class LivingScene {
 
   // Everything that changes from frame to frame.
   update(dt) {
+    this.posed = false;
     const { pointer } = this, last = { p: this.camera.value, fast: this.fast.value, slow: this.slow.value };
     // The flash is never hurried, however fast somebody scrolls, and least of all the dark after it. So
     // it stays soft, and going back and forth cannot make it flicker.
@@ -260,12 +260,12 @@ export class LivingScene {
     const was = shotAt(before(p, last.p), aspect);
     u.wind.value = shot.wind; u.windWas.value = was.wind; u.coil.value = shot.coil; u.coilWas.value = was.coil;
     u.flash.value = shot.flash; u.dust.value = this.dust ? 1 : 0;
-    // The nebula is far away and hardly follows the camera.
-    const turned = sway(t), [x, y, near] = wander(t);
-    this.cosmos.show(this.dust ? 0 : 1, t, [x - turned.yaw * DEG * 0.2, y + turned.tilt * DEG * 0.2, near - 0.09 * (1 - shot.near)]);
+    // The smoke is far away and hardly follows the camera.
+    const turned = sway(t), [x, y] = wander(t);
+    this.smoke.show(this.dust ? 0 : 1, t, [x - turned.yaw * DEG * 0.2, y + turned.tilt * DEG * 0.2]);
     u.focus.value = shot.distance;
     u.calm.value = 0.62 * (1 - ease(0.45, 0.85, p));
-    const close = ease(0.42, 0.8, p); // in the spiral the strokes lie close together, and fewer and shorter ones will do
+    const close = ease(0.42, 0.8, wound(p)); // in the spiral the strokes lie close together, and fewer and shorter ones will do
     u.hair.value = this.hair[0] + (this.hair[1] - this.hair[0]) * close;
     // On a tall screen the forms are smaller and the grains are not, so each gives less light.
     // And many faint points look darker than a few bright ones with the same light.
@@ -285,7 +285,7 @@ export class LivingScene {
   draw() {
     const { renderer, particles } = this;
     particles.mesh.visible = this.dust;
-    if (this.dust) renderer.compute(particles.program);
+    if (this.dust) renderer.compute(particles.program); else this.smoke.render(renderer, this.posed);
     renderer.setRenderTarget(this.main);
     renderer.clear();
     renderer.render(particles.scene, particles.camera);
@@ -299,6 +299,7 @@ export class LivingScene {
 
   pose({ p = 0, time = 40, pointer = [0, 0] }) {
     this.goal = this.at = p;
+    this.posed = true;
     for (const f of [this.camera, this.fast, this.slow]) f.jump(p);
     this.pointer.x = pointer[0]; this.pointer.y = pointer[1];
     this.pointer.fx.jump(pointer[0]); this.pointer.fy.jump(pointer[1]);
@@ -311,7 +312,7 @@ export class LivingScene {
   dispose() {
     const { renderer } = this, { device, gl } = renderer.backend;
     renderer.onDeviceLost = () => {};
-    this.cosmos?.end();
+    this.smoke?.end();
     renderer.dispose();
     device?.destroy();
     gl?.getExtension("WEBGL_lose_context")?.loseContext();

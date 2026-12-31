@@ -18,7 +18,7 @@ winds up into the spiral. One unit of scroll (`p` in `timeline.js`) is about one
 | 1 – 1.42 | The line shines. Its light reaches farther and farther, everywhere at once, until no dark is left between its turns. |
 | 1.42 | There is only light (`WHITE`). In it, unseen, the clouds take the place of the dust, and the words of the directory come, as white as it is. |
 | 1.42 – 1.92 | The light goes down. It leaves the sky first and stays longest on what is bright, the clouds, and the words can be read as it goes. |
-| 1.92 | The directory: only the nebula is left behind the list of pages. |
+| 1.92 | The directory: only the smoke is left behind the list of pages. |
 
 The whole flash is one number, `flash`: how strong the light is. It goes up and it goes down, and
 `flashAt` in `paper.js` says what that looks like at each point of the picture. It is never hurried:
@@ -37,7 +37,8 @@ The page always opens on the dust, also after a reload and on the way back from 
 | `particles.js` | Where each grain is at a given scroll position and time. |
 | `paper.js`, `post.js` | The light of the flash, and the paper of light mode. Glow and film curve. |
 | `nebula.js` | How the nebula moves, and where the stars are: for the scene and for all other pages. |
-| `cosmos.js` | The nebula in the scene. The flash only asks how bright it is. |
+| `smoke.js` | The smoke behind the directory: a volume lit from the upper right, a few steps per picture laid over the ones before. |
+| `cosmos.js` | The nebula as it was in the scene until 2026-12-31. Not in use: `smoke.js` took its place. |
 | `noise.js`, `random.js` | Textures drawn once at the start, and random numbers. |
 | `quality.js` | How much the device can do. |
 | `build.js` | Builds the shaders in the background, so the page stays free. |
@@ -84,7 +85,7 @@ they are, and turns them to ink while the light is behind them, and back (`data-
 
 ## The picture
 
-compute → grains, nebula and stars, added up as light → glow → film curve, flash, grain. Everything is grey;
+compute → grains or smoke, added up as light → glow → film curve, flash, grain. Everything is grey;
 the one accent colour, the site's teal, belongs to the page and what is pointed at on it.
 
 ## Quality

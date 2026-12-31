@@ -170,11 +170,12 @@ export class Stage {
     let drawn = 0;
     const live = (now, gap, dt) => {
       const { scene } = this, { dust } = scene;
-      // Behind the directory there are only clouds, which every device can do.
+      // Behind the directory there is only the smoke, which sees to its own pace.
       // And while ink runs over the page there is more to draw than the scene, for three seconds.
       if (scene.wet) pace.count(30);
       const next = resting(now) || !dust || scene.wet ? null : pace.frame(gap, interval * pace.steps);
       if (next) use(next);
+      if (!resting(now) && !scene.wet) scene.smoke.pace(gap, interval * pace.steps);
       scene.goal = this.scrolled();
       scene.pointer.x = this.pointer.x;
       scene.pointer.y = this.pointer.y;
