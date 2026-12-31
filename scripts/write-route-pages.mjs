@@ -18,7 +18,7 @@ const build = process.env.BUILD_PATH ? resolve(process.env.BUILD_PATH) : join(ro
 const SITE = "https://doaor.com";
 
 const ROUTES = [
-  ["index.html", "/", "doaor | Arub bin Ali", "The portfolio of Arub bin Ali, a Software Engineering student at Monash University Malaysia. Projects, docs, certifications and software."],
+  ["index.html", "/", "doaor", "The portfolio of Arub bin Ali, a Software Engineering student at Monash University Malaysia. Projects, docs, certifications and software."],
   ["works/index.html", "/works/", "My Works | doaor", "Projects, docs, certifications and learning sources by Arub bin Ali."],
   ["works/projects.html", "/works/projects.html", "Projects | doaor", "Software projects by Arub bin Ali: a MySQL query visualizer, Python apps, a school website revamp, Discord bot scripts and more."],
   ["works/docs.html", "/works/docs.html", "Docs | doaor", "Source code and technical documentation for Arub bin Ali's projects and certifications."],
