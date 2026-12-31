@@ -105,17 +105,27 @@ export class HeadingOfDust {
   }
 
   // From all over the screen, or out of the dust of another word. On its way it is drawn on the air.
-  // That does not move with the page, so as soon as somebody scrolls it goes on in its own place.
+  // When somebody scrolls meanwhile, it hurries and goes along with the heading. It may not go on in its
+  // own canvas before it stands: that is small, and would cut off all the dust still on its way.
   // `landed` runs once it is there.
   fly(wide, high, landed) { this.onAir((at) => this.word.gather([wide, high], at), landed); }
   follow(other, from, wide, high, landed) { this.onAir((at) => this.word.follow(other, at, [from[0] - at[0], from[1] - at[1]], [wide, high]), landed); }
   onAir(go, landed) {
-    const home = () => this.home();
+    const from = this.own ? 0 : window.scrollY;
+    let along = 0;
+    const lead = () => {
+      if (!this.landed || !this.word) return;
+      const { left, top } = this.node.getBoundingClientRect();
+      this.word.ask("move", [left, top]);
+      along = window.requestAnimationFrame(lead);
+    };
+    // A page that has just been left is still scrolled back to its top. Nobody scrolled then.
+    const scrolled = () => { if (along || !this.landed || Math.abs(window.scrollY - from) < 4) return; this.word?.ask("hurry", 2.8); lead(); };
     this.begun = true; this.landed = landed;
     this.word.show(false);
     go(placeOf(this.node));
-    window.addEventListener("scroll", home, { once: true, passive: true });
-    this.off.push(() => window.removeEventListener("scroll", home));
+    window.addEventListener("scroll", scrolled, { passive: true });
+    this.off.push(() => { window.removeEventListener("scroll", scrolled); window.cancelAnimationFrame(along); });
   }
   home() { this.word?.ask("land"); }
   // It is drawn in both places by now. A few pictures later the browser has both of them, and the

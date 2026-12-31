@@ -88,7 +88,7 @@ export class Press {
   // drawn in both places until the page has turned from the one to the other.
   move(id, at) { const word = this.words.get(id); if (word?.at) { word.at = at; this.stir(word); } }
   land(id) { const word = this.words.get(id); if (word?.at && word.canvas && !word.both) { word.both = true; this.stir(word); this.tell("near", id); } }
-  home(id) { const word = this.words.get(id); if (word?.at) { word.at = null; word.both = false; this.stir(word); } }
+  home(id) { const word = this.words.get(id); if (word?.at) { word.at = null; word.both = false; word.rate = 1; this.stir(word); } }
   hurry(id, rate) { const word = this.words.get(id); if (word) word.rate = rate; }
   shrink(id, small) { const word = this.words.get(id); if (word) { word.small = small; this.stir(word); } }
   point(id, at) { const word = this.words.get(id); if (word && (word.flock.pointer || at)) { word.flock.pointer = at; this.stir(word); } }
