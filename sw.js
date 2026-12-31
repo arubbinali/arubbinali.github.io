@@ -1,6 +1,6 @@
 // Keeps the site opening offline. Pages always come from the network first;
 // only fingerprinted build files, which never change, are served from cache.
-const CACHE = "doaor-v6";
+const CACHE = "doaor-v7";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(["/", "/manifest.json", "/logo.png"])).then(() => self.skipWaiting()));

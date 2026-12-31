@@ -1,6 +1,13 @@
 // Generated from the git history. Do not edit by hand.
-export const MONTHS = [["2024-09",93],["2024-10",56],["2024-11",123],["2024-12",233],["2025-01",39],["2025-02",6],["2025-03",13],["2025-04",56],["2025-05",1],["2025-06",0],["2025-07",1],["2025-08",2],["2025-09",1],["2025-10",0],["2025-11",1],["2025-12",0],["2026-01",0],["2026-02",3],["2026-03",16],["2026-04",4],["2026-05",0],["2026-06",0],["2026-07",0],["2026-08",38],["2026-09",21],["2026-10",1],["2026-11",7],["2026-12",191]];
+export const MONTHS = [["2024-09",93],["2024-10",56],["2024-11",123],["2024-12",233],["2025-01",39],["2025-02",6],["2025-03",13],["2025-04",56],["2025-05",1],["2025-06",0],["2025-07",1],["2025-08",2],["2025-09",1],["2025-10",0],["2025-11",1],["2025-12",0],["2026-01",0],["2026-02",3],["2026-03",16],["2026-04",4],["2026-05",0],["2026-06",0],["2026-07",0],["2026-08",38],["2026-09",21],["2026-10",1],["2026-11",7],["2026-12",198]];
 export const CHANGES = [
+  ["69f7db5","2026-12-31T08:27","feat: the new logo, one line that winds up"],
+  ["6458186","2026-12-31T08:22","feat: a link shows only the logo and doaor"],
+  ["8ea0b94","2026-12-31T08:22","feat: smoke behind the directory, and the spiral turns faster little by little"],
+  ["0a052e1","2026-12-31T08:22","fix: the dust of the word is never cut off on its way in"],
+  ["92cf7d3","2026-12-31T08:22","fix: View my works opens the works page"],
+  ["237e518","2026-12-31T07:43","fix: the code in the docs scrolls to its end, has line numbers, and the school website is there in full"],
+  ["6fea4f6","2026-12-31T07:01","deploy: Raptor as the simulator, with a new film, one address and one button"],
   ["8a77781","2026-12-30T23:13","games: the big Raptor upgrade (not live yet)"],
   ["fc3f897","2026-12-30T15:38","games: only Raptor stays on the site"],
   ["71fc2b6","2026-12-27T04:00","deploy: the scroll of the main page as one light, with its new styles"],

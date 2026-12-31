@@ -1,12 +1,11 @@
 {
   "short_name": "doaor",
-  "name": "doaor | Arub bin Ali",
-  "description": "The portfolio of Arub bin Ali, Software Engineering student at Monash University Malaysia.",
+  "name": "doaor",
   "icons": [
     {
-      "src": "logo.png",
+      "src": "logo.png?v=2",
       "type": "image/png",
-      "sizes": "any"
+      "sizes": "512x512"
     }
   ],
   "start_url": "/",

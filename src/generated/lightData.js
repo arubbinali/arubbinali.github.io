@@ -51,6 +51,41 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
+    "hash": "69f7db5",
+    "date": "2026-12-31T13:27:25+05:00",
+    "message": "feat: the new logo, one line that winds up"
+  },
+  {
+    "hash": "6458186",
+    "date": "2026-12-31T13:22:31+05:00",
+    "message": "feat: a link shows only the logo and doaor"
+  },
+  {
+    "hash": "8ea0b94",
+    "date": "2026-12-31T13:22:31+05:00",
+    "message": "feat: smoke behind the directory, and the spiral turns faster little by little"
+  },
+  {
+    "hash": "0a052e1",
+    "date": "2026-12-31T13:22:30+05:00",
+    "message": "fix: the dust of the word is never cut off on its way in"
+  },
+  {
+    "hash": "92cf7d3",
+    "date": "2026-12-31T13:22:29+05:00",
+    "message": "fix: View my works opens the works page"
+  },
+  {
+    "hash": "237e518",
+    "date": "2026-12-31T12:43:45+05:00",
+    "message": "fix: the code in the docs scrolls to its end, has line numbers, and the school website is there in full"
+  },
+  {
+    "hash": "6fea4f6",
+    "date": "2026-12-31T12:01:07+05:00",
+    "message": "deploy: Raptor as the simulator, with a new film, one address and one button"
+  },
+  {
     "hash": "8a77781",
     "date": "2026-12-31T04:13:48+05:00",
     "message": "games: the big Raptor upgrade (not live yet)"
@@ -74,40 +109,5 @@ export const SITE_COMMITS = [
     "hash": "9d6cb8c",
     "date": "2026-12-27T08:52:43+05:00",
     "message": "Merge branch 'nebula-flight'"
-  },
-  {
-    "hash": "60066e4",
-    "date": "2026-12-27T08:52:41+05:00",
-    "message": "deploy: the apps no longer take the host's own script for a lost file"
-  },
-  {
-    "hash": "42ea6bd",
-    "date": "2026-12-27T06:11:50+05:00",
-    "message": "fix: only an app's own files count as lost, not what the host adds to a page"
-  },
-  {
-    "hash": "d756b07",
-    "date": "2026-12-27T06:08:05+05:00",
-    "message": "prototype: no more woven pattern on steep dark flanks"
-  },
-  {
-    "hash": "fc1e9fe",
-    "date": "2026-12-27T06:05:21+05:00",
-    "message": "deploy: the apps start over by themselves when a file gets lost on the way"
-  },
-  {
-    "hash": "e05631d",
-    "date": "2026-12-27T05:59:57+05:00",
-    "message": "feat: an app that gets lost on the way is asked for again, and otherwise says so"
-  },
-  {
-    "hash": "a923555",
-    "date": "2026-12-27T05:57:20+05:00",
-    "message": "prototype: the final measurements"
-  },
-  {
-    "hash": "39f0e99",
-    "date": "2026-12-27T05:48:50+05:00",
-    "message": "prototype: no more faint straight lines in the glow of lit edges"
   }
 ];

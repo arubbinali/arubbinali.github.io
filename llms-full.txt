@@ -1,4 +1,4 @@
-# doaor | Arub bin Ali
+# doaor
 
 URL: https://doaor.com/
 
@@ -264,7 +264,7 @@ Made with: HTML, CSS, JavaScript
 
 Time: 150+ hours over 2.5 months
 
-Source: 3,270 lines
+Source: 3,380 lines
 
 #### What is new
 
@@ -568,13 +568,13 @@ MathLab GUI.py Python 2,334 lines
 
 ### Enhanced School Website
 
-HTML, CSS, and JavaScript, 3,270 source lines
+HTML, CSS, and JavaScript, 3,380 source lines
 
-main.html HTML Preview
+main.html HTML 724 lines
 
-styles.css CSS Preview
+styles.css CSS 2,195 lines
 
-script.js JavaScript Preview
+script.js JavaScript 461 lines
 
 [View the project](https://doaor.com/works/projects.html#school)
 
@@ -768,10 +768,17 @@ URL: https://doaor.com/history
 
 Every published change to this site, dated in UTC. Each one leads to its exact code on GitHub.
 
-906 changes since September 2024
+913 changes since September 2024
 
 ### December 2026
 
+- [31 The new logo, one line that winds up New 69f7db5](https://github.com/arubbinali/arubbinali.github.io/commit/69f7db5)
+- [31 A link shows only the logo and doaor New 6458186](https://github.com/arubbinali/arubbinali.github.io/commit/6458186)
+- [31 Smoke behind the directory, and the spiral turns faster little by little New 8ea0b94](https://github.com/arubbinali/arubbinali.github.io/commit/8ea0b94)
+- [31 The dust of the word is never cut off on its way in Fix 0a052e1](https://github.com/arubbinali/arubbinali.github.io/commit/0a052e1)
+- [31 View my works opens the works page Fix 92cf7d3](https://github.com/arubbinali/arubbinali.github.io/commit/92cf7d3)
+- [31 The code in the docs scrolls to its end, has line numbers, and the school website is there in full Fix 237e518](https://github.com/arubbinali/arubbinali.github.io/commit/237e518)
+- [31 Raptor as the simulator, with a new film, one address and one button Published 6fea4f6](https://github.com/arubbinali/arubbinali.github.io/commit/6fea4f6)
 - [30 Games: the big Raptor upgrade (not live yet) 8a77781](https://github.com/arubbinali/arubbinali.github.io/commit/8a77781)
 - [30 Games: only Raptor stays on the site fc3f897](https://github.com/arubbinali/arubbinali.github.io/commit/fc3f897)
 - [27 The scroll of the main page as one light, with its new styles Published 71fc2b6](https://github.com/arubbinali/arubbinali.github.io/commit/71fc2b6)
