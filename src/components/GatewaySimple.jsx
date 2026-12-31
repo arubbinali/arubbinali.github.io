@@ -97,7 +97,7 @@ export default function GatewaySimple({ active = true, stage }) {
       <div className="mg-dock-cta" ref={cta}><nav className="mg-cta" aria-label="Start here">
         <a className="mg-cta-fly" href="/simulator/" tabIndex={active ? undefined : -1}>Simulator <FiArrowRight aria-hidden="true" className="mg-cta-icon" /></a>
         <Link to="/about" tabIndex={active ? undefined : -1}>About <FiArrowRight aria-hidden="true" className="mg-cta-icon" /></Link>
-        <Link to="/works/projects.html" tabIndex={active ? undefined : -1}>View my works <FiArrowRight aria-hidden="true" className="mg-cta-icon" /></Link>
+        <Link to="/works/" tabIndex={active ? undefined : -1}>View my works <FiArrowRight aria-hidden="true" className="mg-cta-icon" /></Link>
         <a href="https://github.com/arubbinali" target="_blank" rel="noreferrer" tabIndex={active ? undefined : -1}>GitHub <FiArrowUpRight aria-hidden="true" className="mg-cta-icon" /></a>
         <a href="https://www.linkedin.com/in/arubbinali/" target="_blank" rel="noreferrer" tabIndex={active ? undefined : -1}>LinkedIn <FiArrowUpRight aria-hidden="true" className="mg-cta-icon" /></a>
       </nav></div>
