@@ -19,7 +19,7 @@ export function mapOf(texts = LIGHT_PAGES) {
   for (const place of placesOf()) {
     const short = { learningsources: ["learning", ["learningsources", "sources"]], simulator: ["simulator", ["games", "game", "flight simulator"]] }[place.id];
     const name = place.parent === "certifications" ? CERTIFICATIONS.find((one) => one.id === place.id).title : place.name;
-    known.set(place.id, add(known.get(place.parent || ""), { ...place, name, id: short ? short[0] : place.version || place.id, also: short ? short[1] : [place.brief || place.name] }));
+    known.set(place.id, add(known.get(place.parent || ""), { ...place, name, id: short ? short[0] : place.version || place.course || place.id, also: short ? short[1] : [place.brief || place.name] }));
   }
   const page = WORKS_PAGES.find(({ key }) => key === "about");
   add(known.get("works"), { id: page.key, name: page.title, line: page.summary, route: `/works/${page.id}` });

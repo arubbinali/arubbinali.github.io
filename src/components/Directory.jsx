@@ -22,13 +22,14 @@ function PlaceList({ places, at, onAt, open }) {
     [open ? "Unlocked" : "Locked", null, by((place) => place.locked)],
   ];
   const watch = (id) => ({ onPointerEnter: () => onAt(id), onFocus: () => onAt(id), "data-at": id === at || undefined });
-  const versions = (place) => child(place.id).filter((one) => one.version);
+  const versions = (place) => child(place.id).filter((one) => one.version), courses = (place) => child(place.id).filter((one) => one.course);
   return <div className="place-list" data-pointed={at ? "" : undefined} onPointerLeave={() => onAt(null)} onBlur={() => onAt(null)}>
     {groups.filter(([, , list]) => list.length).map(([title, head, list]) => <section key={title}
-      data-here={at && (head?.id === at || list.some((place) => place.id === at || versions(place).some((one) => one.id === at))) ? "" : undefined}>
+      data-here={at && (head?.id === at || list.some((place) => place.id === at || child(place.id).some((one) => one.id === at))) ? "" : undefined}>
       <h3>{head ? <a href={head.route} {...watch(head.id)}>{title}</a> : title}</h3>
       <ul>{list.map((place) => <li key={place.id}><a href={place.route} {...watch(place.id)}>{place.name}{place.locked && <Lock open={open} label={open ? undefined : "locked"} />}</a>
-        {versions(place).length > 0 && <span className="place-versions">{versions(place).map((one) => <a key={one.id} href={one.route} aria-label={`${place.name}, ${one.name}`} {...watch(one.id)}>{one.brief}</a>)}</span>}</li>)}</ul>
+        {versions(place).length > 0 && <span className="place-versions">{versions(place).map((one) => <a key={one.id} href={one.route} aria-label={`${place.name}, ${one.name}`} {...watch(one.id)}>{one.brief}</a>)}</span>}
+        {courses(place).length > 0 && <span className="place-versions"><a href={place.route.replace(`#${place.id}`, `#${place.id}-courses`)} onPointerEnter={() => onAt(place.id)} onFocus={() => onAt(place.id)}>{courses(place).length} course certificates</a></span>}</li>)}</ul>
     </section>)}
   </div>;
 }

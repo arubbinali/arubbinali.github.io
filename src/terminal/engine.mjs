@@ -86,13 +86,16 @@ function open(out, state, node, again) {
 // What a page is about.
 function about(out, state, node) {
   const top = node.path.split("/"), project = PROFILE.projects.find((one) => one.id === node.id), entry = PROJECT_ENTRIES.find((one) => one.id.endsWith(`#${node.id}`));
-  const certificate = CERTIFICATIONS.find((one) => one.id === node.id), doc = DOC_GROUPS.find((one) => node.route.endsWith(`#${one.id}`)), kids = inside(node, state);
+  const certificate = CERTIFICATIONS.find((one) => one.id === node.id), course = top[1] === "certifications" && top[3] && CERTIFICATIONS.find((one) => one.id === top[2])?.courses?.find((one) => one.slug === node.id);
+  const doc = DOC_GROUPS.find((one) => node.route.endsWith(`#${one.id}`)), kids = inside(node, state);
   // One version of a project, or of its docs: works/projects/mysql/2024.
   const of = top[3] && node.parent, sources = of && DOC_GROUPS.find((one) => (top[1] === "docs" ? of.route.endsWith(`#${one.id}`) : one.project?.endsWith(`#${of.id}`)));
   const version = of && PROJECT_ENTRIES.find((one) => one.id.endsWith(`#${of.id}`))?.versions?.find((one) => one.id === node.id);
-  out.entries.push(say(of ? `${of.name}, ${node.name}` : node.name, "title"));
+  out.entries.push(say(of && !course ? `${of.name}, ${node.name}` : node.name, "title"));
   if (top[1] === "certifications" && certificate) {
     out.entries.push(say(certificate.body), row("Issued by", certificate.issuer), row("In", certificate.date), row("Proof", new URL(certificate.href).hostname.replace("www.", ""), { href: certificate.href }));
+  } else if (course) {
+    out.entries.push(row("Part of", of.name, { run: `open ${of.path}`, route: of.route }), row("In", course.date), row("Proof", new URL(course.href).hostname.replace("www.", ""), { href: course.href }));
   } else {
     if (node.line) out.entries.push(say(node.line));
     if (version) {
@@ -140,6 +143,7 @@ export const COMMANDS = [
   { name: "certs", also: ["certifications"], group: "site", line: "certifications, with the proof", run({ out }) {
     const at = (text) => new Date(`1 ${text}`).getTime();
     list(out, [...CERTIFICATIONS].sort((a, b) => at(b.date) - at(a.date)).map((one) => ({ label: one.title, meta: one.date, run: `open works/certifications/${one.id}`, route: `/works/certifications.html#${one.id}`, link: { text: "proof", href: one.href } })));
+    CERTIFICATIONS.filter((one) => one.courses).forEach((one) => hint(out, `${one.short} has ${one.courses.length} course certificates in it: `, `ls works/certifications/${one.id}`));
   } },
   { name: "docs", group: "site", line: "source code and notes", run({ out, state }) {
     list(out, DOC_GROUPS.map((one) => ({ label: one.title, meta: one.note, run: `open ${pageAt(state.map, `/works/docs.html#${one.id}`).path}`, route: `/works/docs.html#${one.id}`, ...(one.source && { link: { text: "GitHub", href: one.source } }) })));

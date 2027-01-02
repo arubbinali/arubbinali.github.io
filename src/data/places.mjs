@@ -26,9 +26,11 @@ export function placesOf() {
       ...(entry.versions || []).map((one) => ({ id: `${id}-${one.id}`, version: one.id, name: one.name, brief: one.short, line: one.summary, route: `/works/${entry.id}-${one.id}`, parent: id })),
     ];
   });
-  const certificates = [...CERTIFICATIONS].reverse().map((item) => ({
+  const certificates = [...CERTIFICATIONS].reverse().flatMap((item) => [{
     id: item.id, name: item.title.split(" – ")[0], short: item.short, line: shorten(item.body), route: `/works/certifications.html#${item.id}`, parent: "certifications",
-  }));
+  }, ...(item.courses || []).map((one) => ({
+    id: `${item.id}-${one.slug}`, course: one.slug, name: one.title, short: one.short, line: `A course of the ${item.title}, ${one.date}.`, route: `/works/certifications.html#${item.id}-${one.slug}`, parent: item.id,
+  }))]);
   return [
     { id: "works", name: "My works", line: "Projects, docs, certifications, and learning sources.", route: "/works/" },
     works("projects"), ...projects, works("certifications"), ...certificates, works("docs"), works("learningsources"),

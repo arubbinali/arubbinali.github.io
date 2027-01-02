@@ -11,12 +11,31 @@ export const WORKS_PAGES = [
   { id: "about.html", key: "about", title: "About", summary: "About the portfolio and the person behind it." },
 ];
 
+// The courses in the IBM program, in its order and with the names on the certificates. The picture of
+// each is src/assets/works/courses/<slug>.webp, and its place on the page is #ibm-<slug>.
+const verify = (code) => `https://www.coursera.org/account/accomplishments/verify/${code}`;
+const IBM_COURSES = [
+  { slug: "software-engineering", short: "Intro to software", title: "Introduction to Software Engineering", date: "September 2025", href: verify("4GVIMC29NSSD") },
+  { slug: "ai-foundations", short: "AI foundations", title: "AI Foundations: How Artificial Intelligence Works", date: "February 2026", href: verify("MFTG6XZFE8LD") },
+  { slug: "generative-ai", short: "Generative AI", title: "Generative AI Essentials: From Fundamentals to Real-World Applications", date: "November 2025", href: verify("CWFQRZDJMOP7") },
+  { slug: "prompt-engineering", short: "Prompt engineering", title: "Prompt Engineering for Generative AI: Build Better AI Prompts", date: "December 2025", href: verify("1GTMCP2I4GAX") },
+  { slug: "html-css-javascript", short: "HTML, CSS, JS", title: "Introduction to HTML, CSS, & JavaScript", date: "February 2026", href: verify("9V4CKNMEZGT5") },
+  { slug: "python", short: "Python for AI", title: "Python for Data Science & AI: Hands-On Development", date: "February 2026", href: verify("YOKH16H6PL50") },
+  { slug: "python-flask", short: "AI apps with Flask", title: "Build & Deploy AI Applications with Python & Flask", date: "February 2026", href: verify("JK7BJM80SXB5") },
+  { slug: "generative-ai-python", short: "Generative AI apps", title: "Building Generative AI-Powered Applications with Python", date: "January 2026", href: verify("OMMMXDDOYG35") },
+  { slug: "generative-ai-career", short: "AI for developers", title: "Generative AI: Elevate your Software Development Career", date: "February 2026", href: verify("2BA0EAXWY176") },
+  { slug: "interview-preparation", short: "Interview prep", title: "Software Developer Career Guide and Interview Preparation", date: "February 2026", href: verify("M9JVPDSPUMEX") },
+];
+
+// A certificate can have `courses` with certificates of their own.
 export const CERTIFICATIONS = [
-  { id: "ibm", short: "IBM AI Dev", title: "IBM AI Developer Professional Certificate", issuer: "IBM · Coursera", date: "February 2026", image: legacyAsset("img/ibm.png"), href: "https://www.coursera.org/account/accomplishments/specialization/certificate/KZ08H9YHRFNF", body: "A beginner-friendly, career-focused program covering artificial intelligence, generative AI, Python, Flask, IBM Watson services, hands-on labs, chatbots, and practical AI-powered applications." },
+  { id: "ibm", courses: IBM_COURSES, short: "IBM AI Dev", title: "IBM AI Developer Professional Certificate", issuer: "IBM · Coursera", date: "February 2026", image: legacyAsset("img/ibm.png"), href: "https://www.coursera.org/account/accomplishments/specialization/certificate/KZ08H9YHRFNF", body: "A beginner-friendly, career-focused program covering artificial intelligence, generative AI, Python, Flask, IBM Watson services, hands-on labs, chatbots, and practical AI-powered applications." },
   { id: "linux", short: "Linux", title: "Linux Unhatched", issuer: "Cisco · NDG", date: "November 2026", image: "/old/img/linux-unhatched.png", href: "https://www.credly.com/badges/aa2f8985-daec-40ad-9b8c-e14785037826", docs: false, body: "A Cisco Networking Academy credential, delivered with NDG, covering the Linux command line: navigating home and system directories, creating, moving and deleting files, turning repetitive commands into scripts, and managing permissions and ownership." },
   { id: "pcap", short: "PCAP", title: "PCAP – Certified Associate Python Programmer", issuer: "Python Institute", date: "August 2024", image: legacyAsset("img/pcap.png"), href: "https://www.credly.com/badges/fe90d652-5440-431e-ae78-8781988a27a7", body: "An intermediate Python credential focused on object-oriented programming, modules, exception handling, and advanced language features." },
   { id: "pcep", short: "PCEP", title: "PCEP – Certified Entry-Level Python Programmer", issuer: "Python Institute", date: "July 2023", image: legacyAsset("img/pcep.png"), href: "https://www.credly.com/badges/3c618000-5b62-40a0-96db-f98c1a3b77bd", body: "A foundational Python credential covering data types, functions, control flow, and exception handling." },
 ];
+
+export const CERTIFICATE_COUNT = CERTIFICATIONS.reduce((sum, one) => sum + 1 + (one.courses?.length || 0), 0);
 
 // The same names in the same order as on the GitHub profile (github.com/arubbinali): change both together.
 // A project can have `versions`, the newest first. The address of the project itself always shows the

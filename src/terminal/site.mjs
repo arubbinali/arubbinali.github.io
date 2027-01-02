@@ -1,4 +1,4 @@
-import { PROJECT_ENTRIES } from "../data/works.mjs";
+import { CERTIFICATIONS, PROJECT_ENTRIES } from "../data/works.mjs";
 
 // What is in Light, until the texts themselves are there: they only come once it is unlocked.
 export const LIGHT_PAGES = [
@@ -20,7 +20,7 @@ export const PROFILE = {
   projects: PROJECT_ENTRIES.filter(({ year }) => year).map(({ id, title, year, stack }) => ({ id: id.split("#")[1], title, year, stack, route: `/works/${id}` })),
   certifications: [
     { title: "Linux Unhatched", date: "Nov 2026", href: "https://www.credly.com/badges/aa2f8985-daec-40ad-9b8c-e14785037826" },
-    { title: "IBM AI Developer Professional Certificate", date: "Feb 2026", href: "https://www.coursera.org/account/accomplishments/specialization/certificate/KZ08H9YHRFNF" },
+    { title: "IBM AI Developer Professional Certificate", date: "Feb 2026", href: "https://www.coursera.org/account/accomplishments/specialization/certificate/KZ08H9YHRFNF", courses: CERTIFICATIONS.find(({ id }) => id === "ibm").courses },
     { title: "PCAP Associate Python Programmer", date: "Aug 2024", href: "https://www.credly.com/badges/fe90d652-5440-431e-ae78-8781988a27a7" },
     { title: "PCEP Entry-Level Python Programmer", date: "Jul 2023", href: "https://www.credly.com/badges/3c618000-5b62-40a0-96db-f98c1a3b77bd" },
   ],

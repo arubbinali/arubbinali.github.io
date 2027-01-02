@@ -171,6 +171,22 @@ html[data-print="paper"] .app-picture > .is-light { opacity: 1; }
 .certificate-line { color: var(--ink-dim); font-weight: 500; line-height: 1.55; margin: 14px 0 18px; }
 .certificate-text > p:not(.certificate-line) { color: var(--ink-soft); max-width: 54ch; }
 .certificate-text .pills { margin-top: 26px; }
+/* The certificates of the single courses, which the button opens. */
+.courses { grid-column: 1 / -1; overflow: clip; overflow-clip-margin: 4px; scroll-margin-top: 130px; }
+.courses ol { display: grid; gap: 30px 22px; grid-template-columns: repeat(5, minmax(0, 1fr)); list-style: none; margin: 0; padding: 12px 2px 4px; }
+.courses li { display: flex; flex-direction: column; scroll-margin-top: 130px; }
+.courses li > button { background: #fff; border: 0; border-radius: 8px; box-shadow: 0 0 0 1px var(--rule); cursor: zoom-in; display: block; overflow: hidden; padding: 0; transition: box-shadow .3s ease; width: 100%; }
+.courses li > button:is(:hover, :focus-visible) { box-shadow: 0 0 0 1.5px var(--accent); }
+.page .courses li > button:focus-visible { border-radius: 8px; }
+.courses img { display: block; height: auto; transition: transform .9s var(--ease-out); width: 100%; }
+.courses li > button:is(:hover, :focus-visible) img { transform: scale(1.035); }
+.courses h3 { font-size: .92rem; line-height: 1.4; margin: 13px 0 4px; }
+.courses p { color: var(--ink-dim); font-size: .86rem; margin: 0; }
+.courses li > a { align-items: center; color: var(--ink-soft); display: inline-flex; font-size: .86rem; font-weight: 500; gap: .4em; margin-top: auto; padding: 8px 0; text-decoration: none; transition: color .25s ease; width: max-content; }
+.courses li > a:is(:hover, :focus-visible) { color: var(--accent); }
+.courses-button svg { transition: transform .5s var(--ease-out); }
+.courses-button:hover svg { transform: translateY(2px); }
+.courses-button[aria-expanded="true"] svg { transform: rotate(180deg); }
 
 /* The overview: the pages as large rows, like the folders of the directory. */
 .works-list { border-top: 1px solid var(--rule); margin-top: clamp(34px, 5vh, 58px); }
@@ -210,6 +226,7 @@ html[data-print="paper"] .app-picture > .is-light { opacity: 1; }
 }
 @media (max-width: 720px) {
   .part-text, .certificate { grid-template-columns: minmax(0, 1fr); }
+  .courses ol { gap: 28px 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .recordings ul { gap: 16px; grid-template-columns: minmax(0, 1fr); }
   .recordings button { align-items: center; display: grid; gap: 16px; grid-template-columns: 132px minmax(0, 1fr); }
   .recording-name { display: grid; padding: 0; }

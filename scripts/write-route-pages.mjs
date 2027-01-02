@@ -41,13 +41,13 @@ const list = (items) => `<ul>${items.map((item) => `<li>${item}</li>`).join("")}
 
 const homeHtml = `<h1>${PROFILE.name}</h1><p>${PROFILE.headline}. ${PROFILE.bio.join(" ")}</p>
 <h2>Projects</h2>${list(PROFILE.projects.map((item) => `${link(item.route, item.title)} (${item.year}): ${esc(item.stack)}`))}
-<h2>Certifications</h2>${list(PROFILE.certifications.map((item) => `${link(item.href, item.title)}, ${item.date}`))}
+<h2>Certifications</h2>${list(PROFILE.certifications.map((item) => `${link(item.href, item.title)}, ${item.date}${item.courses ? list(item.courses.map((one) => `${link(one.href, one.title)}, ${one.date}`)) : ""}`))}
 <h2>Skills</h2>${list(PROFILE.skills.map(([label, value]) => `${label}: ${esc(value)}`))}
 <h2>Contact</h2>${list(PROFILE.contact.map(([label, value, href]) => `${label}: ${href ? link(href, value) : value}`))}`;
 const homeMarkdown = [
   `## ${PROFILE.name}`, `${PROFILE.headline}. ${PROFILE.bio.join(" ")}`,
   "### Projects", PROFILE.projects.map((item) => `- [${item.title}](${SITE}${item.route}) (${item.year}): ${item.stack}`).join("\n"),
-  "### Certifications", PROFILE.certifications.map((item) => `- [${item.title}](${item.href}), ${item.date}`).join("\n"),
+  "### Certifications", PROFILE.certifications.map((item) => [`- [${item.title}](${item.href}), ${item.date}`, ...(item.courses || []).map((one) => `  - [${one.title}](${one.href}), ${one.date}`)].join("\n")).join("\n"),
   "### Skills", PROFILE.skills.map(([label, value]) => `- ${label}: ${value}`).join("\n"),
   "### Contact", PROFILE.contact.map(([label, value, href]) => `- ${label}: ${href ? `[${value}](${href})` : value}`).join("\n"),
 ].join("\n\n");
@@ -63,7 +63,7 @@ const person = {
     description: PROFILE.headline,
     affiliation: { "@type": "CollegeOrUniversity", name: "Monash University Malaysia" },
     knowsAbout: PROFILE.skills.flatMap(([, value]) => value.split(", ")),
-    hasCredential: PROFILE.certifications.map((item) => ({ "@type": "EducationalOccupationalCredential", name: item.title, url: item.href })),
+    hasCredential: PROFILE.certifications.flatMap((item) => [item, ...(item.courses || [])]).map((item) => ({ "@type": "EducationalOccupationalCredential", name: item.title, url: item.href })),
     sameAs: PROFILE.contact.map(([, , href]) => href).filter((href) => href?.startsWith("http")),
   },
 };

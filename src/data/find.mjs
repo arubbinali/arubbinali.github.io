@@ -11,6 +11,7 @@ export const PLACES = [
   ...PROJECT_ENTRIES.map((entry) => ({ href: `/works/${entry.id}`, name: entry.title, where: "My works / Projects", text: entry.summary, also: entry.versions?.[0].name })),
   ...PROJECT_ENTRIES.flatMap((entry) => older(entry.versions).map((one) => ({ href: `/works/${entry.id}-${one.id}`, name: `${entry.title}, ${one.name}`, where: "My works / Projects", text: `${one.summary} ${one.stack}` }))),
   ...CERTIFICATIONS.map((one) => ({ href: `/works/certifications.html#${one.id}`, name: one.title, where: "My works / Certifications", text: `${one.issuer} ${one.body}` })),
+  ...CERTIFICATIONS.flatMap((one) => (one.courses || []).map((course) => ({ href: `/works/certifications.html#${one.id}-${course.slug}`, name: course.title, where: `My works / Certifications / ${one.short}`, text: `${one.issuer} course certificate` }))),
   ...DOC_GROUPS.map((group) => ({ href: `/works/docs.html#${group.id}`, name: /^certification/i.test(group.eyebrow) ? `${group.title} notes` : group.title, where: "My works / Docs", text: group.note, also: group.versions?.[0].name })),
   ...DOC_GROUPS.flatMap((group) => older(group.versions).map((one) => ({ href: `/works/docs.html#${group.id}-${one.id}`, name: `${group.title}, ${one.name}`, where: "My works / Docs", text: one.note }))),
   ...LEARNING_GROUPS.flatMap((group) => group.items.map(([name]) => ({ href: "/works/learningsources.html", name, where: `My works / Learning Sources / ${group.title}`, text: "" }))),
