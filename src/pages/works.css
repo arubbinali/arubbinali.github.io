@@ -178,7 +178,7 @@ html[data-print="paper"] .app-picture > .is-light { opacity: 1; }
 .courses li > button { background: #fff; border: 0; border-radius: 8px; box-shadow: 0 0 0 1px var(--rule); cursor: zoom-in; display: block; overflow: hidden; padding: 0; transition: box-shadow .3s ease; width: 100%; }
 .courses li > button:is(:hover, :focus-visible) { box-shadow: 0 0 0 1.5px var(--accent); }
 .page .courses li > button:focus-visible { border-radius: 8px; }
-.courses img { display: block; height: auto; transition: transform .9s var(--ease-out); width: 100%; }
+.courses img { display: block; height: auto; transition: filter 1.1s ease, transform .9s var(--ease-out); width: 100%; }
 .courses li > button:is(:hover, :focus-visible) img { transform: scale(1.035); }
 .courses h3 { font-size: .92rem; line-height: 1.4; margin: 13px 0 4px; }
 .courses p { color: var(--ink-dim); font-size: .86rem; margin: 0; }
