@@ -1,10 +1,20 @@
 import React, { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { FiArrowUpRight, FiChevronDown } from "react-icons/fi";
+import softwareEngineering from "../assets/works/courses/software-engineering.webp";
+import aiFoundations from "../assets/works/courses/ai-foundations.webp";
+import generativeAi from "../assets/works/courses/generative-ai.webp";
+import promptEngineering from "../assets/works/courses/prompt-engineering.webp";
+import htmlCssJavascript from "../assets/works/courses/html-css-javascript.webp";
+import python from "../assets/works/courses/python.webp";
+import pythonFlask from "../assets/works/courses/python-flask.webp";
+import generativeAiPython from "../assets/works/courses/generative-ai-python.webp";
+import generativeAiCareer from "../assets/works/courses/generative-ai-career.webp";
+import interviewPreparation from "../assets/works/courses/interview-preparation.webp";
 
 const quiet = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const pictures = require.context("../assets/works/courses", false, /\.webp$/);
-export const pictureOf = (course) => pictures(`./${course.slug}.webp`);
+const PICTURES = { "software-engineering": softwareEngineering, "ai-foundations": aiFoundations, "generative-ai": generativeAi, "prompt-engineering": promptEngineering, "html-css-javascript": htmlCssJavascript, python, "python-flask": pythonFlask, "generative-ai-python": generativeAiPython, "generative-ai-career": generativeAiCareer, "interview-preparation": interviewPreparation };
+const pictureOf = (course) => PICTURES[course.slug];
 
 // The certificates of the single courses in a program: a button, and below it all of them as soon as
 // somebody wants to see them. `of` is the certificate they belong to.

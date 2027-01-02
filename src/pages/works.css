@@ -185,7 +185,7 @@ html[data-print="paper"] .app-picture > .is-light { opacity: 1; }
 .courses li > a { align-items: center; color: var(--ink-soft); display: inline-flex; font-size: .86rem; font-weight: 500; gap: .4em; margin-top: auto; padding: 8px 0; text-decoration: none; transition: color .25s ease; width: max-content; }
 .courses li > a:is(:hover, :focus-visible) { color: var(--accent); }
 /* One word makes room for the other. */
-.courses-word { display: inline-grid; overflow: hidden; vertical-align: bottom; }
+.courses-word { display: inline-grid; overflow: hidden; }
 .courses-word > span { grid-area: 1 / 1; line-height: 1.4; text-align: right; transition: opacity .3s ease, transform .55s var(--ease-out); }
 .courses-word > span[aria-hidden] { opacity: 0; transform: translateY(100%); }
 .courses-word > span:first-child[aria-hidden] { transform: translateY(-100%); }
