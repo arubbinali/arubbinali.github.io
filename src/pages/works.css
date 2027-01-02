@@ -184,6 +184,12 @@ html[data-print="paper"] .app-picture > .is-light { opacity: 1; }
 .courses p { color: var(--ink-dim); font-size: .86rem; margin: 0; }
 .courses li > a { align-items: center; color: var(--ink-soft); display: inline-flex; font-size: .86rem; font-weight: 500; gap: .4em; margin-top: auto; padding: 8px 0; text-decoration: none; transition: color .25s ease; width: max-content; }
 .courses li > a:is(:hover, :focus-visible) { color: var(--accent); }
+/* One word makes room for the other. */
+.courses-word { display: inline-grid; overflow: hidden; vertical-align: bottom; }
+.courses-word > span { grid-area: 1 / 1; line-height: 1.4; text-align: right; transition: opacity .3s ease, transform .55s var(--ease-out); }
+.courses-word > span[aria-hidden] { opacity: 0; transform: translateY(100%); }
+.courses-word > span:first-child[aria-hidden] { transform: translateY(-100%); }
+@media (prefers-reduced-motion: reduce) { .courses-word > span { transition: none; } }
 .courses-button svg { transition: transform .5s var(--ease-out); }
 .courses-button:hover svg { transform: translateY(2px); }
 .courses-button[aria-expanded="true"] svg { transform: rotate(180deg); }

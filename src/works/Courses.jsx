@@ -37,7 +37,7 @@ export function useCourses() {
 
 export function CoursesButton({ of, courses }) {
   return <button type="button" className="pill courses-button" aria-expanded={courses.open} aria-controls={`${of.id}-courses`} onClick={() => courses.turn(!courses.open)}>
-    {courses.open ? "Hide" : "View"} course certificates ({of.courses.length})<FiChevronDown aria-hidden="true" />
+    <span><span className="courses-word"><span aria-hidden={courses.open || undefined}>View</span><span aria-hidden={!courses.open || undefined}>Hide</span></span> course certificates ({of.courses.length})</span><FiChevronDown aria-hidden="true" />
   </button>;
 }
 
