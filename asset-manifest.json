@@ -1,7 +1,7 @@
 {
   "files": {
-    "main.css": "/static/css/main.1ef7774b.css",
-    "main.js": "/static/js/main.fdb5d5b7.js",
+    "main.css": "/static/css/main.95fddb9a.css",
+    "main.js": "/static/js/main.c2c84d29.js",
     "static/js/927.fb782a4d.chunk.js": "/static/js/927.fb782a4d.chunk.js",
     "static/js/448.739ee133.chunk.js": "/static/js/448.739ee133.chunk.js",
     "static/css/602.a2e4cdb5.chunk.css": "/static/css/602.a2e4cdb5.chunk.css",
@@ -11,7 +11,7 @@
     "static/css/732.01711bb9.chunk.css": "/static/css/732.01711bb9.chunk.css",
     "static/js/732.445cca9a.chunk.js": "/static/js/732.445cca9a.chunk.js",
     "static/css/928.779bc04a.chunk.css": "/static/css/928.779bc04a.chunk.css",
-    "static/js/928.dcb93f97.chunk.js": "/static/js/928.dcb93f97.chunk.js",
+    "static/js/928.f2162260.chunk.js": "/static/js/928.f2162260.chunk.js",
     "static/js/54.c9592e1d.chunk.js": "/static/js/54.c9592e1d.chunk.js",
     "static/js/301.41dbdbb3.chunk.js": "/static/js/301.41dbdbb3.chunk.js",
     "static/js/916.9562ddda.chunk.js": "/static/js/916.9562ddda.chunk.js",
@@ -64,12 +64,22 @@
     "static/media/query-rows-dark.webp": "/static/media/query-rows-dark.de23e2c810cd74924809.webp",
     "static/media/query-rows-light.webp": "/static/media/query-rows-light.6eb7178b72ca56db0de3.webp",
     "static/media/sky-small.avif": "/static/media/sky-small.e218d97fb0c3db0f3611.avif",
+    "static/media/generative-ai.webp": "/static/media/generative-ai.a47773e6885cb6b3466d.webp",
+    "static/media/generative-ai-career.webp": "/static/media/generative-ai-career.e230bfb8c15a9524d7fa.webp",
     "static/media/mathlab-cubic-dark.webp": "/static/media/mathlab-cubic-dark.76e516b3ebae33fc3b71.webp",
+    "static/media/software-engineering.webp": "/static/media/software-engineering.d227ddecf1d9dc568976.webp",
+    "static/media/generative-ai-python.webp": "/static/media/generative-ai-python.b2770fff75440fd129b4.webp",
     "static/media/mathlab-cubic-light.webp": "/static/media/mathlab-cubic-light.6febcc3d92647f334040.webp",
+    "static/media/python-flask.webp": "/static/media/python-flask.fff7d3b9468ce7033653.webp",
     "static/media/school-wide.webp": "/static/media/school-wide.187878488f7fd582f644.webp",
+    "static/media/prompt-engineering.webp": "/static/media/prompt-engineering.44ea8d343e02a4806f77.webp",
     "static/media/query-mistake-dark.webp": "/static/media/query-mistake-dark.ca402653c0f6345da0da.webp",
     "static/media/tall-light.avif": "/static/media/tall-light.e820475a9624495dff70.avif",
+    "static/media/interview-preparation.webp": "/static/media/interview-preparation.aad26be3894111ddf87a.webp",
     "static/media/sky-tall.webp": "/static/media/sky-tall.c95682af492815e4d5f4.webp",
+    "static/media/python.webp": "/static/media/python.c91f6293da9cd1104f79.webp",
+    "static/media/ai-foundations.webp": "/static/media/ai-foundations.5a393d3f3012b0c00a1b.webp",
+    "static/media/html-css-javascript.webp": "/static/media/html-css-javascript.8e9ab6098b56585f522c.webp",
     "static/media/query-mistake-light.webp": "/static/media/query-mistake-light.0affd82fd048c87ad08a.webp",
     "static/media/sky-tall.avif": "/static/media/sky-tall.e068799e2264b55412ca.avif",
     "static/media/wide-far.webp": "/static/media/wide-far.ede886428a4385b65926.webp",
@@ -89,7 +99,7 @@
     "index.html": "/index.html"
   },
   "entrypoints": [
-    "static/css/main.1ef7774b.css",
-    "static/js/main.fdb5d5b7.js"
+    "static/css/main.95fddb9a.css",
+    "static/js/main.c2c84d29.js"
   ]
 }

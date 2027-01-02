@@ -18,6 +18,16 @@ Software Engineering student at Monash University Malaysia. Python developer wit
 
 - [Linux Unhatched](https://www.credly.com/badges/aa2f8985-daec-40ad-9b8c-e14785037826), Nov 2026
 - [IBM AI Developer Professional Certificate](https://www.coursera.org/account/accomplishments/specialization/certificate/KZ08H9YHRFNF), Feb 2026
+  - [Introduction to Software Engineering](https://www.coursera.org/account/accomplishments/verify/4GVIMC29NSSD), September 2025
+  - [AI Foundations: How Artificial Intelligence Works](https://www.coursera.org/account/accomplishments/verify/MFTG6XZFE8LD), February 2026
+  - [Generative AI Essentials: From Fundamentals to Real-World Applications](https://www.coursera.org/account/accomplishments/verify/CWFQRZDJMOP7), November 2025
+  - [Prompt Engineering for Generative AI: Build Better AI Prompts](https://www.coursera.org/account/accomplishments/verify/1GTMCP2I4GAX), December 2025
+  - [Introduction to HTML, CSS, & JavaScript](https://www.coursera.org/account/accomplishments/verify/9V4CKNMEZGT5), February 2026
+  - [Python for Data Science & AI: Hands-On Development](https://www.coursera.org/account/accomplishments/verify/YOKH16H6PL50), February 2026
+  - [Build & Deploy AI Applications with Python & Flask](https://www.coursera.org/account/accomplishments/verify/JK7BJM80SXB5), February 2026
+  - [Building Generative AI-Powered Applications with Python](https://www.coursera.org/account/accomplishments/verify/OMMMXDDOYG35), January 2026
+  - [Generative AI: Elevate your Software Development Career](https://www.coursera.org/account/accomplishments/verify/2BA0EAXWY176), February 2026
+  - [Software Developer Career Guide and Interview Preparation](https://www.coursera.org/account/accomplishments/verify/M9JVPDSPUMEX), February 2026
 - [PCAP Associate Python Programmer](https://www.credly.com/badges/fe90d652-5440-431e-ae78-8781988a27a7), Aug 2024
 - [PCEP Entry-Level Python Programmer](https://www.credly.com/badges/3c618000-5b62-40a0-96db-f98c1a3b77bd), Jul 2023
 
@@ -49,7 +59,7 @@ Software Engineering student at Monash University Malaysia, building with Python
 [Projects Selected work, prototypes, and deployed builds. ](https://doaor.com/works/projects.html)
 6 projects [Docs Source code and technical documentation. ](https://doaor.com/works/docs.html)
 77 files [Certifications Professional credentials and learning milestones. ](https://doaor.com/works/certifications.html)
-4 certificates [Learning Sources The tools and places that shaped how I build. ](https://doaor.com/works/learningsources.html)
+14 certificates [Learning Sources The tools and places that shaped how I build. ](https://doaor.com/works/learningsources.html)
 28 places [About About the portfolio and the person behind it.](https://doaor.com/works/about.html)
 
 [My previous portfolio](https://doaor.com/old/) is still there too.
@@ -95,7 +105,7 @@ Source: 3,534 lines in 19 files
 
 #### A closer look
 
-[Download for Windows (11 MB)](https://github.com/arubbinali/query-visualizer/releases/latest/download/Query-Visualizer.exe) [GitHub source](https://github.com/arubbinali/query-visualizer) [Docs](https://doaor.com/works/docs.html#mysql-docs)
+[GitHub source](https://github.com/arubbinali/query-visualizer) [Docs](https://doaor.com/works/docs.html#mysql-docs)
 
 #### September 2024
 
@@ -148,7 +158,7 @@ Source: 1,599 lines in 14 files
 
 #### A closer look
 
-[Download for Windows (6 MB)](https://github.com/arubbinali/islamic-inheritance-calculator/releases/latest/download/Inheritance-Calculator.exe) [GitHub source](https://github.com/arubbinali/islamic-inheritance-calculator) [Docs](https://doaor.com/works/docs.html#inheritance-docs)
+[GitHub source](https://github.com/arubbinali/islamic-inheritance-calculator) [Docs](https://doaor.com/works/docs.html#inheritance-docs)
 
 #### November 2021
 
@@ -226,7 +236,7 @@ Source: 3,608 lines in 28 files
 
 #### A closer look
 
-[Download for Windows (6 MB)](https://github.com/arubbinali/mathlab-gui/releases/latest/download/MathLab-GUI.exe) [GitHub source](https://github.com/arubbinali/mathlab-gui) [Docs](https://doaor.com/works/docs.html#gui-docs)
+[GitHub source](https://github.com/arubbinali/mathlab-gui) [Docs](https://doaor.com/works/docs.html#gui-docs)
 
 #### November 2023
 
@@ -628,6 +638,57 @@ A beginner-friendly, career-focused program covering artificial intelligence, ge
 
 [View credential](https://www.coursera.org/account/accomplishments/specialization/certificate/KZ08H9YHRFNF)
 
+- #### Introduction to Software Engineering
+
+September 2025
+
+[View credential](https://www.coursera.org/account/accomplishments/verify/4GVIMC29NSSD)
+- #### AI Foundations: How Artificial Intelligence Works
+
+February 2026
+
+[View credential](https://www.coursera.org/account/accomplishments/verify/MFTG6XZFE8LD)
+- #### Generative AI Essentials: From Fundamentals to Real-World Applications
+
+November 2025
+
+[View credential](https://www.coursera.org/account/accomplishments/verify/CWFQRZDJMOP7)
+- #### Prompt Engineering for Generative AI: Build Better AI Prompts
+
+December 2025
+
+[View credential](https://www.coursera.org/account/accomplishments/verify/1GTMCP2I4GAX)
+- #### Introduction to HTML, CSS, & JavaScript
+
+February 2026
+
+[View credential](https://www.coursera.org/account/accomplishments/verify/9V4CKNMEZGT5)
+- #### Python for Data Science & AI: Hands-On Development
+
+February 2026
+
+[View credential](https://www.coursera.org/account/accomplishments/verify/YOKH16H6PL50)
+- #### Build & Deploy AI Applications with Python & Flask
+
+February 2026
+
+[View credential](https://www.coursera.org/account/accomplishments/verify/JK7BJM80SXB5)
+- #### Building Generative AI-Powered Applications with Python
+
+January 2026
+
+[View credential](https://www.coursera.org/account/accomplishments/verify/OMMMXDDOYG35)
+- #### Generative AI: Elevate your Software Development Career
+
+February 2026
+
+[View credential](https://www.coursera.org/account/accomplishments/verify/2BA0EAXWY176)
+- #### Software Developer Career Guide and Interview Preparation
+
+February 2026
+
+[View credential](https://www.coursera.org/account/accomplishments/verify/M9JVPDSPUMEX)
+
 ### Linux Unhatched
 
 Cisco, NDG November 2026
@@ -768,10 +829,19 @@ URL: https://doaor.com/history
 
 Every published change to this site, dated in UTC. Each one leads to its exact code on GitHub.
 
-916 changes since September 2024
+922 changes since September 2024
+
+### January 2027
+
+- [2 View and Hide make room for each other on the button Fix 2c2bdfe](https://github.com/arubbinali/arubbinali.github.io/commit/2c2bdfe)
+- [2 The course certificates develop like all other pictures Fix 8b743c4](https://github.com/arubbinali/arubbinali.github.io/commit/8b743c4)
+- [2 The 10 course certificates of the IBM program, on the page, in the trees, the search and the terminal New 7b8f8ed](https://github.com/arubbinali/arubbinali.github.io/commit/7b8f8ed)
 
 ### December 2026
 
+- [31 No download buttons until the apps can update themselves New fcf088e](https://github.com/arubbinali/arubbinali.github.io/commit/fcf088e)
+- [31 Pictures and videos fade out when they close Fix 1d2e64d](https://github.com/arubbinali/arubbinali.github.io/commit/1d2e64d)
+- [31 A misty forest behind the directory Published 50c03a6](https://github.com/arubbinali/arubbinali.github.io/commit/50c03a6)
 - [31 A misty valley of spruces behind the directory, instead of the smoke New d6dd236](https://github.com/arubbinali/arubbinali.github.io/commit/d6dd236)
 - [31 The new logo, smoke, an even spiral and the docs with line numbers Published 25c996e](https://github.com/arubbinali/arubbinali.github.io/commit/25c996e)
 - [31 The title of the main page is doaor Fix 541cfa7](https://github.com/arubbinali/arubbinali.github.io/commit/541cfa7)

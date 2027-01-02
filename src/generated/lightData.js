@@ -51,6 +51,36 @@ export const LIGHT_CONTENT = {
 };
 export const SITE_COMMITS = [
   {
+    "hash": "2c2bdfe",
+    "date": "2027-01-02T12:27:43+05:00",
+    "message": "fix: View and Hide make room for each other on the button"
+  },
+  {
+    "hash": "8b743c4",
+    "date": "2027-01-02T12:21:49+05:00",
+    "message": "fix: the course certificates develop like all other pictures"
+  },
+  {
+    "hash": "7b8f8ed",
+    "date": "2027-01-02T12:21:06+05:00",
+    "message": "feat: the 10 course certificates of the IBM program, on the page, in the trees, the search and the terminal"
+  },
+  {
+    "hash": "fcf088e",
+    "date": "2026-12-31T18:10:08+05:00",
+    "message": "feat: no download buttons until the apps can update themselves"
+  },
+  {
+    "hash": "1d2e64d",
+    "date": "2026-12-31T18:10:07+05:00",
+    "message": "fix: pictures and videos fade out when they close"
+  },
+  {
+    "hash": "50c03a6",
+    "date": "2026-12-31T14:49:37+05:00",
+    "message": "deploy: a misty forest behind the directory"
+  },
+  {
     "hash": "d6dd236",
     "date": "2026-12-31T14:42:44+05:00",
     "message": "feat: a misty valley of spruces behind the directory, instead of the smoke"
@@ -79,35 +109,5 @@ export const SITE_COMMITS = [
     "hash": "8ea0b94",
     "date": "2026-12-31T13:22:31+05:00",
     "message": "feat: smoke behind the directory, and the spiral turns faster little by little"
-  },
-  {
-    "hash": "0a052e1",
-    "date": "2026-12-31T13:22:30+05:00",
-    "message": "fix: the dust of the word is never cut off on its way in"
-  },
-  {
-    "hash": "92cf7d3",
-    "date": "2026-12-31T13:22:29+05:00",
-    "message": "fix: View my works opens the works page"
-  },
-  {
-    "hash": "237e518",
-    "date": "2026-12-31T12:43:45+05:00",
-    "message": "fix: the code in the docs scrolls to its end, has line numbers, and the school website is there in full"
-  },
-  {
-    "hash": "6fea4f6",
-    "date": "2026-12-31T12:01:07+05:00",
-    "message": "deploy: Raptor as the simulator, with a new film, one address and one button"
-  },
-  {
-    "hash": "8a77781",
-    "date": "2026-12-31T04:13:48+05:00",
-    "message": "games: the big Raptor upgrade (not live yet)"
-  },
-  {
-    "hash": "fc3f897",
-    "date": "2026-12-30T20:38:57+05:00",
-    "message": "games: only Raptor stays on the site"
   }
 ];

@@ -1,6 +1,12 @@
 // Generated from the git history. Do not edit by hand.
-export const MONTHS = [["2024-09",93],["2024-10",56],["2024-11",123],["2024-12",233],["2025-01",39],["2025-02",6],["2025-03",13],["2025-04",56],["2025-05",1],["2025-06",0],["2025-07",1],["2025-08",2],["2025-09",1],["2025-10",0],["2025-11",1],["2025-12",0],["2026-01",0],["2026-02",3],["2026-03",16],["2026-04",4],["2026-05",0],["2026-06",0],["2026-07",0],["2026-08",38],["2026-09",21],["2026-10",1],["2026-11",7],["2026-12",201]];
+export const MONTHS = [["2024-09",93],["2024-10",56],["2024-11",123],["2024-12",233],["2025-01",39],["2025-02",6],["2025-03",13],["2025-04",56],["2025-05",1],["2025-06",0],["2025-07",1],["2025-08",2],["2025-09",1],["2025-10",0],["2025-11",1],["2025-12",0],["2026-01",0],["2026-02",3],["2026-03",16],["2026-04",4],["2026-05",0],["2026-06",0],["2026-07",0],["2026-08",38],["2026-09",21],["2026-10",1],["2026-11",7],["2026-12",204],["2027-01",3]];
 export const CHANGES = [
+  ["2c2bdfe","2027-01-02T07:27","fix: View and Hide make room for each other on the button"],
+  ["8b743c4","2027-01-02T07:21","fix: the course certificates develop like all other pictures"],
+  ["7b8f8ed","2027-01-02T07:21","feat: the 10 course certificates of the IBM program, on the page, in the trees, the search and the terminal"],
+  ["fcf088e","2026-12-31T13:10","feat: no download buttons until the apps can update themselves"],
+  ["1d2e64d","2026-12-31T13:10","fix: pictures and videos fade out when they close"],
+  ["50c03a6","2026-12-31T09:49","deploy: a misty forest behind the directory"],
   ["d6dd236","2026-12-31T09:42","feat: a misty valley of spruces behind the directory, instead of the smoke"],
   ["25c996e","2026-12-31T08:30","deploy: the new logo, smoke, an even spiral and the docs with line numbers"],
   ["541cfa7","2026-12-31T08:30","fix: the title of the main page is doaor"],
